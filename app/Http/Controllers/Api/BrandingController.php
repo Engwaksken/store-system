@@ -23,6 +23,8 @@ class BrandingController
                 'accent' => $theme['theme_accent'],
                 'action' => $theme['theme_action'],
             ],
+            // Settings > Mobile app: the API address apps should move to (null = stay where they are).
+            'api_base_url' => AppSetting::get('mobile_api_url'),
         ]);
     }
 }

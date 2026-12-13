@@ -1,4 +1,5 @@
-/// Compile-time configuration, set with `--dart-define`.
+/// Compile-time configuration, set with `--dart-define`. The API address can later be
+/// replaced by the one the admin sets in the web app (Settings > Mobile app).
 ///
 /// ```sh
 /// flutter run --dart-define=API_BASE_URL=https://staging.example.com/api/v1
@@ -21,6 +22,9 @@ class AppConfig {
 
   /// When true, every API call is answered by an in-memory fake backend.
   final bool useFakeApi;
+
+  /// The same settings with the API address saved from Settings > Mobile app (see `api_url.dart`).
+  AppConfig withApiBaseUrl(String url) => AppConfig(apiBaseUrl: url, useFakeApi: useFakeApi);
 
   String get normalizedBaseUrl => apiBaseUrl.endsWith('/')
       ? apiBaseUrl.substring(0, apiBaseUrl.length - 1)

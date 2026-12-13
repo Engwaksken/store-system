@@ -123,4 +123,25 @@ class BrandingSettingsTest extends TestCase
         $this->save(['favicon' => UploadedFile::fake()->create('icon.pdf', 10, 'application/pdf')])->assertSessionHasErrors('favicon');
         $this->actingAs($this->staff)->put(route('settings.update'), ['company_name' => 'X'])->assertForbidden();
     }
+
+    public function test_admin_sets_the_mobile_app_api_address_and_branding_sends_it(): void
+    {
+        $this->getJson('/api/v1/branding')->assertOk()->assertJsonPath('api_base_url', null);
+
+        $this->save(['mobile_api_url' => ' https://new.example.com/api/v1/ '])->assertSessionHasNoErrors();
+        $this->assertSame('https://new.example.com/api/v1', AppSetting::get('mobile_api_url'));
+        $this->getJson('/api/v1/branding')->assertJsonPath('api_base_url', 'https://new.example.com/api/v1');
+        $this->actingAs($this->admin)->get(route('settings.edit'))->assertOk()->assertSee('https://new.example.com/api/v1');
+
+        $this->save(['mobile_api_url' => ''])->assertSessionHasNoErrors();
+        $this->getJson('/api/v1/branding')->assertJsonPath('api_base_url', null);
+    }
+
+    public function test_mobile_app_api_address_must_be_a_web_address_and_only_admins_set_it(): void
+    {
+        $this->save(['mobile_api_url' => 'not a url'])->assertSessionHasErrors('mobile_api_url');
+        $this->save(['mobile_api_url' => 'ftp://files.example.com/api'])->assertSessionHasErrors('mobile_api_url');
+        $this->actingAs($this->staff)->put(route('settings.update'), ['company_name' => 'X', 'mobile_api_url' => 'https://evil.example.com/api/v1'])->assertForbidden();
+        $this->assertNull(AppSetting::get('mobile_api_url'));
+    }
 }

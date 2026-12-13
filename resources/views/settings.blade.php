@@ -102,6 +102,14 @@
         </div>
     </x-tab>
 
+    <x-tab title="Mobile app" icon="fa-mobile-screen" name="mobile">
+        <div class="settings-pane">
+            <div class="field"><label for="mobile_api_url">App API address</label><input id="mobile_api_url" type="url" name="mobile_api_url" maxlength="255" value="{{ old('mobile_api_url', $values['mobile_api_url']) }}" placeholder="{{ url('/api/v1') }}">
+                <p class="hint">Where the mobile app sends its requests, e.g. <code>https://store.example.com/api/v1</code>. Leave empty to keep apps on the address they already use (this server is <code>{{ url('/api/v1') }}</code>).</p>
+                <p class="hint">When you change it, each app checks that the new address answers, then switches the next time it is opened. People may need to sign in again if the new server has its own accounts. Keep this server running until everyone has moved.</p></div>
+        </div>
+    </x-tab>
+
     <x-tab title="Expense categories" icon="fa-tags" name="categories" :count="$expenseCategories->count()">
         <p>Expense categories are now managed with item categories and units under <strong>Catalog setup</strong>, where you can add, edit, deactivate and delete them.</p>
         <a class="btn small" href="{{ route('catalog.setup') }}#expense-categories"><i class="fas fa-arrow-right"></i> Open Catalog setup</a>

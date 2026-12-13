@@ -1,5 +1,14 @@
 # Changelog
 
+## Admins can change the mobile app's API address (13 Dec 2026)
+- **Settings > Mobile app** has a new field, "App API address". Use it to move the app to a new server without
+  releasing a new build. Leave it empty to keep apps on the address they already use.
+- `GET /branding` now also sends `api_base_url` (null when not set). When the address changes, the app first checks
+  that `<new address>/branding` answers. It then saves the address and uses it from the next time it is opened. A
+  mistyped address is ignored, so apps keep working. Keep the old server running until everyone has moved.
+- Changes are written to the activity log. No database changes. Deploy the server first; older apps ignore the field.
+- Tests: 2 server (`BrandingSettingsTest`), 4 app (`api_url_test`).
+
 ## Mobile: purchasing, transfers and stock counts in "Waiting for you" (13 Dec 2026)
 - Home in the app now also lists purchase requisitions and orders to approve, stock counts to approve, and transfers and
   purchase orders to receive, with the same counts as the web dashboard (`WorkQueue`, shared by both). Tapping a row opens

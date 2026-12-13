@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 
 class SettingsController extends Controller
 {
-    public const KEYS = ['company_name', 'app_subtitle', 'company_address', 'company_phone', 'company_email', 'voucher_footer', 'po_owner_threshold', 'currency'];
+    public const KEYS = ['company_name', 'app_subtitle', 'company_address', 'company_phone', 'company_email', 'voucher_footer', 'po_owner_threshold', 'currency', 'mobile_api_url'];
 
     public function edit()
     {
@@ -54,7 +54,13 @@ class SettingsController extends Controller
             'theme_corners' => ['nullable', Rule::in(array_keys(Theme::CORNERS))],
             'theme_sidebar' => ['nullable', Rule::in(array_keys(Theme::SIDEBARS))],
             'reset_theme' => 'nullable|boolean',
+            // Where installed mobile apps should send API calls. Empty = leave the apps where they are.
+            'mobile_api_url' => ['nullable', 'url:http,https', 'max:255'],
         ]);
+        if (! empty($data['mobile_api_url'])) {
+            $data['mobile_api_url'] = rtrim(trim($data['mobile_api_url']), '/');
+        }
+        $apiBefore = AppSetting::get('mobile_api_url');
         $before = Currency::code();
         $data['currency'] ??= $before;
         foreach (self::KEYS as $k) {
@@ -82,7 +88,8 @@ class SettingsController extends Controller
         }
         ActivityLog::record('settings.updated', 'Company settings updated'
             .($before !== $data['currency'] ? " (currency {$before} -> {$data['currency']})" : '')
-            .($themeChanged ? ($request->boolean('reset_theme') ? ' (appearance reset to default)' : ' (appearance changed)') : ''));
+            .($themeChanged ? ($request->boolean('reset_theme') ? ' (appearance reset to default)' : ' (appearance changed)') : '')
+            .($apiBefore !== AppSetting::get('mobile_api_url') ? ' (mobile app API: '.(AppSetting::get('mobile_api_url') ?: 'not set').')' : ''));
 
         return back()->with('status', 'Settings saved.');
     }

@@ -8,11 +8,12 @@ import '../../features/auth/data/auth_controller.dart';
 import '../api/json.dart';
 import '../api/providers.dart';
 import '../theme/app_theme.dart';
+import 'api_url.dart';
 import 'app_config.dart';
 
 /// Name, tagline and images set by the admin in the web app (Settings > Company).
 class AppBranding {
-  const AppBranding({required this.name, this.subtitle, this.logoUrl, this.faviconUrl, this.primary, this.accent});
+  const AppBranding({required this.name, this.subtitle, this.logoUrl, this.faviconUrl, this.primary, this.accent, this.apiBaseUrl});
 
   /// The system name (`company_name`), shown as the app title everywhere.
   final String name;
@@ -25,6 +26,9 @@ class AppBranding {
   /// Settings > Appearance colours; null when the server sends none.
   final Color? primary;
   final Color? accent;
+
+  /// Settings > Mobile app: the API address the app should move to; null = stay.
+  final String? apiBaseUrl;
 
   BrandColors get colors => BrandColors(primary: primary ?? Brand.navy, accent: accent ?? Brand.gold);
 
@@ -39,6 +43,7 @@ class AppBranding {
       faviconUrl: asStringOrNull(json['favicon_url']),
       primary: BrandColors.parse(theme['primary']),
       accent: BrandColors.parse(theme['accent']),
+      apiBaseUrl: normalizeApiUrl(asStringOrNull(json['api_base_url'])),
     );
   }
 }
@@ -104,11 +109,18 @@ final brandingCacheProvider = Provider<BrandingCache>((ref) => MemoryBrandingCac
 /// The branding saved on the previous run, read before the first frame (overridden in `main()`).
 final cachedBrandingProvider = Provider<AppBranding?>((ref) => null);
 
-/// Public `/branding` endpoint: available before sign-in. Each answer is saved for the next start.
+/// Public `/branding` endpoint: available before sign-in. Each answer is saved for the next start,
+/// including a new API address set by the admin (checked first, used from the next start).
 final appBrandingProvider = FutureProvider<AppBranding>((ref) async {
   final json = await ref.watch(apiClientProvider).get('/branding', skipSession: true);
   final branding = AppBranding.fromJson(json);
   unawaited(ref.read(brandingCacheProvider).save(branding));
+  unawaited(adoptAnnouncedApiUrl(
+    announced: branding.apiBaseUrl,
+    currentUrl: ref.read(appConfigProvider).normalizedBaseUrl,
+    store: ref.read(apiUrlStoreProvider),
+    check: ref.read(apiUrlCheckProvider),
+  ).catchError((_) => false));
   return branding;
 });
 

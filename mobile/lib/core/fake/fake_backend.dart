@@ -41,6 +41,9 @@ class FakeBackend {
   /// Used to build absolute `receipt_url`s, like the real server does.
   final String baseUrl;
 
+  /// Settings > Mobile app on the server: sent by `/branding` as `api_base_url`.
+  String? announcedApiUrl;
+
   final DateTime _now;
   final _tokens = <String, int>{}; // token -> user id
   final _biometricKeys = <String, int>{}; // device key -> user id
@@ -84,12 +87,13 @@ class FakeBackend {
     final json = body is Map ? body.cast<String, dynamic>() : <String, dynamic>{};
 
     if (method == 'GET' && p == 'branding') {
-      return const FakeResponse(200, {
+      return FakeResponse(200, {
         'company_name': 'Archways Holdings',
         'app_subtitle': 'Projects Management',
         'theme': {'primary': '#12243E', 'accent': '#D4A33A', 'action': '#0F766E'},
         'logo_url': null,
         'favicon_url': null,
+        'api_base_url': announcedApiUrl,
       });
     }
     if (method == 'POST' && p == 'auth/login') return _login(json);
