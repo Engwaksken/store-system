@@ -292,7 +292,7 @@ template { display: none; }
 .auth-main { width: 100%; display: grid; place-items: center; padding: 0; }
 .auth-panel { width: 100%; max-width: 26rem; padding: 1.5rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-2); }
 .auth-panel h1 { margin-bottom: 1.25rem; }
-.auth-panel input:not([type=checkbox]), .auth-panel .btn { height: 2.95rem; font-size: 1rem; }
+.auth-panel input:not([type=checkbox]), .auth-panel .btn { height: 2.5rem; min-height: 2.5rem; font-size: .93rem; }
 .auth-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .25rem 0 1.1rem; font-size: .9rem; }
 .auth-row label { margin: 0; font-size: .9rem; }
 .auth-row a, .auth-back { font-weight: 600; }
@@ -643,4 +643,6 @@ tbody tr.row-selected td, tbody tr.row-selected:hover td { background: var(--inf
 
   .auth { gap: 1.25rem; padding: 1.5rem 1rem; }
   .auth-panel { padding: 1.25rem; }
+  .auth-panel input:not([type=checkbox]), .auth-panel .btn { height: var(--tap); min-height: var(--tap); }
+  .auth-panel input:not([type=checkbox]) { font-size: 16px; }   /* iPhones do not zoom in */
 }
