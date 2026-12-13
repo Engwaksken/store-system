@@ -114,7 +114,7 @@ h3 { font-size: 1rem; margin: 0 0 .5rem; }
   .stats-row.grid { gap: 1px; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-1); }
   .stats-row .stat { box-shadow: 0 0 0 1px var(--line); }   /* dividers */
   .stats-row a.stat:hover { background: var(--wash); }
-  .stats-row a.stat:hover .label { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+  .stats-row a.stat:hover .label { color: var(--link); }
   .stats-row a.stat:focus-visible { outline-offset: -3px; }
 }
 
