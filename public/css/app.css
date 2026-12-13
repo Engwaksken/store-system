@@ -167,7 +167,7 @@ tr.low td, tbody tr.low:hover td { background: var(--gold-wash); }
 
 /* Forms */
 label { display: block; font-weight: 600; font-size: .88rem; margin-bottom: .3rem; }
-input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=date], input[type=file], select, textarea {
+input[type=text], input[type=search], input[type=email], input[type=url], input[type=password], input[type=number], input[type=date], input[type=file], select, textarea {
   width: 100%; height: 2.6rem; padding: .4rem .65rem; border: 1px solid var(--field-line); border-radius: var(--radius-sm); font: inherit; font-size: .93rem; background: #fff; color: var(--text); }
 input[type=checkbox], input[type=radio] { accent-color: var(--link); width: 1.1rem; height: 1.1rem; }
 textarea { height: auto; }
@@ -191,6 +191,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--link); outl
 textarea { min-height: 80px; }
 .field { margin-bottom: .9rem; }
 .hint { color: var(--muted); font-size: .8rem; margin-top: .2rem; }
+.hint code { overflow-wrap: anywhere; }
 .check { display: flex; gap: .4rem; align-items: center; font-weight: 500; }
 .check input { flex: none; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
@@ -270,7 +271,7 @@ body.modal-open { overflow: hidden; }
 #confirm-modal .modal-foot { margin: 0; }
 /* Modal forms: more compact fields and buttons than full pages (phones keep the tap size) */
 @media screen and (min-width: 601px) {
-  .modal-body input[type=text], .modal-body input[type=search], .modal-body input[type=email], .modal-body input[type=password], .modal-body input[type=number], .modal-body input[type=date], .modal-body select { height: 2.2rem; padding: .3rem .6rem; font-size: .9rem; }
+  .modal-body input[type=text], .modal-body input[type=search], .modal-body input[type=email], .modal-body input[type=url], .modal-body input[type=password], .modal-body input[type=number], .modal-body input[type=date], .modal-body select { height: 2.2rem; padding: .3rem .6rem; font-size: .9rem; }
   .modal-body textarea { padding: .4rem .6rem; font-size: .9rem; min-height: 64px; }
   .modal-body .btn:not(.small) { min-height: 2.2rem; padding: .35rem .9rem; font-size: .9rem; }
   .modal-body .field { margin-bottom: .7rem; }
@@ -554,7 +555,7 @@ tbody tr.row-selected td, tbody tr.row-selected:hover td { background: var(--inf
   .btn { min-height: var(--tap); }
   .btn.small { min-height: 2.6rem; }
   .btn-icon, .table-pager .pager-page, .pagination nav a, .pagination nav [aria-current] span { min-width: 2.7rem; height: 2.7rem; }
-  input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=date], select, .list-filters input:not([type=checkbox]), .list-filters select { height: var(--tap); font-size: max(16px, 1rem); }   /* 16px: iPhones do not zoom in */
+  input[type=text], input[type=search], input[type=email], input[type=url], input[type=password], input[type=number], input[type=date], select, .list-filters input:not([type=checkbox]), .list-filters select { height: var(--tap); font-size: max(16px, 1rem); }   /* 16px: iPhones do not zoom in */
   textarea { font-size: max(16px, 1rem); }
   .card, .todo { padding: .95rem; }
   .doc-head { flex-direction: column; gap: .5rem; }
