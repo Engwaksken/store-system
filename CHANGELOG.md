@@ -1,5 +1,14 @@
 # Changelog
 
+## Mobile: purchasing, transfers and stock counts in "Waiting for you" (13 Dec 2026)
+- Home in the app now also lists purchase requisitions and orders to approve, stock counts to approve, and transfers and
+  purchase orders to receive, with the same counts as the web dashboard (`WorkQueue`, shared by both). Tapping a row opens
+  the list already filtered.
+- Approving stock counts and recording a delivery on a purchase order are done on the website: the app says so and opens
+  the page in the browser.
+- API: five new dashboard card keys, sent only when something is waiting, and `GET /purchase-orders?status=receivable`.
+  Deploy the server before releasing the app. No database changes.
+
 ## New look for the mobile app (13 Dec 2026)
 - **Home** starts with "Waiting for you": one row per kind of work (requests to approve or issue, claims to approve or
   pay), or "You are all caught up". Shortcuts moved to the top; all other figures share one card, with zeros in grey.

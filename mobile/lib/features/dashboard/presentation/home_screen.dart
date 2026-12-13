@@ -7,6 +7,7 @@ import '../../../core/config/branding.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/util/data_revision.dart';
+import '../../../core/util/website.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/collapsible.dart';
 import '../../../core/widgets/common.dart';
@@ -129,12 +130,25 @@ class _DashboardBody extends ConsumerWidget {
 
 /// Opens the list behind a dashboard card, or null when there is none.
 VoidCallback? _cardAction(BuildContext context, WidgetRef ref, DashboardCard card) {
+  if (card.opensWebsite) {
+    return () => openWebsite(
+      context,
+      ref,
+      path: '/counts?status=submitted',
+      title: 'Approve stock counts',
+      message: 'Stock counts are checked and approved on the website.',
+    );
+  }
   final route = switch (card.key) {
     'awaiting_me' => '/approvals',
     'my_open_requests' => '/requests',
     'low_stock' || 'out_of_stock' => '/stock',
     'claims_awaiting' || 'claims_unpaid' => '/claims',
     'issued_vouchers_month' || 'issued_items_month' || 'issues_unacknowledged' || 'ready_to_issue' => '/issues',
+    'prs_to_approve' => '/purchasing?status=submitted',
+    'pos_to_approve' => '/purchasing?tab=orders&status=pending_approval',
+    'pos_to_receive' => '/purchasing?tab=orders&status=receivable',
+    'transfers_to_receive' => '/transfers?status=in_transit',
     _ => null,
   };
   if (route == null) return null;
@@ -142,7 +156,9 @@ VoidCallback? _cardAction(BuildContext context, WidgetRef ref, DashboardCard car
     if (route == '/stock') {
       ref.read(stockFilterProvider.notifier).set(card.key == 'low_stock' ? StockFilter.low : StockFilter.out);
     }
-    route == '/claims' || route == '/issues' ? context.push(route) : context.go(route);
+    // The bottom-bar screens are switched to; the others open on top of Home.
+    const tabs = {'/approvals', '/requests', '/stock'};
+    tabs.contains(route) ? context.go(route) : context.push(route);
   };
 }
 
@@ -155,6 +171,11 @@ IconData _cardIcon(String key) => switch (key) {
   'issued_vouchers_month' => Icons.receipt_outlined,
   'issued_items_month' => Icons.inventory_2_outlined,
   'issues_unacknowledged' => Icons.draw_outlined,
+  'prs_to_approve' => Icons.request_quote_outlined,
+  'pos_to_approve' => Icons.shopping_cart_outlined,
+  'counts_to_approve' => Icons.checklist_outlined,
+  'transfers_to_receive' => Icons.local_shipping_outlined,
+  'pos_to_receive' => Icons.move_to_inbox_outlined,
   'claims_awaiting' => Icons.receipt_long_outlined,
   'claims_unpaid' => Icons.payments_outlined,
   _ => Icons.insights_outlined,
@@ -273,7 +294,7 @@ class _TodoCard extends ConsumerWidget {
                 children: [
                   CountPill(_cardValue(card, formatters)),
                   const SizedBox(width: 4),
-                  Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
+                  Icon(card.opensWebsite ? Icons.open_in_new : Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
                 ],
               ),
               onTap: _cardAction(context, ref, card),

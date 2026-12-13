@@ -486,6 +486,7 @@ class PurchaseStatuses {
   static const poFilters = <(String?, String)>[
     (null, 'All'),
     ('pending_approval', 'Awaiting approval'),
+    ('receivable', 'To receive'),
     ('approved', 'Approved'),
     ('partially_received', 'Part received'),
     ('received', 'Received'),

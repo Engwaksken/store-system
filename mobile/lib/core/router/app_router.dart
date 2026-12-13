@@ -113,7 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/adjustments/new', builder: (_, _) => const NewAdjustmentScreen()),
       GoRoute(
         path: '/transfers',
-        builder: (_, _) => const TransfersScreen(),
+        builder: (_, s) => TransfersScreen(initialStatus: s.uri.queryParameters['status']),
         routes: [
           GoRoute(path: 'new', builder: (_, _) => const NewTransferScreen()),
           GoRoute(path: ':id', builder: (_, s) => TransferDetailScreen(id: _intParam(s, 'id'))),
@@ -126,7 +126,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/purchasing',
-        builder: (_, _) => const PurchasingScreen(),
+        builder: (_, s) => PurchasingScreen(
+          initialTab: s.uri.queryParameters['tab'] == 'orders' ? 1 : 0,
+          initialStatus: s.uri.queryParameters['status'],
+        ),
         routes: [
           GoRoute(path: 'pr/:id', builder: (_, s) => PrDetailScreen(id: _intParam(s, 'id'))),
           GoRoute(path: 'po/:id', builder: (_, s) => PoDetailScreen(id: _intParam(s, 'id'))),

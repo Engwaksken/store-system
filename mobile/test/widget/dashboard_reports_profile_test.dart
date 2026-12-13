@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:store_system/app.dart';
 import 'package:store_system/core/fake/fake_backend.dart';
+import 'package:store_system/core/util/website.dart';
 import 'package:store_system/core/widgets/charts.dart';
 import 'package:store_system/core/widgets/collapsible.dart';
 import 'package:store_system/core/widgets/paged_list_view.dart';
@@ -15,13 +16,17 @@ Future<void> _signIn(
   WidgetTester tester, {
   String email = 'brian@kemmy.test',
   Size size = const Size(1080, 2400),
+  Future<bool> Function(Uri)? openLink,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     retry: (_, _) => null,
-    overrides: fakeOverrides(backend: FakeBackend()),
+    overrides: [
+      ...fakeOverrides(backend: FakeBackend()),
+      if (openLink != null) openLinkProvider.overrideWithValue(openLink),
+    ],
     child: const StoreSystemApp(),
   ));
   await tester.pumpAndSettle();
@@ -69,6 +74,30 @@ void main() {
     await tester.tap(find.byKey(const Key('todo-awaiting_me')));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, 'Approvals'), findsOneWidget);
+  });
+
+  testWidgets('purchase orders open filtered; stock counts offer the website', (tester) async {
+    final opened = <Uri>[];
+    await _signIn(tester, openLink: (uri) async {
+      opened.add(uri);
+      return true;
+    });
+
+    await tester.tap(find.byKey(const Key('todo-pos_to_approve')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Purchasing'), findsOneWidget);
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Awaiting approval')).selected, isTrue);
+    expect(find.textContaining('PO-'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('todo-counts_to_approve')));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+    await tester.tap(find.text('Open website'));
+    await tester.pumpAndSettle();
+    expect(opened.single.toString(), 'https://store.kemmytech.com/counts?status=submitted');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('home says so when nothing is waiting', (tester) async {

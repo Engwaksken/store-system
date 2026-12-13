@@ -104,7 +104,7 @@ The system name and tagline set in the web app (Settings). The app shows `compan
   "unread_notifications": 2
 }
 ```
-`tone`: `navy | gold | bad | ok | ""`. `key` is one of `awaiting_me`, `my_open_requests`, `ready_to_issue`, `low_stock`, `claims_awaiting`, `claims_unpaid`; cards depend on role (requests waiting for me, my open requests, low-stock items,
+`tone`: `navy | gold | bad | ok | ""`. `key` is one of `awaiting_me`, `my_open_requests`, `ready_to_issue`, `prs_to_approve`, `pos_to_approve`, `counts_to_approve`, `transfers_to_receive`, `pos_to_receive` (these five only when something is waiting; same counts as the web dashboard), `low_stock`, `claims_awaiting`, `claims_unpaid`; cards depend on role (requests waiting for me, my open requests, low-stock items,
 claims awaiting approval, approved claims unpaid).
 
 ## Reports
@@ -303,7 +303,7 @@ only when `can.view_stock_value` (Owner/Admin, Overall Manager). New `can` flags
 | GET | `/returns`, `/returns/{id}` | |
 | GET | `/purchase-requisitions?status=&restock=1`, `/purchase-requisitions/{id}` | `is_restock`, `material_request` |
 | POST | `/purchase-requisitions/{id}/submit`, `/purchase-requisitions/{id}/decision` | decision `{decision: approved\|rejected, reason (required to reject)}` |
-| GET | `/purchase-orders?status=`, `/purchase-orders/{id}` | detail has `lock_version` |
+| GET | `/purchase-orders?status=`, `/purchase-orders/{id}` | `status=receivable`: approved or partly received; detail has `lock_version` |
 | POST | `/purchase-orders/{id}/decision` | `{decision, reason?, lock_version}`; a stale version is refused |
 
 **Restocking.** When an approved request asks for more than the store holds, issue what is in stock. For each line still

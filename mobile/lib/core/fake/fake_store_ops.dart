@@ -188,7 +188,7 @@ class _FakeStoreOps {
         return FakeResponse(200, {'data': _prJson(p, userId)});
       case ('GET', ['purchase-orders']):
         final st = query['status'];
-        return FakeResponse(200, b._paginate(pos.reversed.where((p) => st == null || p['status'] == st).map((p) => _poJson(p, userId)).toList(), query));
+        return FakeResponse(200, b._paginate(pos.reversed.where((p) => st == null || (st == 'receivable' ? const {'approved', 'partially_received'}.contains(p['status']) : p['status'] == st)).map((p) => _poJson(p, userId)).toList(), query));
       case ('GET', ['purchase-orders', final id]):
         final p = _find(pos, id);
         return p == null ? _notFound : FakeResponse(200, {'data': _poJson(p, userId)});
@@ -613,7 +613,16 @@ class _FakeStoreOps {
     final month = DateTime(b._now.year, b._now.month);
     final thisMonth = mine.where((i) => DateTime.parse(i['issued_at'] as String).isAfter(month)).toList();
     final unack = mine.where((i) => i['acknowledgment'] == null).length;
+    final decides = b._can(userId, 'decide_purchasing');
+    final prCount = decides ? prs.where((p) => p['status'] == 'submitted').length : 0;
+    final poCount = decides ? pos.where((p) => p['status'] == 'pending_approval').length : 0;
+    final inTransit = b._can(userId, 'manage_stock') ? transfers.where((t) => t['status'] == 'in_transit').length : 0;
     return [
+      if (prCount > 0) {'key': 'prs_to_approve', 'label': 'Purchase requisitions to approve', 'value': prCount, 'tone': 'gold'},
+      if (poCount > 0) {'key': 'pos_to_approve', 'label': 'Purchase orders to approve', 'value': poCount, 'tone': 'gold'},
+      // Counts live on the website only; a fixed figure shows the row in demo mode.
+      if (decides) {'key': 'counts_to_approve', 'label': 'Stock counts to approve', 'value': 1, 'tone': 'gold'},
+      if (inTransit > 0) {'key': 'transfers_to_receive', 'label': 'Transfers to receive', 'value': inTransit, 'tone': 'gold'},
       {'key': 'issued_vouchers_month', 'label': 'Issue vouchers this month', 'value': thisMonth.length, 'tone': 'navy'},
       {'key': 'issued_items_month', 'label': 'Items issued this month', 'value': thisMonth.fold<int>(0, (a, i) => a + (i['lines'] as List).length), 'tone': ''},
       {'key': 'issues_unacknowledged', 'label': 'Vouchers not acknowledged', 'value': unack, 'tone': unack > 0 ? 'gold' : 'ok'},

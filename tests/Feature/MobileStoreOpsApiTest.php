@@ -132,6 +132,52 @@ class MobileStoreOpsApiTest extends TestCase
         $this->getJson('/api/v1/returns', $this->tokenFor($this->staff))->assertForbidden();
     }
 
+    public function test_dashboard_lists_purchasing_counts_and_transfers_waiting_for_each_person(): void
+    {
+        $tasks = fn (User $u) => collect($this->getJson('/api/v1/dashboard', $this->tokenFor($u))->assertOk()->json('cards'))
+            ->whereIn('key', ['prs_to_approve', 'pos_to_approve', 'counts_to_approve', 'transfers_to_receive', 'pos_to_receive'])
+            ->pluck('value', 'key')->all();
+        foreach ([$this->overall, $this->store, $this->admin, $this->staff] as $u) {
+            $this->assertSame([], $tasks($u), 'nothing waiting: no cards');
+        }
+
+        $buyer = User::factory()->role(\App\Enums\Role::Procurement)->create();
+        $svc = app(PurchasingService::class);
+        $supplier = \App\Models\Supplier::create(['code' => 'HIMA', 'name' => 'Hima Cement', 'is_active' => true]);
+        $order = fn () => $svc->createOrder($buyer, ['supplier_id' => $supplier->id, 'store_id' => Store::DEFAULT_ID, 'order_date' => now()->toDateString()],
+            [['item_id' => $this->cement->id, 'qty' => 10, 'unit_price' => 1000]]);
+        $order();
+        $approved = $order();
+        $approved->forceFill(['status' => 'approved'])->save();
+        $partly = $order();
+        $partly->forceFill(['status' => 'partially_received'])->save();
+        $pr = $svc->createRequisition($buyer, ['store_id' => Store::DEFAULT_ID, 'purpose' => 'Stock'], [['item_id' => $this->cement->id, 'qty' => 10]]);
+        $pr->forceFill(['status' => 'submitted'])->save();
+
+        $site = Store::create(['code' => 'S2', 'name' => 'Site store', 'is_active' => true]);
+        $siteKeeper = User::factory()->role(\App\Enums\Role::Storekeeper)->create();
+        $siteKeeper->stores()->attach($site->id);
+        $this->receive($this->cement, 30);
+        app(\App\Services\StockTransferService::class)->dispatch($this->store, Store::DEFAULT_ID, $site->id, [['item_id' => $this->cement->id, 'qty' => 5]]);
+        $count = app(\App\Services\StockCountService::class)->create($this->store, Store::DEFAULT_ID);
+        $count->forceFill(['status' => 'submitted'])->save();
+
+        $this->assertEquals(['prs_to_approve' => 1, 'pos_to_approve' => 1, 'counts_to_approve' => 1], $tasks($this->overall));
+        // The dispatcher has no transfer to receive; the receiving store's keeper does, but not the main store's orders.
+        $this->assertEquals(['pos_to_receive' => 2], $tasks($this->store));
+        $this->assertEquals(['transfers_to_receive' => 1], $tasks($siteKeeper));
+        $this->assertSame([], $tasks($this->staff));
+
+        // The list behind "to receive" holds exactly those orders.
+        $ids = collect($this->getJson('/api/v1/purchase-orders?status=receivable', $this->tokenFor($this->store))->assertOk()->json('data'))->pluck('id');
+        $this->assertEqualsCanonicalizing([$approved->id, $partly->id], $ids->all());
+        // The web pages the app links to exist, and the web dashboard shows the same work.
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->overall)->get('/')->assertOk()->assertSee('Purchase orders to approve')->assertSee('Stock counts to approve');
+        $this->get('/counts?status=submitted')->assertOk()->assertSee($count->count_no);
+        $this->actingAs($this->store)->get("/purchase-orders/{$approved->id}")->assertOk();
+    }
+
     public function test_purchase_order_approval_from_mobile(): void
     {
         $buyer = User::factory()->role(\App\Enums\Role::Procurement)->create();

@@ -529,7 +529,10 @@ class _NewAdjustmentScreenState extends ConsumerState<NewAdjustmentScreen> {
 // ====================================================================== transfers
 
 class TransfersScreen extends ConsumerStatefulWidget {
-  const TransfersScreen({super.key});
+  const TransfersScreen({super.key, this.initialStatus});
+
+  /// Filter chosen on opening, e.g. from "Transfers to receive" on Home.
+  final String? initialStatus;
 
   @override
   ConsumerState<TransfersScreen> createState() => _TransfersScreenState();
@@ -537,7 +540,7 @@ class TransfersScreen extends ConsumerStatefulWidget {
 
 class _TransfersScreenState extends ConsumerState<TransfersScreen> {
   final _controller = PagedListController();
-  String? _status;
+  late String? _status = widget.initialStatus;
   String _q = '';
 
   @override

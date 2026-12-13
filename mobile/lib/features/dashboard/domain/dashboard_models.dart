@@ -15,8 +15,23 @@ class DashboardCard {
 
   bool get isZero => value is num ? value == 0 : num.tryParse('${value ?? ''}') == 0;
 
+  static const _tasks = {
+    'awaiting_me',
+    'ready_to_issue',
+    'prs_to_approve',
+    'pos_to_approve',
+    'counts_to_approve',
+    'transfers_to_receive',
+    'pos_to_receive',
+    'claims_awaiting',
+    'claims_unpaid',
+  };
+
+  /// Work without a screen in this app.
+  bool get opensWebsite => key == 'counts_to_approve';
+
   /// Counts work that this person has to do, rather than a figure to read.
-  bool get isTask => const {'awaiting_me', 'ready_to_issue', 'claims_awaiting', 'claims_unpaid'}.contains(key);
+  bool get isTask => _tasks.contains(key);
 
   factory DashboardCard.fromJson(Json json) => DashboardCard(
         key: asString(json['key']),

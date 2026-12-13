@@ -26,6 +26,9 @@ class AppConfig {
       ? apiBaseUrl.substring(0, apiBaseUrl.length - 1)
       : apiBaseUrl;
 
+  /// A page of the website this app belongs to (same server as the API), e.g. `/counts`.
+  Uri webPage(String path) => Uri.parse(apiBaseUrl).resolve(path);
+
   /// Shown only until the system name arrives from the server (`/branding`).
   /// Everywhere in the UI, read `appNameProvider` instead.
   static const String fallbackAppName = 'Archways Holdings';

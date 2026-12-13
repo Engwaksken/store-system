@@ -56,8 +56,11 @@ class PurchasingController extends ApiController
     public function orders(Request $request): JsonResponse
     {
         Gate::authorize('view-purchasing');
+        // status=receivable: approved or partly received, i.e. deliveries still expected.
         $query = PurchaseOrder::visibleTo($request->user())->with('supplier', 'project', 'store', 'creator')->withCount('lines')
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->query('status')))
+            ->when($request->filled('status'), fn ($q) => $request->query('status') === 'receivable'
+                ? $q->whereIn('status', PurchaseOrder::RECEIVABLE)
+                : $q->where('status', $request->query('status')))
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('po_no', 'like', $this->like($request->query('q')))
                 ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', $this->like($request->query('q'))))))
             ->latest('id');

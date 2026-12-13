@@ -9,6 +9,7 @@ use App\Models\InventoryItem;
 use App\Models\MaterialIssue;
 use App\Models\MaterialRequest;
 use App\Services\ExpenseClaimService;
+use App\Services\WorkQueue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Gate;
 /** Role-aware headline cards for the app's Home tab. */
 class DashboardController extends ApiController
 {
-    public function __invoke(Request $request, MaterialRequestController $requests, ExpenseClaimService $claims): JsonResponse
+    public function __invoke(Request $request, MaterialRequestController $requests, ExpenseClaimService $claims, WorkQueue $work): JsonResponse
     {
         $user = $request->user();
         $cards = [];
@@ -35,6 +36,11 @@ class DashboardController extends ApiController
         if ($user->role === Role::Storekeeper) {
             $ready = MaterialRequest::readyToIssueBy($user)->count();
             $cards[] = ['key' => 'ready_to_issue', 'label' => 'Ready to issue', 'value' => $ready, 'tone' => $ready ? 'gold' : ''];
+        }
+        // Purchasing, stock counts and transfers: only kinds with something waiting. Claims have their own cards below;
+        // invoice exceptions are handled on the web only.
+        foreach ($work->for($user)->whereIn('key', ['prs_to_approve', 'pos_to_approve', 'counts_to_approve', 'transfers_to_receive', 'pos_to_receive']) as $q) {
+            $cards[] = ['key' => $q['key'], 'label' => $q['label'], 'value' => $q['count'], 'tone' => 'gold'];
         }
         if (Gate::allows('view-stock-ledger')) {
             $low = InventoryItem::with('balances')->where('is_active', true)->get()->filter->isLowStock()->count();

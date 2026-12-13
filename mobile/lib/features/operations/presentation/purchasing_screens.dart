@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/util/data_revision.dart';
+import '../../../core/util/website.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/paged_list_view.dart';
 import '../../auth/data/auth_controller.dart';
@@ -74,8 +75,13 @@ class StoreHubScreen extends ConsumerWidget {
 
 /// `/purchasing`: requisitions and purchase orders in two tabs.
 class PurchasingScreen extends ConsumerStatefulWidget {
-  const PurchasingScreen({super.key, this.initialTab = 0});
+  const PurchasingScreen({super.key, this.initialTab = 0, this.initialStatus});
+
+  /// 0 requisitions, 1 orders.
   final int initialTab;
+
+  /// Filter chosen on opening, for the tab shown first.
+  final String? initialStatus;
 
   @override
   ConsumerState<PurchasingScreen> createState() => _PurchasingScreenState();
@@ -84,8 +90,8 @@ class PurchasingScreen extends ConsumerStatefulWidget {
 class _PurchasingScreenState extends ConsumerState<PurchasingScreen> {
   final _prs = PagedListController();
   final _pos = PagedListController();
-  String? _prStatus;
-  String? _poStatus;
+  late String? _prStatus = widget.initialTab == 0 ? widget.initialStatus : null;
+  late String? _poStatus = widget.initialTab == 1 ? widget.initialStatus : null;
   bool _restockOnly = false;
 
   @override
@@ -455,6 +461,24 @@ class _PoDetailScreenState extends ConsumerState<PoDetailScreen> {
                     ],
                   ),
                 ),
+                if (const {'approved', 'partially_received'}.contains(s.status) &&
+                    (ref.watch(currentUserProvider)?.can.manageStock ?? false)) ...[
+                  const SizedBox(height: 12),
+                  ResponsiveCenter(
+                    child: OutlinedButton.icon(
+                      key: const Key('po-receive-web'),
+                      onPressed: () => openWebsite(
+                        context,
+                        ref,
+                        path: '/purchase-orders/${s.id}',
+                        title: 'Record the delivery',
+                        message: 'Deliveries on a purchase order are recorded on the website.',
+                      ),
+                      icon: const Icon(Icons.open_in_new),
+                      label: const Text('Record delivery on the website'),
+                    ),
+                  ),
+                ],
                 const ResponsiveCenter(child: SectionTitle('Lines')),
                 ResponsiveCenter(
                   child: LinesCard(

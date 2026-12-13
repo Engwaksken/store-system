@@ -4,26 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Enums\RequestStatus;
 use App\Enums\Role;
-use App\Models\ExpenseClaim;
 use App\Models\InventoryItem;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
-use App\Models\PurchaseRequisition;
-use App\Models\StockCount;
-use App\Models\StockTransfer;
-use App\Models\Store;
 use Illuminate\Support\Facades\DB;
 use App\Models\MaterialIssue;
 use App\Models\MaterialRequest;
 use App\Models\Project;
 use App\Services\ProjectCostService;
 use App\Services\RequestWorkflow;
+use App\Services\WorkQueue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, ProjectCostService $costs, RequestWorkflow $wf)
+    public function __invoke(Request $request, ProjectCostService $costs, RequestWorkflow $wf, WorkQueue $work)
     {
         $user = $request->user();
 
@@ -46,24 +42,8 @@ class DashboardController extends Controller
 
         $statusCounts = MaterialRequest::visibleTo($user)->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status');
 
-        // Cross-module "waiting on me" counts (each gated exactly like the action itself).
-        $queues = collect([
-            ['Purchase requisitions to approve', route('prs.index', ['status' => 'submitted']),
-                Gate::allows('approve-any') ? PurchaseRequisition::where('status', 'submitted')->where('requested_by', '!=', $user->id)->get()->filter(fn ($p) => Gate::allows('decide-pr', $p))->count() : 0],
-            ['Purchase orders to approve', route('pos.index', ['status' => 'pending_approval']),
-                $user->hasRole(Role::Admin, Role::OverallManager) ? PurchaseOrder::where('status', 'pending_approval')->get()->filter(fn ($p) => Gate::allows('decide-po', $p))->count() : 0],
-            ['Expense claims to approve', route('claims.index', ['status' => 'submitted']),
-                $user->hasRole(Role::Admin, Role::OverallManager, Role::ProjectManager) ? ExpenseClaim::with('project')->where('status', 'submitted')->get()->filter(fn ($c) => Gate::allows('decide-claim', $c))->count() : 0],
-            ['Claims to pay', route('claims.index', ['status' => 'approved']), Gate::allows('record-expense') ? ExpenseClaim::where('status', 'approved')->count() : 0],
-            ['Stock counts to approve', route('counts.index'),
-                $user->hasRole(Role::Admin, Role::OverallManager) ? StockCount::where('status', 'submitted')->where('counted_by', '!=', $user->id)->count() : 0],
-            ['Invoice match exceptions', route('invoices.index', ['match_status' => 'exception']),
-                $user->hasRole(Role::Admin, Role::OverallManager) ? PurchaseInvoice::where('match_status', 'exception')->where('recorded_by', '!=', $user->id)->count() : 0],
-            ['Transfers to receive', route('transfers.index', ['status' => 'in_transit']),
-                $user->hasRole(Role::Admin, Role::Storekeeper) ? StockTransfer::where('status', 'in_transit')->where('dispatched_by', '!=', $user->id)->whereIn('to_store_id', Store::operableBy($user)->select('id'))->count() : 0],
-            ['Purchase orders to receive', route('pos.index', ['status' => 'approved']),
-                $user->hasRole(Role::Admin, Role::Storekeeper) ? PurchaseOrder::whereIn('status', PurchaseOrder::RECEIVABLE)->whereIn('store_id', Store::operableBy($user)->select('id'))->count() : 0],
-        ])->filter(fn ($q) => $q[2] > 0)->values();
+        // Cross-module "waiting on me" counts, the same as in the mobile app.
+        $queues = $work->for($user)->map(fn ($q) => [$q['label'], $q['url'], $q['count']]);
 
         $finance = null;
         if (Gate::allows('view-invoices')) {
