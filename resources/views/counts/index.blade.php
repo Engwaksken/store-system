@@ -20,7 +20,7 @@
     <tbody>@forelse($counts as $c)
         <tr>@if($bulk)<td class="check-col"><input type="checkbox" value="{{ $c->id }}" data-row-check aria-label="Select {{ $c->count_no }}"></td>@endif<td><a href="{{ route('counts.show', $c) }}">{{ $c->count_no }}</a></td><td>{{ $c->store->code }}</td><td>{{ $c->counter->name }}</td><td class="nowrap">{{ $c->created_at->format('d M Y') }}</td>
             <td class="num">{{ $c->lines_count }}</td><td><span class="badge {{ $c->tone() }}">{{ $c->statusLabel() }}</span></td><td>{{ $c->decider?->name }}</td></tr>
-    @empty <tr><td colspan="{{ 7 + ($bulk ? 1 : 0) }}">No counts{{ $list->isFiltered() ? ' match these filters' : ' yet' }}.</td></tr> @endforelse</tbody>
+    @empty <tr><td colspan="{{ 7 + ($bulk ? 1 : 0) }}" class="empty">No counts{{ $list->isFiltered() ? ' match these filters' : ' yet' }}.</td></tr> @endforelse</tbody>
 </table></div>
 <div class="pagination">{{ $counts->links() }}</div>
 </div>

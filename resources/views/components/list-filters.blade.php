@@ -11,6 +11,7 @@
             <div class="filter-field filter-search"><label for="f_q">Search</label>
                 <div class="input-icon"><i class="fas fa-magnifying-glass"></i><input id="f_q" type="search" name="q" value="{{ $list->term() }}" placeholder="{{ $list->searchPlaceholder ?? 'Number, name or description' }}"></div></div>
         @endif
+        <div class="filter-more">{{-- phones: this part is one row that swipes sideways --}}
         @if($list->has('period'))
             <div class="filter-field"><label for="f_period">{{ $list->periodLabel }}</label>
                 <select id="f_period" name="period" data-period-select>
@@ -38,6 +39,7 @@
                 <a class="btn secondary small" href="{{ $list->exportUrl('pdf') }}" title="Download the filtered rows as PDF"><i class="fas fa-file-pdf"></i> PDF</a>
             </div>
         @endif
+        </div>
     </div>
     @if($list->periodKey() !== '' && ($from || $to))
         <div class="filter-summary"><i class="fas fa-calendar-days"></i> {{ $from?->format('d M Y') ?? 'start' }} - {{ $to?->format('d M Y') ?? 'today' }}</div>

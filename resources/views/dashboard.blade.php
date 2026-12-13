@@ -1,34 +1,60 @@
 @extends('layouts.app')
 @section('content')
+@php
+    $u = auth()->user();
+    $canApprove = Gate::allows('approve-any');
+    $toIssue = ($statusCounts['overall_approved'] ?? 0) + ($statusCounts['partially_issued'] ?? 0);
+    // Work waiting for this person: [label, count, icon, url]. Only lines with a count are shown.
+    $todo = collect([
+        ['Material requests to decide', $awaitingMe->count(), 'fa-stamp', route('approvals.index')],
+        ['Requests ready to issue', $readyToIssue->count(), 'fa-dolly', route('issues.index')],
+    ])->concat($queues->map(fn ($q) => [$q[0], $q[2], match (true) {
+        str_contains($q[0], 'receive') => 'fa-truck-ramp-box',
+        str_contains($q[0], 'pay') => 'fa-money-bill-wave',
+        str_contains($q[0], 'count') => 'fa-clipboard-check',
+        str_contains($q[0], 'Claim') || str_contains($q[0], 'claim') => 'fa-receipt',
+        str_contains($q[0], 'exception') => 'fa-triangle-exclamation',
+        default => 'fa-file-signature',
+    }, $q[1]]))->filter(fn ($t) => $t[1] > 0)->values();
+@endphp
 <div class="page-head">
-    <div><h1>Dashboard</h1><p>{{ now()->format('l, j F Y') }}</p></div>
+    <div><h1>Hello, {{ \Illuminate\Support\Str::before($u->name, ' ') }}</h1><p>{{ now()->format('l, j F Y') }}</p></div>
     <div class="actions">
         @can('create-request')<a class="btn" data-modal href="{{ route('requests.create') }}"><i class="fas fa-plus"></i> Material request</a>@endcan
         @can('record-expense')<a class="btn secondary" data-modal href="{{ route('expenses.create') }}"><i class="fas fa-plus"></i> Expense</a>@endcan
-        @can('manage-stock')<a class="btn secondary" data-modal href="{{ route('receipts.create') }}"><i class="fas fa-plus"></i> Stock receipt</a>@endcan
+        @can('manage-stock')<a @class(['btn', 'secondary' => Gate::allows('create-request')]) data-modal href="{{ route('receipts.create') }}"><i class="fas fa-plus"></i> Stock receipt</a>@endcan
     </div>
 </div>
 
+<section class="todo" aria-labelledby="todo-title">
+    <h2 id="todo-title">{{ $todo->isNotEmpty() ? 'Waiting for you' : 'You are all caught up' }}</h2>
+    @if($todo->isNotEmpty())
+    <ul class="todo-list">
+        @foreach($todo as [$label, $count, $icon, $url])
+        <li><a class="todo-item" href="{{ $url }}"><span class="todo-icon"><i class="fas {{ $icon }}" aria-hidden="true"></i></span><span class="todo-label">{{ $label }}</span><strong class="todo-count">{{ $count }}</strong><i class="fas fa-chevron-right todo-go" aria-hidden="true"></i></a></li>
+        @endforeach
+    </ul>
+    @else
+    <p class="todo-clear"><i class="fas fa-circle-check" aria-hidden="true"></i> Nothing needs your action right now. New work appears here and in your notifications.</p>
+    @endif
+</section>
+
+<h2 class="section-title">At a glance</h2>
 <x-stats :cards="[
     ['Active projects', $projects->count(), 'fa-diagram-project', 'navy', route('projects.index', ['status' => 'active'])],
-    ['Awaiting my decision', $awaitingMe->count(), 'fa-hourglass-half', 'gold'],
-    ['Ready to issue', ($statusCounts['overall_approved'] ?? 0) + ($statusCounts['partially_issued'] ?? 0), 'fa-dolly', '', route('issues.index')],
-    ['Low-stock items', $lowStock->count(), 'fa-triangle-exclamation', 'bad', route('items.index', ['low' => 1])],
+    ['Ready to issue', $toIssue, 'fa-dolly', '', route('issues.index')],
+    ['Low-stock items', $lowStock->count(), 'fa-triangle-exclamation', 'gold', route('items.index', ['low' => 1])],
     ['Out-of-stock items', $outOfStock->count(), 'fa-box-open', 'bad', route('items.index', ['out' => 1])],
 ]" />
-
 <x-stats :cards="[
     ['Issue vouchers this month', number_format($issued['vouchers_month']), 'fa-file-lines', 'navy', route('issues.index', ['period' => 'this_month'])],
     ['Items issued this month', number_format($issued['items_month']), 'fa-dolly'],
     ['Vouchers not acknowledged', number_format($issued['unacknowledged']), 'fa-signature', $issued['unacknowledged'] ? 'gold' : '', route('issues.index')],
 ]" />
 
-@if($queues->isNotEmpty())
-<x-stats :cards="$queues->map(fn ($q) => [$q[0], $q[2], 'fa-list-check', 'gold', $q[1]])->all()" />
-@endif
-
 {{-- Work that needs action --}}
 <x-tabs id="dashboard-work">
+    @if($canApprove || $awaitingMe->isNotEmpty())
     <x-tab title="Waiting for your decision" icon="fa-stamp" name="decisions" :count="$awaitingMe->count()">
         @if($awaitingMe->isNotEmpty())
         <div class="table-wrap"><table>
@@ -40,6 +66,7 @@
         </table></div>
         @else <p class="empty"><i class="fas fa-circle-check text-ok"></i> Nothing is waiting for your decision.</p> @endif
     </x-tab>
+    @endif
     @if($readyToIssue->isNotEmpty() || Gate::allows('issue-stock'))
     <x-tab title="Ready to issue" icon="fa-dolly" name="issue" :count="$readyToIssue->count()">
         @if($readyToIssue->isNotEmpty())

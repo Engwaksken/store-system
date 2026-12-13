@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $store->name)
 @section('content')
-<div class="page-head"><div><h1>{{ $store->name }} <small class="muted">{{ $store->code }}</small></h1>
+<div class="page-head"><div>@can('viewAny', App\Models\Store::class)<x-back-link :href="route('stores.index')">Stores</x-back-link>@endcan<h1>{{ $store->name }} <small class="muted">{{ $store->code }}</small></h1>
     <p>{{ \App\Models\Store::TYPES[$store->type] ?? $store->type }}@if($store->project) · {{ $store->project->code }} {{ $store->project->name }}@endif @if($store->location) · {{ $store->location }}@endif
         @unless($store->is_active) · <span class="badge muted">Inactive</span>@endunless</p></div>
     <div class="actions">
@@ -21,7 +21,7 @@
 <x-tabs id="store-show">
     <x-tab title="Balances" icon="fa-boxes-stacked" :count="$balances->count()" name="balances">
         <div class="table-wrap"><table>
-            <thead><tr><th>SKU</th><th>Item</th><th class="num">On hand</th><th>Unit</th>@can('view-stock-value')<th class="num">Value ({{ currency() }})</th>@endcan</tr></thead>
+            <thead><tr><th>SKU</th><th data-cell="title">Item</th><th class="num">On hand</th><th>Unit</th>@can('view-stock-value')<th class="num">Value ({{ currency() }})</th>@endcan</tr></thead>
             <tbody>@forelse($balances as $b)
                 <tr><td>{{ $b->item->sku }}</td><td><a href="{{ route('items.show', $b->item) }}">{{ $b->item->name }}</a></td><td class="num">{{ qty($b->on_hand) }}</td><td>{{ $b->item->unit->abbreviation }}</td>
                     @can('view-stock-value')<td class="num">{{ ugx(bcmul((string) $b->on_hand, (string) $b->item->avg_cost, 2)) }}</td>@endcan</tr>

@@ -2,7 +2,7 @@
 @section('title', $count->count_no)
 @section('content')
 @php($editable = Gate::allows('edit-count', $count))
-<div class="page-head"><div><h1>Stock count {{ $count->count_no }} <span class="badge {{ $count->tone() }}">{{ $count->statusLabel() }}</span></h1>
+<div class="page-head"><div>@can('view-counts')<x-back-link :href="route('counts.index')">Stock counts</x-back-link>@endcan<h1>Stock count {{ $count->count_no }} <span class="badge {{ $count->tone() }}">{{ $count->statusLabel() }}</span></h1>
     <p>{{ $count->store->label() }} · opened {{ $count->created_at->format('d M Y H:i') }} by {{ $count->counter->name }}@if($count->notes) · {{ $count->notes }}@endif</p></div>
     <button type="button" class="btn secondary no-print" data-print><i class="fas fa-print"></i> Print count sheet</button></div>
 
@@ -35,7 +35,7 @@
         <form method="POST" action="{{ route('counts.update', $count) }}">
             @csrf @method('PUT')
             <div class="table-wrap"><table>
-                <thead><tr><th>SKU</th><th>Item</th><th>Unit</th><th class="num">Book qty</th><th class="num">Counted</th><th class="num">Variance</th><th>Reason (required if variance)</th></tr></thead>
+                <thead><tr><th>SKU</th><th data-cell="title">Item</th><th>Unit</th><th class="num">Book qty</th><th class="num">Counted</th><th class="num">Variance</th><th>Reason (required if variance)</th></tr></thead>
                 <tbody>@foreach($count->lines->sortBy(fn ($l) => $l->item->name) as $l)
                     @php($v = $l->variance())
                     <tr @class(['low' => $v !== null && (float) $v != 0])><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td>{{ $l->item->unit->abbreviation }}</td><td class="num">{{ qty($l->system_qty) }}</td>

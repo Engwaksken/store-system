@@ -15,7 +15,7 @@
 <div data-bulk-scope="notifications">
 <x-bulk-bar :action="route('notifications.bulk-delete')" scope="notifications"><button class="btn small danger" data-confirm="Delete the selected notifications?" data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete</button></x-bulk-bar>
 <div class="card table-wrap"><table>
-    <thead><tr><th class="check-col"><input type="checkbox" data-check-all aria-label="Select all on this page"></th><th>When</th><th>Subject</th><th>Details</th><th></th></tr></thead>
+    <thead><tr><th class="check-col"><input type="checkbox" data-check-all aria-label="Select all on this page"></th><th>When</th><th data-cell="title">Subject</th><th>Details</th><th></th></tr></thead>
     <tbody>@forelse($notifications as $n)
         @php($tone = ['ok' => 'approved', 'bad' => 'rejected', 'warn' => 'pending'][$n->data['kind'] ?? ''] ?? 'partial')
         <tr @style(['font-weight:600' => $n->read_at === null])><td class="check-col"><input type="checkbox" value="{{ $n->id }}" data-row-check aria-label="Select {{ $n->data['subject'] ?? 'notification' }}"></td><td class="nowrap">{{ $n->created_at->diffForHumans() }}</td>

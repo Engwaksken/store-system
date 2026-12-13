@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $pr->pr_no)
 @section('content')
-<div class="page-head"><div><h1>Requisition {{ $pr->pr_no }} <span class="badge {{ $pr->tone() }}">{{ $pr->statusLabel() }}</span></h1>
+<div class="page-head"><div>@can('view-purchasing')<x-back-link :href="route('prs.index')">Purchase requisitions</x-back-link>@endcan<h1>Requisition {{ $pr->pr_no }} <span class="badge {{ $pr->tone() }}">{{ $pr->statusLabel() }}</span></h1>
     <p>{{ $pr->project ? $pr->project->code.' · '.$pr->project->name : 'Store restock' }} · deliver to {{ $pr->store->label() }}</p></div>
     <div class="actions">
         @if($pr->status === 'draft' && auth()->id() === $pr->requested_by)
@@ -33,7 +33,7 @@
 <x-tabs id="pr-show">
     <x-tab title="Items" icon="fa-list" :count="$pr->lines->count()" name="items">
         <div class="table-wrap"><table>
-            <thead><tr><th>SKU</th><th>Item</th><th class="num">Qty</th><th>Unit</th><th class="num">Est. unit cost</th>
+            <thead><tr><th>SKU</th><th data-cell="title">Item</th><th class="num">Qty</th><th>Unit</th><th class="num">Est. unit cost</th>
                 @foreach($pr->quotes as $q)<th class="num">{{ $q->supplier->code }}@if($q->is_selected) <i class="fas fa-check text-ok" title="Selected"></i>@endif</th>@endforeach</tr></thead>
             <tbody>@foreach($pr->lines as $l)
                 <tr><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td class="num">{{ qty($l->qty) }}</td><td>{{ $l->item->unit->abbreviation }}</td><td class="num">{{ ugx($l->est_unit_cost) }}</td>

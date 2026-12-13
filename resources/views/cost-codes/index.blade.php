@@ -17,7 +17,7 @@
 <div data-bulk-scope="cost-codes">
 @if($bulk)<x-bulk-bar :action="route('cost-codes.bulk')" scope="cost-codes"><button class="btn small danger" name="action" value="delete" data-confirm="Delete the selected cost codes? Codes used by a budget, expense, claim or order are skipped and listed." data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete</button></x-bulk-bar>@endif
 <div class="card table-wrap"><table>
-    <thead><tr>@if($bulk)<th class="check-col"><input type="checkbox" data-check-all aria-label="Select all on this page"></th>@endif<th>Code</th><th>Name</th><th>Category</th><th>Status</th>@can('manage-cost-codes')<th></th>@endcan</tr></thead>
+    <thead><tr>@if($bulk)<th class="check-col"><input type="checkbox" data-check-all aria-label="Select all on this page"></th>@endif<th>Code</th><th data-cell="title">Name</th><th>Category</th><th>Status</th>@can('manage-cost-codes')<th></th>@endcan</tr></thead>
     <tbody>@forelse($codes as $c)
         <tr>@if($bulk)<td class="check-col"><input type="checkbox" value="{{ $c->id }}" data-row-check aria-label="Select {{ $c->code }}"></td>@endif<td>{{ $c->code }}</td><td>{{ $c->name }}</td><td>{{ \App\Models\CostCode::CATEGORIES[$c->category] ?? $c->category }}</td>
             <td>@if($c->is_active)<span class="badge approved">Active</span>@else<span class="badge muted">Inactive</span>@endif</td>
@@ -31,7 +31,7 @@
                         <button class="btn">Save</button>
                     </form>
                 </template></td>@endcan</tr>
-    @empty <tr><td colspan="{{ 5 + ($bulk ? 1 : 0) }}">{{ $list->isFiltered() ? 'No cost codes match these filters.' : 'No cost codes yet.' }}</td></tr> @endforelse</tbody>
+    @empty <tr><td colspan="{{ 5 + ($bulk ? 1 : 0) }}" class="empty">{{ $list->isFiltered() ? 'No cost codes match these filters.' : 'No cost codes yet.' }}</td></tr> @endforelse</tbody>
 </table></div>
 <div class="pagination">{{ $codes->links() }}</div>
 </div>

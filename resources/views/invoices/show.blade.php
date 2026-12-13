@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $invoice->pi_no)
 @section('content')
-<div class="page-head"><div><h1>Supplier invoice {{ $invoice->supplier_invoice_no }} <small class="muted">{{ $invoice->pi_no }}</small></h1>
+<div class="page-head"><div>@can('view-invoices')<x-back-link :href="route('invoices.index')">Supplier invoices</x-back-link>@endcan<h1>Supplier invoice {{ $invoice->supplier_invoice_no }} <small class="muted">{{ $invoice->pi_no }}</small></h1>
     <p>{{ $invoice->supplier->name }} · PO <a href="{{ route('pos.show', $invoice->order) }}">{{ $invoice->order->po_no }}</a> ·
         <span class="badge {{ $invoice->matchTone() }}">{{ \App\Models\PurchaseInvoice::MATCH[$invoice->match_status] }}</span>
         <span class="badge {{ $invoice->paymentTone() }}">{{ \App\Models\PurchaseInvoice::PAYMENT[$invoice->payment_status] }}</span></p></div>

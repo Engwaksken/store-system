@@ -35,8 +35,8 @@
 </x-bulk-bar>
 @endif
 <div id="items-table" data-live-refresh="60">
-<div class="card table-wrap"><table>
-    <thead><tr>@if($canDelete)<th class="check-col"><input type="checkbox" data-check-all aria-label="Select all items on this page"></th>@endif<th>SKU</th><th>Item</th><th>Category</th><th class="num">On hand</th><th>Unit</th><th class="num">Min level</th>@can('view-stock-value')<th class="num">Avg cost</th>@endcan<th></th></tr></thead>
+<div class="card table-wrap"><table class="stack-dense">
+    <thead><tr>@if($canDelete)<th class="check-col"><input type="checkbox" data-check-all aria-label="Select all items on this page"></th>@endif<th>SKU</th><th data-cell="title">Item</th><th>Category</th><th class="num">On hand</th><th>Unit</th><th class="num">Min level</th>@can('view-stock-value')<th class="num">Avg cost</th>@endcan<th></th></tr></thead>
     <tbody>@forelse($items as $i)
         <tr @class(['low' => $i->isLowStock()])>@if($canDelete)<td class="check-col"><input type="checkbox" value="{{ $i->id }}" data-row-check aria-label="Select {{ $i->sku }}"></td>@endif<td>{{ $i->sku }}</td><td><a href="{{ route('items.show', $i) }}">{{ $i->name }}</a> @unless($i->is_active)<span class="badge muted">inactive</span>@endunless</td><td>{{ $i->category->name }}</td>
             <td class="num"><strong>{{ qty($i->onHand($storeId)) }}</strong></td><td>{{ $i->unit->abbreviation }}</td><td class="num">{{ qty($i->min_level) }}</td>

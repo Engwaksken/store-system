@@ -17,7 +17,7 @@
 <div data-bulk-scope="feedback">
 @if($bulk)<x-bulk-bar :action="route('feedback.bulk')" scope="feedback"><button class="btn small danger" name="action" value="delete" data-confirm="Delete the selected feedback? This cannot be undone." data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete</button></x-bulk-bar>@endif
 <div class="card table-wrap"><table>
-    <thead><tr>@if($bulk)<th class="check-col"><input type="checkbox" data-check-all aria-label="Select all on this page"></th>@endif<th>Reference</th><th>Sent</th>@if($manage)<th>From</th>@endif<th>Category</th><th>Subject</th><th>Rating</th><th>Status</th><th></th></tr></thead>
+    <thead><tr>@if($bulk)<th class="check-col"><input type="checkbox" data-check-all aria-label="Select all on this page"></th>@endif<th>Reference</th><th>Sent</th>@if($manage)<th>From</th>@endif<th>Category</th><th data-cell="title">Subject</th><th>Rating</th><th>Status</th><th></th></tr></thead>
     <tbody>@forelse($items as $f)
         <tr>@if($bulk)<td class="check-col"><input type="checkbox" value="{{ $f->id }}" data-row-check aria-label="Select {{ $f->reference() }}"></td>@endif<td class="nowrap">{{ $f->reference() }}</td><td class="nowrap" title="{{ $f->created_at->format('d M Y H:i') }}">{{ $f->created_at->diffForHumans() }}</td>
             @if($manage)<td>{{ $f->user?->name }}</td>@endif
@@ -26,7 +26,7 @@
             <td class="nowrap">@if($f->rating)<span title="{{ $f->rating }} of 5">{{ str_repeat('★', $f->rating) }}<span class="muted">{{ str_repeat('☆', 5 - $f->rating) }}</span></span>@else<span class="muted">-</span>@endif</td>
             <td><span class="badge {{ $f->statusTone() }}">{{ $f->statusLabel() }}</span>@if($f->response) <i class="fas fa-reply muted" title="Replied" aria-label="replied"></i>@endif</td>
             <td class="right"><a class="btn small secondary" href="{{ route('feedback.show', $f) }}">Open</a></td></tr>
-    @empty <tr><td colspan="{{ ($manage ? 8 : 7) + ($bulk ? 1 : 0) }}">{{ $list->isFiltered() ? 'No feedback matches these filters.' : 'No feedback yet.' }}</td></tr> @endforelse</tbody>
+    @empty <tr><td colspan="{{ ($manage ? 8 : 7) + ($bulk ? 1 : 0) }}" class="empty">{{ $list->isFiltered() ? 'No feedback matches these filters.' : 'No feedback yet.' }}</td></tr> @endforelse</tbody>
 </table></div>
 <div class="pagination">{{ $items->links() }}</div>
 </div>

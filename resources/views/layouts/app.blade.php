@@ -93,8 +93,8 @@
     <div class="nav-backdrop" data-nav-close></div>
     <div class="main">
         <header class="topbar">
-            <button class="btn secondary small menu-toggle" type="button" data-nav-toggle aria-label="Open menu"><i class="fas fa-bars"></i></button>
-            <span class="who" title="{{ $u->name }} · {{ $u->role->label() }}"><i class="fas fa-circle-user"></i> <span class="who-name">{{ $u->name }}</span><span class="who-role"> · {{ $u->role->label() }}</span></span>
+            <button class="btn-icon menu-toggle" type="button" data-nav-toggle aria-label="Open menu"><i class="fas fa-bars"></i></button>
+            <span class="who" title="{{ $u->name }} · {{ $u->role->label() }}"><span class="avatar" aria-hidden="true">{{ \Illuminate\Support\Str::of($u->name)->replaceMatches('/[^\pL\s]/u', '')->squish()->explode(' ')->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') }}</span><span class="who-text"><span class="who-name">{{ $u->name }}</span><span class="who-role">{{ $u->role->label() }}</span></span></span>
             <span class="topbar-actions">
                 @php($unread = $u->unreadNotifications()->count())
                 <a href="{{ route('notifications.index') }}" class="btn secondary small" title="Notifications" aria-label="Notifications, {{ $unread }} unread" data-bell data-poll-url="{{ route('notifications.poll') }}" data-since="{{ now()->toIso8601String() }}"><i class="fas fa-bell"></i>@if($unread) <span class="count">{{ $unread }}</span>@endif</a>
@@ -108,6 +108,19 @@
         </main>
     </div>
 </div>
+
+{{-- Phones: the four daily destinations within thumb reach. Same links and permissions as the sidebar. --}}
+<nav class="bottom-nav" aria-label="Quick links">
+    <a href="{{ route('dashboard') }}" @class(['active' => $is('dashboard')]) @if($is('dashboard')) aria-current="page" @endif><i class="fas fa-house" aria-hidden="true"></i><span>Home</span></a>
+    <a href="{{ route('requests.index') }}" @class(['active' => $is('requests.*')]) @if($is('requests.*')) aria-current="page" @endif><i class="fas fa-list-check" aria-hidden="true"></i><span>Requests</span></a>
+    @can('approve-any')
+        <a href="{{ route('approvals.index') }}" @class(['active' => $is('approvals.*')]) @if($is('approvals.*')) aria-current="page" @endif><i class="fas fa-stamp" aria-hidden="true"></i><span>Approvals</span>@if($approvalCount)<b class="count">{{ $approvalCount }}</b>@endif</a>
+    @else
+        <a href="{{ route('issues.index') }}" @class(['active' => $is('issues.*')]) @if($is('issues.*')) aria-current="page" @endif><i class="fas fa-dolly" aria-hidden="true"></i><span>Issues</span>@if($issueQueueCount)<b class="count">{{ $issueQueueCount }}</b>@endif</a>
+    @endcan
+    <a href="{{ route('items.index') }}" @class(['active' => $is('items.*')]) @if($is('items.*')) aria-current="page" @endif><i class="fas fa-boxes-stacked" aria-hidden="true"></i><span>Stock</span></a>
+    <button type="button" data-nav-toggle><i class="fas fa-bars" aria-hidden="true"></i><span>Menu</span></button>
+</nav>
 
 {{-- Shared modal: forms are loaded into it (links with data-modal) or copied from a <template> (data-modal-target). --}}
 <div class="modal" id="app-modal" role="dialog" aria-modal="true" aria-labelledby="app-modal-title" hidden>

@@ -51,6 +51,9 @@ class Theme
 
     public const SIDEBARS = ['dark' => 'Dark (primary colour)', 'light' => 'Light (white)'];
 
+    /** Page background (--bg in app.css). */
+    private const PAGE = '#F4F7FB';
+
     /** @return array<string, string> current values, falling back to the defaults */
     public static function values(): array
     {
@@ -91,22 +94,34 @@ class Theme
             '--navy' => $t['theme_primary'],
             '--navy-2' => self::mix($t['theme_primary'], '#FFFFFF', 0.09),
             '--gold' => $t['theme_accent'],
-            '--on-gold' => self::readableOn($t['theme_accent'], $t['theme_primary']),
+            '--on-gold' => self::legible(self::readableOn($t['theme_accent'], $t['theme_primary']), $t['theme_accent']),
             '--teal' => $t['theme_action'],
-            '--on-teal' => self::readableOn($t['theme_action'], '#1F2937'),
+            '--on-teal' => self::legible(self::readableOn($t['theme_action'], '#1F2937'), $t['theme_action']),
+            '--on-navy' => self::legible(self::readableOn($t['theme_primary'], '#1F2937'), $t['theme_primary']),
+            // Headings and links stand on white or the light page background: pale choices are darkened until readable.
+            '--heading' => self::legible($t['theme_primary'], '#FFFFFF', self::PAGE),
+            '--link' => self::legible($t['theme_action'], '#FFFFFF', self::PAGE),
             '--font' => self::fonts()[$t['theme_font']][1],
             '--base-size' => self::SIZES[$t['theme_size']][1],
             '--radius' => self::CORNERS[$t['theme_corners']][1],
             '--radius-sm' => self::CORNERS[$t['theme_corners']][2],
         ];
         if ($t['theme_sidebar'] === 'light') {
+            $hover = self::mix($t['theme_primary'], '#FFFFFF', 0.92);
             $vars += [
-                '--side-bg' => '#FFFFFF', '--side-2' => self::mix($t['theme_primary'], '#FFFFFF', 0.92),
-                '--side-text' => '#334155', '--side-muted' => '#64748B', '--side-strong' => $t['theme_primary'],
+                '--side-bg' => '#FFFFFF', '--side-2' => $hover,
+                '--side-text' => '#334155', '--side-muted' => self::legible('#64748B', '#FFFFFF', $hover),
+                '--side-strong' => self::legible($t['theme_primary'], '#FFFFFF', $hover),
+                '--side-accent' => self::legible($t['theme_accent'], '#FFFFFF', $hover),
             ];
-        } elseif (self::luminance($t['theme_primary']) > 0.45) {
-            // A pale "dark" sidebar needs dark text to stay readable.
-            $vars += ['--side-text' => '#1F2937', '--side-muted' => '#475569', '--side-strong' => '#0F172A'];
+        } else {
+            // The sidebar takes the primary colour: on a pale or middling one its text and accent turn dark as needed.
+            $hover = $vars['--navy-2'];
+            [$text, $muted, $strong] = self::readableOn($t['theme_primary'], '#1F2937') === '#FFFFFF'
+                ? ['#DCE3EC', '#9AA8BC', '#FFFFFF'] : ['#1F2937', '#475569', '#0F172A'];
+            foreach (['--side-text' => $text, '--side-muted' => $muted, '--side-strong' => $strong, '--side-accent' => $t['theme_accent']] as $k => $v) {
+                $vars[$k] = self::legible($v, $t['theme_primary'], $hover);
+            }
         }
         $body = implode(' ', array_map(fn ($k, $v) => "{$k}: {$v};", array_keys($vars), $vars));
         $extra = $t['theme_sidebar'] === 'light' ? ' .sidebar { border-right: 1px solid var(--line); }' : '';
@@ -121,6 +136,31 @@ class Theme
         $contrastDark = (self::luminance($bg) + 0.05) / (self::luminance($dark) + 0.05);
 
         return $contrastWhite >= $contrastDark ? '#FFFFFF' : $dark;
+    }
+
+    /**
+     * $color itself when it has 4.5:1 contrast (WCAG AA) on every background given, else the nearest shade of it that does:
+     * darker on light backgrounds, lighter on dark ones.
+     */
+    public static function legible(string $color, string ...$backgrounds): string
+    {
+        $worst = fn (string $c) => min(array_map(fn ($bg) => self::contrast($c, $bg), $backgrounds));
+        $towards = $worst('#000000') >= $worst('#FFFFFF') ? '#000000' : '#FFFFFF';
+        for ($step = 0; $step <= 20; $step++) {
+            $shade = self::mix($color, $towards, $step / 20);
+            if ($worst($shade) >= 4.5) {
+                return $shade;
+            }
+        }
+
+        return $towards;
+    }
+
+    public static function contrast(string $a, string $b): float
+    {
+        $l = [self::luminance($a), self::luminance($b)];
+
+        return (max($l) + 0.05) / (min($l) + 0.05);
     }
 
     public static function luminance(string $hex): float

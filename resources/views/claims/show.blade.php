@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $claim->claim_no)
 @section('content')
-<div class="page-head"><div><h1>Claim {{ $claim->claim_no }} <span class="badge {{ $claim->tone() }}">{{ $claim->statusLabel() }}</span></h1>
+<div class="page-head"><div><x-back-link :href="route('claims.index')">Expense claims</x-back-link><h1>Claim {{ $claim->claim_no }} <span class="badge {{ $claim->tone() }}">{{ $claim->statusLabel() }}</span></h1>
     <p>{{ $claim->project->code }} · {{ $claim->project->name }}</p></div>
     <div class="actions">
         @if($claim->receipt_path)<a class="btn secondary" href="{{ route('claims.receipt', $claim) }}"><i class="fas fa-paperclip"></i> Download receipt</a>@endif

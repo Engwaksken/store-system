@@ -68,6 +68,19 @@ class Project extends Model
         });
     }
 
+    public function statusLabel(): string
+    {
+        return ucfirst(str_replace('_', ' ', $this->status));
+    }
+
+    /** Badge colour, see .badge in public/css/app.css. */
+    public function tone(): string
+    {
+        return match ($this->status) {
+            'active' => 'approved', 'on_hold' => 'pending', 'completed' => 'partial', default => 'muted',
+        };
+    }
+
     /** Projects the user may raise material requests against. */
     public function scopeRequestableBy(Builder $q, User $user): Builder
     {

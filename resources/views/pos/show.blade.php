@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $po->po_no)
 @section('content')
-<div class="page-head no-print"><div><h1>Purchase order {{ $po->po_no }} <span class="badge {{ $po->tone() }}">{{ $po->statusLabel() }}</span></h1></div>
+<div class="page-head no-print"><div>@can('view-purchasing')<x-back-link :href="route('pos.index')">Purchase orders</x-back-link>@endcan<h1>Purchase order <span class="nowrap">{{ $po->po_no }}</span> <span class="badge {{ $po->tone() }}">{{ $po->statusLabel() }}</span></h1></div>
     <div class="actions">
         <button type="button" class="btn secondary" data-print><i class="fas fa-print"></i> Print PO</button><a class="btn secondary" href="{{ route('pos.pdf', $po) }}">PDF</a>
         @can('receive-po', $po)<a class="btn" data-modal href="{{ route('pos.receive', $po) }}">Receive goods (GRN)</a>@endcan
@@ -33,7 +33,7 @@
 
 <x-tabs id="po-show">
     <x-tab title="Order" icon="fa-file-lines" :count="$po->lines->count()" name="order">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap">
+        <div class="doc-head">
             <div>@if($logo = \App\Models\AppSetting::get('logo_path'))<img src="{{ asset('storage/'.$logo) }}" alt="" style="height:48px;display:block;margin-bottom:.4rem">@endif<h2 style="margin:0">{{ $companyName }}</h2>
                 <div class="muted">{{ \App\Models\AppSetting::get('company_address') }} {{ \App\Models\AppSetting::get('company_phone') }}</div></div>
             <div class="right"><h2 style="margin:0">PURCHASE ORDER</h2><div><strong>{{ $po->po_no }}</strong></div><div>{{ $po->order_date->format('d M Y') }}</div></div>
@@ -49,7 +49,7 @@
             </dl>
         </div>
         <div class="table-wrap" style="margin-top:1rem"><table>
-            <thead><tr><th>#</th><th>SKU</th><th>Item</th><th class="num">Qty</th><th>Unit</th><th class="num">Unit price</th><th class="num">Amount ({{ currency() }})</th><th class="num no-print">Received</th><th class="num no-print">Invoiced</th></tr></thead>
+            <thead><tr><th>#</th><th>SKU</th><th data-cell="title">Item</th><th class="num">Qty</th><th>Unit</th><th class="num">Unit price</th><th class="num">Amount ({{ currency() }})</th><th class="num no-print">Received</th><th class="num no-print">Invoiced</th></tr></thead>
             <tbody>@foreach($po->lines as $l)<tr><td>{{ $loop->iteration }}</td><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td class="num">{{ qty($l->qty) }}</td><td>{{ $l->item->unit->abbreviation }}</td>
                 <td class="num">{{ ugx($l->unit_price) }}</td><td class="num">{{ ugx($l->line_total) }}</td><td class="num no-print">{{ qty($l->received_qty) }}</td><td class="num no-print">{{ qty($l->invoiced_qty) }}</td></tr>@endforeach</tbody>
             <tfoot><tr><td colspan="6">Total</td><td class="num">{{ ugx($po->total) }}</td><td colspan="2" class="no-print"></td></tr></tfoot>

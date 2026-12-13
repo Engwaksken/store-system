@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $issue->issue_no)
 @section('content')
-<div class="page-head no-print"><div><h1>Issue voucher {{ $issue->issue_no }}</h1></div>
+<div class="page-head no-print"><div><x-back-link :href="route('issues.index')">Issues &amp; vouchers</x-back-link><h1>Issue voucher <span class="nowrap">{{ $issue->issue_no }}</span></h1></div>
     <div class="actions"><button type="button" class="btn secondary" data-print><i class="fas fa-print"></i> Print voucher</button><a class="btn secondary" href="{{ route('issues.pdf', $issue) }}">PDF</a>@can('record-return', $issue)<a class="btn secondary" data-modal href="{{ route('returns.create', $issue) }}">Return to store</a>@endcan<a class="btn secondary" href="{{ route('requests.show', $issue->request) }}">Open request</a></div></div>
 
 <div class="no-print">
@@ -27,7 +27,7 @@
 
 <x-tabs id="issue-show">
     <x-tab title="Voucher" icon="fa-file-lines" name="voucher">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap">
+        <div class="doc-head">
             <div>@if($logo = \App\Models\AppSetting::get('logo_path'))<img src="{{ asset('storage/'.$logo) }}" alt="" style="height:48px;display:block;margin-bottom:.4rem">@endif<h2 style="margin:0">{{ $companyName }}</h2><div class="muted">{{ \App\Models\AppSetting::get('company_address') }} {{ \App\Models\AppSetting::get('company_phone') }}</div></div>
             <div class="right"><h2 style="margin:0">STORE ISSUE VOUCHER</h2><div><strong>{{ $issue->issue_no }}</strong></div><div>{{ $issue->issued_at->format('d M Y H:i') }}</div></div>
         </div>
@@ -44,7 +44,7 @@
     </x-tab>
     <x-tab title="Lines" icon="fa-list" :count="$issue->lines->count()" name="lines">
         <div class="table-wrap"><table>
-            <thead><tr><th>#</th><th>SKU</th><th>Item</th><th class="num">Approved</th><th class="num">Issued now</th><th class="num">Balance remaining</th><th>Unit</th>@can('view-stock-value')<th class="num">Unit cost</th><th class="num">Value ({{ currency() }})</th>@endcan</tr></thead>
+            <thead><tr><th>#</th><th>SKU</th><th data-cell="title">Item</th><th class="num">Approved</th><th class="num">Issued now</th><th class="num">Balance remaining</th><th>Unit</th>@can('view-stock-value')<th class="num">Unit cost</th><th class="num">Value ({{ currency() }})</th>@endcan</tr></thead>
             <tbody>@foreach($issue->lines as $l)@php($left = $l->balanceAfter())<tr @class(['low' => (float) $left > 0])><td>{{ $loop->iteration }}</td><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td>
                 <td class="num">{{ qty($l->approvedQty()) }}</td><td class="num">{{ qty($l->qty) }}</td><td class="num">@if((float) $left > 0)<strong>{{ qty($left) }}</strong>@else 0 @endif</td><td>{{ $l->item->unit->abbreviation }}</td>
                 @can('view-stock-value')<td class="num">{{ ugx($l->unit_cost_snapshot) }}</td><td class="num">{{ ugx($l->line_value) }}</td>@endcan</tr>@endforeach</tbody>

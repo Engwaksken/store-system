@@ -2,7 +2,7 @@
 @section('title', 'Catalog setup')
 @section('content')
 @php($canExpense = auth()->user()->can('manage-settings'))
-<div class="page-head"><div><h1>Catalog setup</h1><p>Item categories and units of measure used by the stock catalogue@if($canExpense), and the categories used for project expenses and claims@endif. A record still in use cannot be deleted.</p></div></div>
+<div class="page-head"><div><h1>Catalog setup</h1><p>Item categories and units of measure used by the stock catalogue{{ $canExpense ? ', and the categories used for project expenses and claims' : '' }}. A record still in use cannot be deleted.</p></div></div>
 <x-stats :cards="array_values(array_filter([
     ['Item categories', $categories->count(), 'fa-tags', 'navy'],
     ['Units of measure', $units->count(), 'fa-ruler-combined'],

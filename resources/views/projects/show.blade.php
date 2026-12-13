@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $project->code)
 @section('content')
-<div class="page-head"><div><h1>{{ $project->code }} · {{ $project->name }}</h1><p>{{ $project->client }} @if($project->location) · {{ $project->location }} @endif</p></div>
+<div class="page-head"><div><x-back-link :href="route('projects.index')">Projects</x-back-link><h1>{{ $project->code }} · {{ $project->name }}</h1><p>{{ $project->client }} @if($project->location) · {{ $project->location }} @endif</p></div>
     <div class="actions">
         @can('create-request')<a class="btn" data-modal href="{{ route('requests.create', ['project_id' => $project->id]) }}"><i class="fas fa-plus"></i> Request materials</a>@endcan
         @can('view-project-finance', $project)<a class="btn secondary" href="{{ route('projects.controls', $project) }}">Budget, BOQ &amp; milestones</a>@endcan
@@ -33,7 +33,7 @@
 <x-tabs id="project-show">
     <x-tab title="Overview" icon="fa-circle-info" name="overview">
         <dl class="meta">
-            <dt>Status</dt><dd><span class="badge muted">{{ $project->status }}</span></dd>
+            <dt>Status</dt><dd><span class="badge {{ $project->tone() }}">{{ $project->statusLabel() }}</span></dd>
             <dt>Manager</dt><dd>{{ $project->manager?->name ?? '- not assigned -' }}</dd>
             <dt>Dates</dt><dd>{{ $project->start_date?->format('d M Y') ?? '?' }} <i class="fas fa-arrow-right"></i> {{ $project->end_date?->format('d M Y') ?? '?' }}</dd>
             <dt>Description</dt><dd>{{ $project->description ?: '-' }}</dd>

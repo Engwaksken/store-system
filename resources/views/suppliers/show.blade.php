@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $supplier->name)
 @section('content')
-<div class="page-head"><div><h1>{{ $supplier->name }} <small class="muted">{{ $supplier->code }}</small></h1></div>
+<div class="page-head"><div>@can('view-suppliers')<x-back-link :href="route('suppliers.index')">Suppliers</x-back-link>@endcan<h1>{{ $supplier->name }} <small class="muted">{{ $supplier->code }}</small></h1></div>
     @can('manage-suppliers')<a class="btn secondary" data-modal href="{{ route('suppliers.edit', $supplier) }}"><i class="fas fa-pen"></i> Edit</a>@endcan</div>
 <x-stats :cards="[
     ['Recent purchase orders', number_format($orders->count()), 'fa-file-invoice', 'navy'],

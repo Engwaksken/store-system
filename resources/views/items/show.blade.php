@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $item->name)
 @section('content')
-<div class="page-head"><div><h1>{{ $item->name }}</h1><p>{{ $item->sku }} · {{ $item->category->name }}</p></div>
+<div class="page-head"><div><x-back-link :href="route('items.index')">Stock &amp; items</x-back-link><h1>{{ $item->name }}</h1><p>{{ $item->sku }} · {{ $item->category->name }}</p></div>
     @can('manage-items')<a class="btn secondary" data-modal href="{{ route('items.edit', $item) }}"><i class="fas fa-pen"></i> Edit item</a>@endcan</div>
 @php($stocked = $item->balances->where('on_hand', '!=', 0))
 <x-stats :cards="[

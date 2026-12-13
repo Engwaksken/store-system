@@ -15,6 +15,7 @@
  *  - Placeholders: fields without a placeholder get one from their label.
  *  - Amounts:      money fields show thousands separators while typing (removed again on submit).
  *  - Live:         [data-live-refresh] regions (e.g. Stock & items) refresh themselves every minute.
+ *  - Phone rows:   table cells carry their column heading, so app.css can stack each row on a phone.
  *  - Tabs:         <x-tabs>/<x-tab> panels become a tab bar; the last tab used is remembered.
  *  - Notifications: the bell polls once a minute and pops up new alerts; push on/off per device (sw.js).
  *  - Install app:  registers sw.js on every page and offers "Install app" (Android/desktop prompt, iPhone/iPad
@@ -232,10 +233,63 @@
         });
     }
 
+    /* ---------- Phone cards: copy each column heading onto its cells so app.css can stack the rows ---------- */
+    function labelTables(root) {
+        var tables = Array.prototype.slice.call(root.querySelectorAll('table'));
+        var own = root.closest && root.closest('table');          // a row added by addLine()
+        if (own) { tables.push(own); }
+        tables.forEach(function (table) {
+            if (table.matches('.report-table, [data-no-stack]') || !table.tHead || table.tHead.rows.length !== 1) { return; }
+            var heads = Array.prototype.slice.call(table.tHead.rows[0].cells);
+            // Two columns fit a phone as they are, except line editors with their wide item list.
+            if (heads.length < (table.classList.contains('line-table') ? 2 : 3) || heads.some(function (h) { return h.colSpan > 1; })) { return; }
+            var titleAt = heads.findIndex(function (h) { return h.dataset.cell === 'title'; });
+            if (titleAt < 0) { titleAt = heads.findIndex(function (h) { return !h.classList.contains('check-col') && h.textContent.trim() !== '#'; }); }
+            table.classList.add('stack');
+            // display:grid/block drops the native table semantics on phones: state them explicitly.
+            table.setAttribute('role', 'table');
+            Array.prototype.forEach.call(table.children, function (part) { if (part.rows) { part.setAttribute('role', 'rowgroup'); } });
+            Array.prototype.forEach.call(table.rows, function (r) {
+                r.setAttribute('role', 'row');
+                Array.prototype.forEach.call(r.cells, function (c) { c.setAttribute('role', c.tagName === 'TH' ? 'columnheader' : 'cell'); });
+            });
+            Array.prototype.forEach.call(table.tBodies, function (body) {
+                Array.prototype.forEach.call(body.rows, function (row) {
+                    if (row.cells.length !== heads.length) { row.classList.add('row-span'); return; }
+                    Array.prototype.forEach.call(row.cells, function (cell, i) {
+                        var text = cell.textContent.trim();
+                        var field = cell.querySelector('select, textarea, input:not([type=hidden]):not([type=checkbox])');
+                        var badge = cell.querySelector('.badge');
+                        cell.dataset.label = heads[i].textContent.replace(/\s+/g, ' ').trim();
+                        cell.classList.toggle('cell-title', i === titleAt && !field);
+                        cell.classList.toggle('cell-short', text.length > 0 && text.length <= 12);
+                        cell.classList.toggle('cell-blank', cell.dataset.label === '#' || !text && !field && !cell.querySelector('a, button, input, .bar'));
+                        // Other badges (Match, Acknowledged...) keep their heading: "Yes" alone says nothing.
+                        cell.classList.toggle('cell-status', /^(Status|Stage)$/.test(cell.dataset.label) && !!badge && badge.textContent.trim() === text);
+                        cell.classList.toggle('cell-action', i === row.cells.length - 1 && !field && !!cell.querySelector('a, button') && (!cell.dataset.label || cell.dataset.label === 'Actions'));
+                        cell.classList.toggle('cell-wide', (i !== titleAt || !!field) && (!!cell.querySelector('select, input[type=text], textarea') || text.length > 26));
+                    });
+                });
+            });
+            // Totals: several figures in one row need their headings too.
+            Array.prototype.forEach.call(table.tFoot ? table.tFoot.rows : [], function (row) {
+                var at = 0;
+                var filled = 0;
+                Array.prototype.forEach.call(row.cells, function (cell, i) {
+                    if (i > 0 && heads[at]) { cell.dataset.label = heads[at].textContent.replace(/\s+/g, ' ').trim(); }
+                    if (cell.textContent.trim()) { filled++; }
+                    at += cell.colSpan;
+                });
+                row.classList.toggle('foot-many', filled > 2);
+            });
+        });
+    }
+
     function enhance(root) {
         addPasswordToggles(root);
         addMoneyFormat(root);
         addPlaceholders(root);
+        labelTables(root);
     }
 
     /* ---------- Flash messages ---------- */
@@ -541,8 +595,53 @@
     }
 
     /* ---------- Settings > Appearance: preview colours, font, size and corners before saving ---------- */
+    /** The nearest shade of a colour with 4.5:1 contrast on the backgrounds: same rule as App\Support\Theme::legible(). */
+    function legible(color, backgrounds) {
+        function rgb(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }); }
+        function lum(c) {
+            var v = c.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+            return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+        }
+        function worst(c) {
+            return Math.min.apply(null, backgrounds.map(function (b) {
+                var l = [lum(c), lum(rgb(b))];
+                return (Math.max(l[0], l[1]) + 0.05) / (Math.min(l[0], l[1]) + 0.05);
+            }));
+        }
+        var from = rgb(color);
+        var to = worst([0, 0, 0]) >= worst([255, 255, 255]) ? 0 : 255;
+        for (var step = 0; step <= 20; step++) {
+            var shade = from.map(function (x) { return Math.round(x + (to - x) * step / 20); });
+            if (worst(shade) >= 4.5) { break; }
+        }
+        return 'rgb(' + shade.join(', ') + ')';
+    }
+
+    /** White or dark text, whichever reads on this colour. */
+    function textOn(bg) { var white = legible('#FFFFFF', [bg]); return white === 'rgb(255, 255, 255)' ? white : legible('#1F2937', [bg]); }
+
     function initThemePreview() {
         var root = document.documentElement.style;
+        /** Text colours that follow from the three chosen ones, so a pale choice stays readable in the preview too. */
+        function previewText() {
+            var pick = function (id) { return (document.getElementById(id) || {}).value; };
+            var primary = pick('theme_primary'), accent = pick('theme_accent'), action = pick('theme_action');
+            if (!primary || !accent || !action) { return; }
+            var page = ['#FFFFFF', '#F4F7FB'];
+            root.setProperty('--heading', legible(primary, page));
+            root.setProperty('--link', legible(action, page));
+            root.setProperty('--on-navy', textOn(primary));
+            root.setProperty('--on-teal', textOn(action));
+            root.setProperty('--on-gold', legible(primary, [accent]));
+            var light = getComputedStyle(document.querySelector('.sidebar')).backgroundColor === 'rgb(255, 255, 255)' && primary.toLowerCase() !== '#ffffff';
+            root.setProperty('--side-accent', legible(accent, [light ? '#FFFFFF' : primary]));
+            root.setProperty('--side-strong', light ? legible(primary, ['#FFFFFF']) : textOn(primary));
+            if (!light) {
+                var dark = textOn(primary) === 'rgb(255, 255, 255)';
+                root.setProperty('--side-text', legible(dark ? '#DCE3EC' : '#1F2937', [primary]));
+                root.setProperty('--side-muted', legible(dark ? '#9AA8BC' : '#475569', [primary]));
+            }
+        }
         document.querySelectorAll('[data-theme-var]').forEach(function (f) {
             f.addEventListener('input', function () {
                 if (f.tagName === 'SELECT') {
@@ -554,6 +653,7 @@
                     var code = f.parentNode.querySelector('[data-color-code]');
                     if (code) { code.textContent = f.value.toUpperCase(); }
                     if (f.dataset.themeVar === '--navy') { root.setProperty('--navy-2', f.value); }
+                    previewText();
                 }
             });
         });
@@ -759,6 +859,17 @@
                     content.removeAttribute('aria-busy');
                 });
         }
+        // Phones: the filters are one sideways row; bring chosen From / To dates into view.
+        function showDates() {
+            var row = form.querySelector('.filter-more');
+            var first = form.querySelector('[data-period-dates]:not([hidden]) > div');
+            if (row && first) { row.scrollLeft += first.getBoundingClientRect().left - row.getBoundingClientRect().left - 12; }
+        }
+        showDates();
+        // Moving with Tab: show the whole field, not just the part of a date that has the cursor.
+        form.addEventListener('focusin', function (e) {
+            if (e.target.closest('.filter-more')) { e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+        });
         function applyIn(ms) { clearTimeout(timer); timer = setTimeout(apply, ms); }
 
         form.addEventListener('input', function (e) {
@@ -772,7 +883,8 @@
                 if (f.value === 'custom') {
                     // Nothing to apply until a date is chosen.
                     clearTimeout(timer);
-                    dates.querySelector('input').focus();
+                    dates.querySelector('input').focus({ preventScroll: true });
+                    showDates();
                     return;
                 }
                 dates.querySelectorAll('input').forEach(function (i) { i.value = ''; });
@@ -834,7 +946,8 @@
 
     function bindBulkScope(scope) {
         var bar = scope.querySelector('[data-bulk-bar]');
-        var all = scope.querySelector('[data-check-all]');
+        // Looked up every time: the live refresh replaces the table, heading row included.
+        var checkAll = function () { return scope.querySelector('[data-check-all]'); };
         var boxes = function () { return Array.prototype.slice.call(scope.querySelectorAll('[data-row-check]')); };
         var visible = function () { return boxes().filter(function (b) { return !b.closest('tr').hidden; }); };
         var selectedBoxes = function () { return boxes().filter(function (b) { return b.checked; }); };
@@ -846,6 +959,7 @@
                 bar.hidden = ids.length === 0;
                 bar.querySelector('[data-bulk-count]').textContent = ids.length;
             }
+            var all = checkAll();
             if (all) {
                 var shown = visible();
                 var on = shown.filter(function (b) { return b.checked; }).length;
@@ -862,7 +976,8 @@
         }
 
         scope.addEventListener('change', function (e) {
-            if (e.target === all) { visible().forEach(function (b) { b.checked = all.checked; }); }
+            var all = checkAll();
+            if (all && e.target === all) { visible().forEach(function (b) { b.checked = all.checked; }); }
             if (e.target === all || e.target.matches('[data-row-check]')) { refresh(); }
         });
         scope.addEventListener('click', function (e) {

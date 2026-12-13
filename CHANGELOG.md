@@ -1,5 +1,21 @@
 # Changelog
 
+## New look for the web app (13 Dec 2026)
+- **Phones**: tables are shown as stacked, labelled rows, so quantities, status and buttons are visible without scrolling
+  sideways (reports stay tables, with the first column fixed). A bar at the bottom opens Home, Requests, Approvals (or
+  Issues), Stock and the menu, within each person's permissions. Dialogs open from the bottom with their buttons in view.
+- **Filters on phones**: search on its own line and the other filters, dates and CSV / PDF in one row that swipes
+  sideways. Still no Apply, Reset or Filters button.
+- **Dashboard** starts with "Waiting for you": one list of everything that needs your action. Zeros are grey;
+  storekeepers open on "Ready to issue".
+- Calmer pages: one statistics strip instead of separate cards, clearer headings, links back to the list on detail pages,
+  an icon on empty lists, and a new sign-in, forgot-password and reset-password layout.
+- Project status reads "Active", "On hold"... with the same colours as reports.
+- Settings > Appearance: text and links stay readable when a pale colour is chosen, also in the preview.
+- Fixed: "Select all" on Stock & items stopped working after the automatic refresh; template code was showing in the
+  introduction of Catalog setup.
+- Tests: `WebDesignTest` (7).
+
 ## Filters apply by themselves (13 Dec 2026)
 - List pages and reports update as you type, select, tick or pick a date; the Apply and Reset buttons are gone (CSV / PDF
   stay). To clear a filter choose "All" or empty the search box. Only the results change, so typing is not interrupted,

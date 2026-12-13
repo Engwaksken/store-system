@@ -4,10 +4,10 @@
 @php($canPm = Gate::allows('pm-decide', $req))
 @php($canOverall = Gate::allows('overall-decide', $req))
 <div class="page-head">
-    <div><h1>{{ $req->request_no }} <small class="muted" style="font-size:1rem">version {{ $req->version }}</small></h1>
+    <div><x-back-link :href="route('requests.index')">Material requests</x-back-link>
+        <h1>{{ $req->request_no }} <small class="muted">version {{ $req->version }}</small> @include('partials.status', ['status' => $req->status])</h1>
         <p>{{ $req->project->code }} · {{ $req->project->name }} - requested by {{ $req->requester->name }}</p></div>
     <div class="actions">
-        @include('partials.status', ['status' => $req->status])
         @can('edit-request', $req)
             @if($req->status->isRejected())
                 <a class="btn gold" data-modal href="{{ route('requests.edit', $req) }}"><i class="fas fa-rotate"></i> Edit &amp; resubmit</a>

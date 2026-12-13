@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $transfer->transfer_no)
 @section('content')
-<div class="page-head"><div><h1>Transfer {{ $transfer->transfer_no }} <span class="badge {{ $transfer->tone() }}">{{ $transfer->statusLabel() }}</span></h1>
+<div class="page-head"><div>@can('viewAny', App\Models\StockTransfer::class)<x-back-link :href="route('transfers.index')">Transfers</x-back-link>@endcan<h1>Transfer {{ $transfer->transfer_no }} <span class="badge {{ $transfer->tone() }}">{{ $transfer->statusLabel() }}</span></h1>
     <p>{{ $transfer->fromStore->label() }} <i class="fas fa-arrow-right"></i> {{ $transfer->toStore->label() }}</p></div>
     <button type="button" class="btn secondary no-print" data-print><i class="fas fa-print"></i> Print delivery note</button></div>
 <div class="no-print">
@@ -19,7 +19,7 @@
     <h2>Confirm receipt</h2>
     <p class="muted">Count what arrived. Any shortfall needs a reason and is written off; it does not come back to the source store.</p>
     <div class="table-wrap"><table>
-        <thead><tr><th>SKU</th><th>Item</th><th class="num">Dispatched</th><th class="num">Received</th><th>Shortfall reason</th></tr></thead>
+        <thead><tr><th>SKU</th><th data-cell="title">Item</th><th class="num">Dispatched</th><th class="num">Received</th><th>Shortfall reason</th></tr></thead>
         <tbody>@foreach($transfer->lines as $l)
             <tr><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }} <small class="muted">{{ $l->item->unit->abbreviation }}</small></td><td class="num">{{ qty($l->qty) }}</td>
                 <td class="num"><input type="number" step="0.001" min="0" max="{{ $l->qty }}" name="received[{{ $l->id }}]" value="{{ old('received.'.$l->id, (float) $l->qty) }}" required aria-label="Received {{ $l->item->sku }}"></td>
@@ -35,7 +35,7 @@
     <x-tab title="Lines" icon="fa-list" :count="$transfer->lines->count()" name="lines">
         @cannot('receive', $transfer)
         <div class="table-wrap"><table>
-            <thead><tr><th>SKU</th><th>Item</th><th class="num">Dispatched</th><th class="num">Received</th><th class="num">Shortfall</th><th>Reason</th>@can('view-stock-value')<th class="num">Unit cost</th>@endcan</tr></thead>
+            <thead><tr><th>SKU</th><th data-cell="title">Item</th><th class="num">Dispatched</th><th class="num">Received</th><th class="num">Shortfall</th><th>Reason</th>@can('view-stock-value')<th class="num">Unit cost</th>@endcan</tr></thead>
             <tbody>@foreach($transfer->lines as $l)
                 <tr @class(['low' => (float) $l->shortfall() > 0])><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }} <small class="muted">{{ $l->item->unit->abbreviation }}</small></td><td class="num">{{ qty($l->qty) }}</td>
                     <td class="num">{{ $l->received_qty === null ? '-' : qty($l->received_qty) }}</td><td class="num">{{ (float) $l->shortfall() > 0 ? qty($l->shortfall()) : '' }}</td><td>{{ $l->shortfall_reason }}</td>
