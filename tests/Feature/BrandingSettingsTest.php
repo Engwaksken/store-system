@@ -44,6 +44,23 @@ class BrandingSettingsTest extends TestCase
             ->assertSee('<link rel="icon" href="'.asset('storage/'.$favicon).'">', false);
     }
 
+    public function test_sign_in_page_shows_only_the_logo_when_one_is_set(): void
+    {
+        $this->save(['app_subtitle' => 'Site Stores'])->assertSessionHasNoErrors();
+        auth()->logout();
+        $this->get(route('login'))->assertOk()
+            ->assertSee('<strong>Kemmy Ltd</strong>', false)
+            ->assertSee('<small>Site Stores</small>', false);
+
+        $this->save(['logo' => UploadedFile::fake()->image('logo.png', 120, 60)])->assertSessionHasNoErrors();
+        $logo = AppSetting::get('logo_path');
+        auth()->logout();
+        $this->get(route('login'))->assertOk()
+            ->assertSee('src="'.asset('storage/'.$logo).'" alt="Kemmy Ltd"', false)
+            ->assertDontSee('<strong>Kemmy Ltd</strong>', false)
+            ->assertDontSee('Site Stores');
+    }
+
     public function test_a_new_upload_replaces_the_old_file_and_remove_clears_it(): void
     {
         $this->save(['logo' => UploadedFile::fake()->image('a.png')]);
