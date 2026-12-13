@@ -99,7 +99,7 @@ tr.low td { background: var(--warn-bg); }
 
 /* Forms */
 label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .25rem; }
-input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=file], select, textarea {
+input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=date], input[type=file], select, textarea {
   width: 100%; height: 2.4rem; padding: .4rem .65rem; border: 1px solid #CBD5E1; border-radius: var(--radius-sm); font: inherit; font-size: .93rem; background: #fff; }
 textarea { height: auto; }
 input[type=file] { height: auto; padding: .35rem .5rem; }
@@ -306,7 +306,7 @@ template { display: none; }
 .list-filters input, .list-filters select { height: 2.2rem; font-size: .88rem; }
 .list-filters .filter-buttons { display: flex; gap: .4rem; align-items: center; margin-left: auto; flex: 0 0 auto; }
 .list-filters .filter-buttons .btn { height: 2.2rem; display: inline-flex; align-items: center; gap: .35rem; }
-.filter-divider { width: 1px; height: 1.6rem; background: var(--line); margin: 0 .2rem; }
+.content.filtering > :not(.list-filters) { opacity: .55; transition: opacity .15s .15s; }
 .filter-summary { margin-top: .55rem; font-size: .8rem; color: var(--muted); }
 .input-icon { position: relative; }
 .input-icon > i { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .8rem; pointer-events: none; }

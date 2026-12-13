@@ -9,6 +9,7 @@
  *  - Confirm:      <button data-confirm="Message"> asks before submitting (delete, cancel, reject).
  *  - Lines:        <button data-add-line="#table"> clones the last row of a line-item table.
  *  - Auto-submit:  <select data-autosubmit> submits its form on change (store pickers).
+ *  - Filters:      list and report filters apply by themselves as the person types or selects (no buttons).
  *  - Passwords:    every password field gets a show/hide (eye) button.
  *  - Messages:     flash messages fade out after 5 seconds (paused while the mouse is over them).
  *  - Placeholders: fields without a placeholder get one from their label.
@@ -671,16 +672,124 @@
         }).catch(function () { say('Push could not start in this browser.'); });
     }
 
-    /* ---------- List filters: show From/To only for "Custom dates" ---------- */
+    /* ---------- List filters (list pages and reports): no buttons, every change updates the results ----------
+       Lists, tick boxes and dates apply when changed, text shortly after the last key (Enter applies at once). The same
+       page is fetched with the new filters and everything around the filter form is swapped in, so the person keeps
+       typing undisturbed. The address bar follows, so reload, Back and links to the page keep the filters. */
     function initListFilters() {
-        document.addEventListener('change', function (e) {
-            var sel = e.target;
-            if (!sel.matches || !sel.matches('[data-period-select]')) { return; }
-            var dates = sel.form.querySelector('[data-period-dates]');
-            if (!dates) { return; }
-            dates.hidden = sel.value !== 'custom';
-            if (sel.value !== 'custom') { dates.querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
+        var form = document.querySelector('.content > [data-list-filters]');
+        if (!form) { return; }
+        var content = form.parentNode;
+        var timer = null;
+        var request = null;
+
+        function targetUrl() {
+            var url = new URL(window.location.pathname, window.location.origin);
+            new FormData(form).forEach(function (v, k) {
+                v = String(v).trim();
+                if (v !== '') { url.searchParams.append(k, v); }
+            });
+            return url.toString();
+        }
+        var wanted = targetUrl();
+
+        function siblings(root, anchor, after) {
+            var all = Array.prototype.slice.call(root.children);
+            var at = all.indexOf(anchor);
+            return (after ? all.slice(at + 1) : all.slice(0, at)).filter(function (n) { return !n.matches('[data-flash]'); });
+        }
+
+        function swap(freshForm) {
+            var fresh = freshForm.parentNode;
+            var before = siblings(content, form, false);
+            var freshBefore = siblings(fresh, freshForm, false);
+            var added = [];
+            function take(n) { n = document.importNode(n, true); added.push(n); return n; }
+            // Above the form: replace one by one, leaving an opened import panel (and a file chosen in it) alone.
+            if (before.length === freshBefore.length) {
+                before.forEach(function (n, i) { if (n.tagName !== 'DETAILS') { n.replaceWith(take(freshBefore[i])); } });
+            } else {
+                before.forEach(function (n) { n.remove(); });
+                freshBefore.forEach(function (n) { content.insertBefore(take(n), form); });
+            }
+            siblings(content, form, true).forEach(function (n) { n.remove(); });
+            siblings(fresh, freshForm, true).forEach(function (n) { content.appendChild(take(n)); });
+            // Inside the form only the export links and the date summary change; the fields stay as the person left them.
+            var links = form.querySelector('.filter-buttons');
+            var freshLinks = freshForm.querySelector('.filter-buttons');
+            if (links && freshLinks) { links.innerHTML = freshLinks.innerHTML; }
+            var summary = form.querySelector('.filter-summary');
+            var freshSummary = freshForm.querySelector('.filter-summary');
+            if (summary) { summary.remove(); }
+            if (freshSummary) { form.appendChild(document.importNode(freshSummary, true)); }
+
+            added.forEach(enhance);
+            initTabs(content);
+            initTablePager(content);
+            bindBulkScopes();
+        }
+
+        function apply() {
+            clearTimeout(timer);
+            var url = targetUrl();
+            if (url === wanted) { return; }
+            wanted = url;
+            if (request) { request.abort(); }
+            if (!window.fetch || !window.AbortController) { window.location.href = url; return; }
+            var mine = request = new AbortController();
+            content.classList.add('filtering');
+            content.setAttribute('aria-busy', 'true');
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }, credentials: 'same-origin', signal: mine.signal })
+                .then(function (res) {
+                    if (!res.ok || res.redirected) { throw new Error('fallback'); }
+                    return res.text();
+                })
+                .then(function (html) {
+                    if (mine !== request) { return; }
+                    var freshForm = new DOMParser().parseFromString(html, 'text/html').querySelector('.content > [data-list-filters]');
+                    if (!freshForm) { throw new Error('fallback'); }
+                    window.history.replaceState(window.history.state, '', url);
+                    swap(freshForm);
+                })
+                .catch(function () { if (mine === request) { window.location.href = url; } })
+                .then(function () {
+                    if (mine !== request) { return; }
+                    request = null;
+                    content.classList.remove('filtering');
+                    content.removeAttribute('aria-busy');
+                });
+        }
+        function applyIn(ms) { clearTimeout(timer); timer = setTimeout(apply, ms); }
+
+        form.addEventListener('input', function (e) {
+            if (e.target.matches('input[type=search], input[type=text]')) { applyIn(350); }
         });
+        form.addEventListener('change', function (e) {
+            var f = e.target;
+            if (f.matches('[data-period-select]')) {
+                var dates = form.querySelector('[data-period-dates]');
+                dates.hidden = f.value !== 'custom';
+                if (f.value === 'custom') {
+                    // Nothing to apply until a date is chosen.
+                    clearTimeout(timer);
+                    dates.querySelector('input').focus();
+                    return;
+                }
+                dates.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+            }
+            if (f.type === 'date') {
+                // While a year is being typed the browser reports dates such as 0002-01-01: wait for a real one.
+                if (f.value && f.value < '1900') { clearTimeout(timer); return; }
+                applyIn(500);
+                return;
+            }
+            apply();
+        });
+        // Without a submit button browsers do not submit on Enter when there are several fields.
+        form.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); apply(); }
+        });
+        form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
     }
 
     /* ---------- Multiple selection + bulk actions ([data-bulk-scope]) ---------- */
@@ -688,12 +797,18 @@
        in a modal at its scope with data-bulk-form="name". A form inside a scope uses that scope. "Select all" ticks only
        the rows on the current page of a client-paginated table. A row checkbox with data-version also sends versions[id]. */
     var bulkScopes = {};
-    function initBulk() {
+    /** (Re)bind every scope on the page; called again after the list filters swap in new rows. */
+    function bindBulkScopes() {
+        bulkScopes = {};
         document.querySelectorAll('[data-bulk-scope]').forEach(function (scope, n) {
             var name = scope.getAttribute('data-bulk-scope') || ('scope' + n);
             bulkScopes[name] = bindBulkScope(scope);
             if (!bulkScopes._first) { bulkScopes._first = bulkScopes[name]; }
         });
+    }
+
+    function initBulk() {
+        bindBulkScopes();
         if (!bulkScopes._first) { return; }
         // Any bulk form (the bar, or a reject / pay form opened in a modal) carries the ticked rows.
         document.addEventListener('submit', function (e) {
@@ -808,7 +923,10 @@
        fresh copy of each region (same id). Skipped while the tab is hidden, a dialog is open, rows are ticked or the
        person is typing inside a region, so nothing they are doing is disturbed. ---------- */
     function initLiveRefresh() {
-        var regions = Array.prototype.slice.call(document.querySelectorAll('[data-live-refresh][id]'));
+        var regions = [];
+        // Looked up every time: the list filters replace these elements.
+        function find() { regions = Array.prototype.slice.call(document.querySelectorAll('[data-live-refresh][id]')); }
+        find();
         if (!regions.length || !window.fetch || !window.DOMParser) { return; }
         var seconds = Math.max(15, parseInt(regions[0].getAttribute('data-live-refresh'), 10) || 60);
         var busy = false;
@@ -819,12 +937,17 @@
             return !(a && a !== document.body && regions.some(function (r) { return r.contains(a); }) && a.matches('input, select, textarea'));
         }
         function refresh() {
+            find();
             if (!idle()) { return; }
             busy = true;
-            fetch(window.location.href, { headers: { 'Accept': 'text/html' }, credentials: 'same-origin' })
+            var page = window.location.href;
+            fetch(page, { headers: { 'Accept': 'text/html' }, credentials: 'same-origin' })
                 .then(function (r) { return r.ok && !r.redirected ? r.text() : null; })
                 .then(function (html) {
-                    if (!html || !idle()) { return; }
+                    busy = false;
+                    find();
+                    // The filters changed meanwhile: this copy is of the old selection.
+                    if (!html || page !== window.location.href || !idle()) { return; }
                     var doc = new DOMParser().parseFromString(html, 'text/html');
                     regions.forEach(function (region) {
                         var fresh = doc.getElementById(region.id);

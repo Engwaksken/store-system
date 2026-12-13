@@ -1,15 +1,15 @@
 @props(['list'])
 {{-- Filter bar for list pages built with App\Support\ListPage: one row with search, period (+ custom dates),
-     project, store, page-specific extras (slot), then Apply / Reset and CSV / PDF export. Wraps on small screens. --}}
+     project, store, page-specific extras (slot), then CSV / PDF export. Results update by themselves on every change (public/js/app.js initListFilters). --}}
 @php
     [$from, $to] = $list->range();
     $period = $list->periodKey();
 @endphp
-<form method="GET" class="list-filters filters" data-list-filters>
+<form method="GET" class="list-filters filters" data-list-filters autocomplete="off">
     <div class="filter-row">
         @if($list->has('search'))
             <div class="filter-field filter-search"><label for="f_q">Search</label>
-                <div class="input-icon"><i class="fas fa-magnifying-glass"></i><input id="f_q" type="text" name="q" value="{{ $list->term() }}" placeholder="{{ $list->searchPlaceholder ?? 'Number, name or description' }}"></div></div>
+                <div class="input-icon"><i class="fas fa-magnifying-glass"></i><input id="f_q" type="search" name="q" value="{{ $list->term() }}" placeholder="{{ $list->searchPlaceholder ?? 'Number, name or description' }}"></div></div>
         @endif
         @if($list->has('period'))
             <div class="filter-field"><label for="f_period">{{ $list->periodLabel }}</label>
@@ -32,15 +32,12 @@
             </select></div>
         @endif
         {{ $slot }}
-        <div class="filter-buttons">
-            <button class="btn small" title="Apply filters"><i class="fas fa-filter"></i> Apply</button>
-            @if($list->isFiltered())<a class="btn secondary small" href="{{ url()->current() }}" title="Clear all filters"><i class="fas fa-rotate-left"></i> Reset</a>@endif
-            @if($list->has('export'))
-                <span class="filter-divider" aria-hidden="true"></span>
+        @if($list->has('export'))
+            <div class="filter-buttons">
                 <a class="btn secondary small" href="{{ $list->exportUrl('csv') }}" title="Download the filtered rows as CSV (Excel)"><i class="fas fa-file-csv"></i> CSV</a>
                 <a class="btn secondary small" href="{{ $list->exportUrl('pdf') }}" title="Download the filtered rows as PDF"><i class="fas fa-file-pdf"></i> PDF</a>
-            @endif
-        </div>
+            </div>
+        @endif
     </div>
     @if($list->periodKey() !== '' && ($from || $to))
         <div class="filter-summary"><i class="fas fa-calendar-days"></i> {{ $from?->format('d M Y') ?? 'start' }} - {{ $to?->format('d M Y') ?? 'today' }}</div>

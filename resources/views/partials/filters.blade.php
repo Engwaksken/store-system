@@ -1,5 +1,5 @@
-{{-- expects: $fields (array of 'store','project','item','type','dates'), $stores, $projects, $items --}}
-<form method="GET" class="list-filters filters">
+{{-- expects: $fields (array of 'store','project','item','type','dates'), $stores, $projects, $items. Results update by themselves on every change (public/js/app.js initListFilters). --}}
+<form method="GET" class="list-filters filters" data-list-filters autocomplete="off">
     <div class="filter-row">
         @if(in_array('store', $fields))
             <div><label>Store</label><select name="store_id"><option value="">All stores</option>
@@ -30,9 +30,5 @@
                 <div><label for="r_to">To</label><input id="r_to" type="date" name="to" value="{{ request('to') }}"></div>
             </div>
         @endif
-        <div class="filter-buttons">
-            <button class="btn small"><i class="fas fa-filter"></i> Apply</button>
-            <a class="btn secondary small" href="{{ url()->current() }}"><i class="fas fa-rotate-left"></i> Reset</a>
-        </div>
     </div>
 </form>

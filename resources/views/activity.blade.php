@@ -10,7 +10,7 @@
     ['Active users (7 days)', $stats['users'], 'fa-users'],
 ]" />
 <x-list-filters :list="$list">
-    <div><label for="f_action">Action starts with</label><input id="f_action" type="text" name="action" value="{{ request('action') }}" placeholder="e.g. po. or stock."></div>
+    <div><label for="f_action">Action starts with</label><input id="f_action" type="search" name="action" value="{{ request('action') }}" placeholder="e.g. po. or stock."></div>
     <div><label for="f_user">User</label><select id="f_user" name="user_id"><option value="">All users</option>@foreach($users as $u)<option value="{{ $u->id }}" @selected(request()->integer('user_id') === $u->id)>{{ $u->name }}</option>@endforeach</select></div>
 </x-list-filters>
 <div class="card table-wrap"><table>

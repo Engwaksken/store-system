@@ -1,5 +1,11 @@
 # Changelog
 
+## Filters apply by themselves (13 Dec 2026)
+- List pages and reports update as you type, select, tick or pick a date; the Apply and Reset buttons are gone (CSV / PDF
+  stay). To clear a filter choose "All" or empty the search box. Only the results change, so typing is not interrupted,
+  and the address bar keeps the filters for reload and sharing.
+- Tests: `ListPagesTest` (+1).
+
 ## Multiple selection on list pages (20 Nov 2026)
 - Tick rows (or "select all on this page") and act on them together, shown only to people allowed to act; every row is
   re-checked on the server and rows that cannot be changed are skipped with the reason:

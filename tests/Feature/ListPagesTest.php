@@ -101,4 +101,16 @@ class ListPagesTest extends TestCase
 ", trim($all))));
         $this->actingAs($owner)->get(route('reports.movements', ['format' => 'pdf', 'period' => 'last_month']))->assertOk()->assertHeader('content-type', 'application/pdf');
     }
+
+    public function test_filters_apply_by_themselves_without_buttons(): void
+    {
+        $owner = User::where('email', 'owner@demo.test')->sole();
+        $pages = [...self::PAGES, 'reports.expenses', 'reports.movements'];
+        foreach ($pages as $page) {
+            $html = $this->actingAs($owner)->get(route($page, ['period' => 'this_year']))->assertOk()->getContent();
+            $this->assertSame(1, preg_match('/<form[^>]*data-list-filters.*?<\/form>/s', $html, $form), $page);
+            $this->assertStringNotContainsString('<button', $form[0], $page);
+            $this->assertStringNotContainsString('Reset', $form[0], $page);
+        }
+    }
 }
