@@ -283,17 +283,14 @@ template { display: none; }
 .bar span { display: block; height: 100%; background: var(--teal); }
 .bar.over span { background: var(--bad); }
 
-/* Sign-in, forgot and reset password: brand panel beside the form (a band on top on phones) */
-.auth { min-height: 100vh; display: grid; grid-template-columns: minmax(20rem, 5fr) 7fr; background: var(--card); }
-.auth-brand { background-color: var(--navy); background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px); background-size: 32px 32px; border-right: 5px solid var(--gold); color: var(--on-navy); padding: 3rem; display: flex; flex-direction: column; justify-content: center; }
-.auth-brand .brand { display: block; border: 0; color: inherit; margin: 0 0 1rem; font-size: 1.9rem; line-height: 1.2; letter-spacing: -.015em; }
-.auth-brand .brand strong { display: block; }
-.auth-brand .brand small { color: inherit; font-size: 1rem; letter-spacing: 0; margin-top: .35rem; }
-.auth-brand .brand-icon { display: block; color: var(--gold); font-size: 2.6rem; margin-bottom: 1rem; }
-.auth-logo { display: block; max-height: 64px; max-width: 180px; margin: 0 0 1.1rem; background: #fff; padding: 6px; border-radius: var(--radius-sm); }
-.auth-tagline { margin: 0; max-width: 30ch; font-size: 1.05rem; }
-.auth-main { display: grid; place-items: center; padding: 2rem 1.25rem; }
-.auth-panel { width: 100%; max-width: 380px; }
+/* Sign-in, forgot and reset password: one centered card with the brand on top */
+.auth { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; padding: 2rem 1rem; background: var(--bg); }
+.auth .brand { display: flex; flex-direction: column; align-items: center; gap: .3rem; margin: 0 0 1.25rem; padding: 0 0 1.25rem; border-bottom: 1px solid var(--line); color: var(--heading); font-size: 1.35rem; line-height: 1.25; text-align: center; }
+.auth .brand-icon { color: var(--gold); font-size: 2.2rem; }
+.auth .brand small { color: var(--muted); font-size: .92rem; font-weight: 500; margin-top: 0; }
+.auth-logo { display: block; width: auto; max-height: 4rem; max-width: min(12rem, 70vw); margin: 0 auto .35rem; object-fit: contain; }
+.auth-main { width: 100%; display: grid; place-items: center; padding: 0; }
+.auth-panel { width: 100%; max-width: 26rem; padding: 1.5rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-2); }
 .auth-panel h1 { margin-bottom: 1.25rem; }
 .auth-panel input:not([type=checkbox]), .auth-panel .btn { height: 2.95rem; font-size: 1rem; }
 .auth-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin: .25rem 0 1.1rem; font-size: .9rem; }
@@ -644,10 +641,6 @@ tbody tr.row-selected td, tbody tr.row-selected:hover td { background: var(--inf
   .modal-foot { flex-wrap: wrap; margin-bottom: 0; padding-bottom: calc(.9rem + env(safe-area-inset-bottom, 0px)); border-radius: 0; }
   .modal-foot .btn { flex: 1 1 8rem; }
 
-  .auth { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .auth-brand { padding: 1.75rem 1.25rem 1.5rem; border-right: 0; border-bottom: 4px solid var(--gold); }
-  .auth-brand .brand { font-size: 1.35rem; margin: 0; }
-  .auth-brand .brand-icon { font-size: 1.9rem; margin-bottom: .6rem; }
-  .auth-tagline { display: none; }
-  .auth-main { place-items: start center; padding: 1.75rem 1.25rem; }
+  .auth { gap: 1.25rem; padding: 1.5rem 1rem; }
+  .auth-panel { padding: 1.25rem; }
 }
