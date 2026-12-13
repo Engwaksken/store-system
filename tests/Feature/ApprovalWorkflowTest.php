@@ -222,4 +222,24 @@ class ApprovalWorkflowTest extends TestCase
         $this->assertSame(1, $req->version);
         $this->assertNull($req->lines->first()->final_approved_qty);
     }
+
+    public function test_request_form_has_remove_buttons_and_submits_with_removed_or_empty_rows(): void
+    {
+        $this->actingAs($this->staff)->get(route('requests.create'))->assertOk()
+            ->assertSee('data-remove-line', false)->assertSee('Remove line');
+
+        // Row 1 was removed in the browser (gap in the numbers); row 3 was left empty apart from a note.
+        $this->actingAs($this->staff)->post(route('requests.store'), [
+            'project_id' => $this->project->id, 'purpose' => 'Slab', 'action' => 'submit',
+            'lines' => [
+                0 => ['item_id' => $this->cement->id, 'requested_qty' => 2, 'notes' => ''],
+                2 => ['item_id' => $this->steel->id, 'requested_qty' => 5, 'notes' => ''],
+                3 => ['item_id' => '', 'requested_qty' => '', 'notes' => 'left empty'],
+            ],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $req = \App\Models\MaterialRequest::first();
+        $this->assertSame(RequestStatus::Submitted, $req->status);
+        $this->assertEqualsCanonicalizing([$this->cement->id, $this->steel->id], $req->lines->pluck('item_id')->all());
+    }
 }

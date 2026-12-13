@@ -27,18 +27,19 @@
     </div>
     <div class="field"><label>Purpose / work activity</label><textarea name="purpose" required maxlength="1000">{{ old('purpose', $req->purpose) }}</textarea></div>
     <div class="table-wrap"><table id="request-lines" class="line-table">
-        <thead><tr><th>Item</th><th class="num">Quantity</th>@if($boqProjects->isNotEmpty())<th>BOQ line (optional)</th>@endif<th>Notes</th></tr></thead>
+        <thead><tr><th>Item</th><th class="num">Quantity</th>@if($boqProjects->isNotEmpty())<th>BOQ line (optional)</th>@endif<th>Notes</th><th class="line-remove"><span class="sr-only">Remove</span></th></tr></thead>
         <tbody>@for($n = 0; $n < max(3, count($old)); $n++)
             <tr><td><select name="lines[{{ $n }}][item_id]" aria-label="Item"><option value="">None</option>
                 @foreach($itemGroups as $label => $group)@if($group->isNotEmpty())<optgroup label="{{ $label }} ({{ $group->count() }})">@foreach($group as $i)<option value="{{ $i->id }}" @selected(($old[$n]['item_id'] ?? null) == $i->id)>{{ $i->name }} ({{ $i->unit->abbreviation }}) · {{ bccomp($i->onHand(), '0', 3) > 0 ? 'in store: '.qty($i->onHand()) : 'out of stock' }}</option>@endforeach</optgroup>@endif @endforeach
             </select></td>
                 <td class="num"><input type="number" step="0.001" min="0" name="lines[{{ $n }}][requested_qty]" value="{{ $old[$n]['requested_qty'] ?? '' }}"></td>
                 @if($boqProjects->isNotEmpty())<td><select name="lines[{{ $n }}][boq_item_id]" aria-label="BOQ line"><option value="">None</option>@foreach($boqProjects as $bp)<optgroup label="{{ $bp->code }}">@foreach($bp->boqItems as $b)<option value="{{ $b->id }}" @selected(($old[$n]['boq_item_id'] ?? null) == $b->id)>{{ $b->label() }}</option>@endforeach</optgroup>@endforeach</select></td>@endif
-                <td><input type="text" name="lines[{{ $n }}][notes]" value="{{ $old[$n]['notes'] ?? '' }}" maxlength="500"></td></tr>
+                <td><input type="text" name="lines[{{ $n }}][notes]" value="{{ $old[$n]['notes'] ?? '' }}" maxlength="500"></td>
+                <td class="line-remove"><button type="button" class="btn secondary small" data-remove-line aria-label="Remove line" title="Remove line"><i class="fas fa-xmark"></i></button></td></tr>
         @endfor</tbody>
     </table></div>
     <p><button type="button" class="btn secondary small" data-add-line="#request-lines"><i class="fas fa-plus"></i> Add line</button></p>
-    <p class="hint">Leave unused rows empty. Items are grouped into those available in store and those out of stock; store balance is for information only. Approval does not reserve stock. Linking a BOQ line (of the same project) lets consumption be reported per BOQ line and cost code.</p>
+    <p class="hint">Remove rows you do not need with <i class="fas fa-xmark" aria-hidden="true"></i>, or leave them empty: empty rows are ignored. Items are grouped into those available in store and those out of stock; store balance is for information only. Approval does not reserve stock. Linking a BOQ line (of the same project) lets consumption be reported per BOQ line and cost code.</p>
     @if($req->exists && $req->status !== \App\Enums\RequestStatus::Draft)
         <div class="actions"><button class="btn" name="action" value="resubmit"><i class="fas fa-paper-plane"></i> Save &amp; send back for approval</button></div>
     @else

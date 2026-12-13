@@ -7,7 +7,8 @@
  *                  Forms submit normally. A hidden _modal field lets the next page reopen the modal
  *                  with the submitted values and errors when validation fails.
  *  - Confirm:      <button data-confirm="Message"> asks before submitting (delete, cancel, reject).
- *  - Lines:        <button data-add-line="#table"> clones the last row of a line-item table.
+ *  - Lines:        <button data-add-line="#table"> clones the last row of a line-item table;
+ *                  <button data-remove-line> in a row removes it (the only row left is cleared instead).
  *  - Auto-submit:  <select data-autosubmit> submits its form on change (store pickers).
  *  - Filters:      list and report filters apply by themselves as the person types or selects (no buttons).
  *  - Passwords:    every password field gets a show/hide (eye) button.
@@ -327,8 +328,37 @@
         return row;
     }
 
+    /** Number the rows lines[0], lines[1]... again, so a row added after a removal gets a free number. */
+    function renumberLines(tbody) {
+        Array.prototype.forEach.call(tbody.rows, function (row, i) {
+            row.querySelectorAll('[name]').forEach(function (f) { f.name = f.name.replace(/\[\d+\]/, '[' + i + ']'); });
+        });
+    }
+
+    function removeLine(row) {
+        var tbody = row.parentNode;
+        if (tbody.rows.length > 1) {
+            var focusTo = row.nextElementSibling || row.previousElementSibling;
+            row.remove();
+            renumberLines(tbody);
+            var btn = focusTo && focusTo.querySelector('[data-remove-line]');
+            if (btn) { btn.focus(); }
+            return;
+        }
+        row.querySelectorAll('input, select, textarea').forEach(function (f) {
+            if (f.tagName === 'SELECT') { f.selectedIndex = 0; } else if (f.type !== 'hidden') { f.value = ''; }
+        });
+        row.querySelectorAll('.err').forEach(function (e) { e.remove(); });
+    }
+
     function initLines() {
         document.addEventListener('click', function (e) {
+            var rm = e.target.closest('[data-remove-line]');
+            if (rm && rm.closest('tr')) {
+                e.preventDefault();
+                removeLine(rm.closest('tr'));
+                return;
+            }
             var btn = e.target.closest('[data-add-line]');
             if (!btn) { return; }
             e.preventDefault();
