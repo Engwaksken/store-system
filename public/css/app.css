@@ -288,7 +288,7 @@ template { display: none; }
 .auth .brand { display: flex; flex-direction: column; align-items: center; gap: .3rem; margin: 0 0 1.25rem; padding: 0 0 1.25rem; border-bottom: 1px solid var(--line); color: var(--heading); font-size: 1.35rem; line-height: 1.25; text-align: center; }
 .auth .brand-icon { color: var(--gold); font-size: 2.2rem; }
 .auth .brand small { color: var(--muted); font-size: .92rem; font-weight: 500; margin-top: 0; }
-.auth-logo { display: block; width: auto; max-height: 4.5rem; max-width: min(14rem, 70vw); margin: 0 auto; object-fit: contain; }
+.auth-logo { display: block; width: auto; max-height: 7rem; max-width: min(20rem, 80%); margin: 0 auto; object-fit: contain; }
 .auth-main { width: 100%; display: grid; place-items: center; padding: 0; }
 .auth-panel { width: 100%; max-width: 26rem; padding: 1.5rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-2); }
 .auth-panel h1 { margin-bottom: 1.25rem; }
