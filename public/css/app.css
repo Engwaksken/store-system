@@ -268,6 +268,13 @@ body.modal-open { overflow: hidden; }
 .modal-intro { margin-top: 0; }
 .modal-foot { display: flex; justify-content: flex-end; gap: .5rem; padding: .9rem 1.25rem; border-top: 1px solid var(--line); margin: 1rem -1.25rem -1.1rem; position: sticky; bottom: 0; z-index: 2; background: var(--card); border-radius: 0 0 var(--radius) var(--radius); }
 #confirm-modal .modal-foot { margin: 0; }
+/* Modal forms: more compact fields and buttons than full pages (phones keep the tap size) */
+@media screen and (min-width: 601px) {
+  .modal-body input[type=text], .modal-body input[type=search], .modal-body input[type=email], .modal-body input[type=password], .modal-body input[type=number], .modal-body input[type=date], .modal-body select { height: 2.2rem; padding: .3rem .6rem; font-size: .9rem; }
+  .modal-body textarea { padding: .4rem .6rem; font-size: .9rem; min-height: 64px; }
+  .modal-body .btn:not(.small) { min-height: 2.2rem; padding: .35rem .9rem; font-size: .9rem; }
+  .modal-body .field { margin-bottom: .7rem; }
+}
 .field.has-error input, .field.has-error select, .field.has-error textarea { border-color: var(--bad); }
 template { display: none; }
 
