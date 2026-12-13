@@ -7,7 +7,7 @@ import '../../../core/widgets/common.dart';
 import '../../auth/data/auth_controller.dart';
 import '../domain/request_models.dart';
 
-/// Collapsible request card: number, status and purpose on one line; details open with the chevron.
+/// Collapsible request card: number, status, purpose, then project and requester; the rest opens with the chevron.
 class RequestCard extends ConsumerWidget {
   const RequestCard({super.key, required this.request, this.onReturn, this.actions = const [], this.initiallyExpanded = false});
   final RequestSummary request;
@@ -26,6 +26,8 @@ class RequestCard extends ConsumerWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final r = request;
     final purpose = r.purpose.isEmpty ? '(no purpose given)' : r.purpose;
+    // Where and who, without opening the card.
+    final digest = [?r.project?.name, ?r.requester?.name].join('  ·  ');
     return CollapsibleCard(
       initiallyExpanded: initiallyExpanded,
       onTap: () async {
@@ -35,19 +37,17 @@ class RequestCard extends ConsumerWidget {
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(r.requestNo, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(width: 8),
-              Flexible(child: StatusBadge.status(label: r.statusLabel, statusTone: r.statusTone, dense: true)),
-            ],
+          TitleWithBadge(
+            title: Text(r.requestNo, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            badge: StatusBadge.status(label: r.statusLabel, statusTone: r.statusTone, dense: true),
           ),
           const SizedBox(height: 4),
           Text(purpose, style: theme.textTheme.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
+      summary: digest.isEmpty
+          ? null
+          : Text(digest, style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

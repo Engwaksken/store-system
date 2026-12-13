@@ -6,12 +6,17 @@ import 'package:store_system/app.dart';
 import 'package:store_system/core/fake/fake_backend.dart';
 import 'package:store_system/core/widgets/charts.dart';
 import 'package:store_system/core/widgets/collapsible.dart';
+import 'package:store_system/core/widgets/paged_list_view.dart';
 import 'package:store_system/features/stock/presentation/item_widgets.dart';
 
 import '../helpers.dart';
 
-Future<void> _signIn(WidgetTester tester, {String email = 'brian@kemmy.test'}) async {
-  tester.view.physicalSize = const Size(1080, 2400);
+Future<void> _signIn(
+  WidgetTester tester, {
+  String email = 'brian@kemmy.test',
+  Size size = const Size(1080, 2400),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -42,11 +47,54 @@ void main() {
     expect(find.byType(ChartDigest), findsNWidgets(2));
     expect(find.byType(DonutChart), findsNothing);
     final stockCard = find.ancestor(of: find.text('Stock status'), matching: find.byType(CollapsibleCard));
+    await tester.ensureVisible(stockCard);
+    await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: stockCard, matching: find.byType(ExpandChevron)));
     await tester.pumpAndSettle();
     expect(find.byType(DonutChart), findsOneWidget);
     expect(find.byType(ChartDigest), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home starts with the work waiting for the person, then the figures', (tester) async {
+    await _signIn(tester);
+
+    expect(find.text('Waiting for you'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Waiting for you')).dy,
+      lessThan(tester.getTopLeft(find.text('At a glance')).dy),
+    );
+    // A task is listed once: not repeated among the figures.
+    expect(find.text('Waiting for my approval'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('todo-awaiting_me')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Approvals'), findsOneWidget);
+  });
+
+  testWidgets('home says so when nothing is waiting', (tester) async {
+    await _signIn(tester, email: 'engineer@kemmy.test');
+    expect(find.text('You are all caught up'), findsOneWidget);
+    expect(find.text('Waiting for you'), findsNothing);
+  });
+
+  testWidgets('large text on a narrow phone does not overflow', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await _signIn(tester, size: const Size(1020, 2532));
+    expect(tester.takeException(), isNull);
+    for (final tab in ['Approvals', 'Requests', 'Stock', 'More']) {
+      await tester.tap(find.widgetWithText(NavigationDestination, tab));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+  });
+
+  testWidgets('the main button does not cover the page numbers', (tester) async {
+    await _signIn(tester);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Requests'));
+    await tester.pumpAndSettle();
+    final button = tester.getRect(find.byType(FloatingActionButton));
+    expect(button.overlaps(tester.getRect(find.byType(Pager))), isFalse);
   });
 
   testWidgets('reports screen renders every chart and switches period', (tester) async {

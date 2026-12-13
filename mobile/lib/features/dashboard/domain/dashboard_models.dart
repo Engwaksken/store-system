@@ -13,6 +13,11 @@ class DashboardCard {
   /// `navy | gold | bad | ok | ""`.
   final String tone;
 
+  bool get isZero => value is num ? value == 0 : num.tryParse('${value ?? ''}') == 0;
+
+  /// Counts work that this person has to do, rather than a figure to read.
+  bool get isTask => const {'awaiting_me', 'ready_to_issue', 'claims_awaiting', 'claims_unpaid'}.contains(key);
+
   factory DashboardCard.fromJson(Json json) => DashboardCard(
         key: asString(json['key']),
         label: asString(json['label']),
@@ -26,6 +31,10 @@ class Dashboard {
   final List<DashboardCard> cards;
   final List<RequestSummary> awaitingMe;
   final int unreadNotifications;
+
+  /// Work waiting for this person; kinds with nothing waiting are left out.
+  List<DashboardCard> get todo => cards.where((c) => c.isTask && c.value != null && !c.isZero).toList();
+  List<DashboardCard> get figures => cards.where((c) => !c.isTask).toList();
 
   factory Dashboard.fromJson(Json json) => Dashboard(
         cards: asList(json['cards'], DashboardCard.fromJson),

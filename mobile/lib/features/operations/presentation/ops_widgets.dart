@@ -33,17 +33,24 @@ class DocCard extends StatelessWidget {
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              if (leadingIcon != null) ...[Icon(leadingIcon, size: 18, color: theme.colorScheme.primary), const SizedBox(width: 6)],
-              Expanded(
-                child: Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          TitleWithBadge(
+            title: Text.rich(
+              TextSpan(
+                children: [
+                  if (leadingIcon != null)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Icon(leadingIcon, size: 18, color: theme.colorScheme.primary),
+                      ),
+                    ),
+                  TextSpan(text: title),
+                ],
               ),
-              if (badge != null)
-                Flexible(
-                  child: StatusBadge.status(label: badge!, statusTone: badgeTone, dense: true),
-                ),
-            ],
+              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            badge: badge == null ? null : StatusBadge.status(label: badge!, statusTone: badgeTone, dense: true),
           ),
           if (sub.isNotEmpty || trailing != null) ...[
             const SizedBox(height: 4),
@@ -94,16 +101,9 @@ class DetailHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                ),
-                if (badge != null)
-                  Flexible(
-                    child: StatusBadge.status(label: badge!, statusTone: badgeTone),
-                  ),
-              ],
+            TitleWithBadge(
+              title: Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              badge: badge == null ? null : StatusBadge.status(label: badge!, statusTone: badgeTone),
             ),
             if (headline != null) ...[const SizedBox(height: 10), Text(headline!, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800))],
             const Divider(height: 28),

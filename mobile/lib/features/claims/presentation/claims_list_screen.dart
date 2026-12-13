@@ -38,6 +38,7 @@ class _ClaimsListScreenState extends ConsumerState<ClaimsListScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Expense claims')),
+      floatingActionButtonLocation: const AbovePagerFabLocation(),
       floatingActionButton: canSubmit
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/claims/new'),
@@ -70,13 +71,9 @@ class _ClaimsListScreenState extends ConsumerState<ClaimsListScreen> {
                   header: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(c.claimNo, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                          ),
-                          Flexible(child: StatusBadge.status(label: c.statusLabel, statusTone: c.statusTone, dense: true)),
-                        ],
+                      TitleWithBadge(
+                        title: Text(c.claimNo, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        badge: StatusBadge.status(label: c.statusLabel, statusTone: c.statusTone, dense: true),
                       ),
                       const SizedBox(height: 4),
                       Row(

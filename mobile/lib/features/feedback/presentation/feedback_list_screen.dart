@@ -48,6 +48,7 @@ class _FeedbackListScreenState extends ConsumerState<FeedbackListScreen> {
             ),
         ],
       ),
+      floatingActionButtonLocation: const AbovePagerFabLocation(),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/feedback/new'),
         icon: const Icon(Icons.rate_review_outlined),

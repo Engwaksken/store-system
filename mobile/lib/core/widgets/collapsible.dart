@@ -201,7 +201,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> with _Collapsib
                       expanded: expanded,
                       child: Text(
                         widget.title,
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.2),
+                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                   ),

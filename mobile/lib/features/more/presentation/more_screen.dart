@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../dashboard/data/dashboard_repository.dart';
@@ -37,7 +38,7 @@ class MoreScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.insights_outlined),
+                    leading: const IconTile(Icons.insights_outlined),
                     title: const Text('Reports'),
                     subtitle: const Text('Charts for stock, requests and claims'),
                     trailing: const Icon(Icons.chevron_right),
@@ -45,7 +46,7 @@ class MoreScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.warehouse_outlined),
+                    leading: const IconTile(Icons.warehouse_outlined),
                     title: Text((user?.can.anyStoreOps ?? false) ? 'Store' : 'Issue vouchers'),
                     subtitle: Text((user?.can.anyStoreOps ?? false)
                         ? 'Issue, receive, transfer, returns and purchasing'
@@ -56,7 +57,7 @@ class MoreScreen extends ConsumerWidget {
                   const Divider(height: 1),
                   if (user?.can.viewClaims ?? false) ...[
                     ListTile(
-                      leading: const Icon(Icons.receipt_long_outlined),
+                      leading: const IconTile(Icons.receipt_long_outlined),
                       title: const Text('Expense claims'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/claims'),
@@ -65,7 +66,7 @@ class MoreScreen extends ConsumerWidget {
                   ],
                   if (user?.can.manageUsers ?? false) ...[
                     ListTile(
-                      leading: const Icon(Icons.manage_accounts_outlined),
+                      leading: const IconTile(Icons.manage_accounts_outlined),
                       title: const Text('Users'),
                       subtitle: const Text('Add people, change roles and projects'),
                       trailing: const Icon(Icons.chevron_right),
@@ -77,7 +78,7 @@ class MoreScreen extends ConsumerWidget {
                     leading: Badge(
                       isLabelVisible: unread > 0,
                       label: Text('$unread'),
-                      child: const Icon(Icons.notifications_outlined),
+                      child: const IconTile(Icons.notifications_outlined),
                     ),
                     title: const Text('Notifications'),
                     subtitle: unread > 0 ? Text('$unread unread') : null,
@@ -86,7 +87,7 @@ class MoreScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.person_outline),
+                    leading: const IconTile(Icons.person_outline),
                     title: const Text('My profile'),
                     subtitle: const Text('Update your name, e-mail and phone'),
                     trailing: const Icon(Icons.chevron_right),
@@ -94,7 +95,7 @@ class MoreScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.rate_review_outlined),
+                    leading: const IconTile(Icons.rate_review_outlined),
                     title: const Text('Feedback'),
                     subtitle: Text(
                       (user?.can.manageFeedback ?? false)
@@ -112,7 +113,7 @@ class MoreScreen extends ConsumerWidget {
           ResponsiveCenter(
             child: Card(
               child: ListTile(
-                leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
+                leading: const IconTile(Icons.logout, tone: Tone.rejected),
                 title: Text('Sign out', style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 onTap: () => confirmSignOut(context, ref),
               ),

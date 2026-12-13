@@ -53,7 +53,7 @@ class StoreHubScreen extends ConsumerWidget {
                   for (var i = 0; i < entries.length; i++) ...[
                     if (i > 0) const Divider(height: 1),
                     ListTile(
-                      leading: Icon(entries[i].$1),
+                      leading: IconTile(entries[i].$1),
                       title: Text(entries[i].$2),
                       subtitle: Text(entries[i].$3),
                       trailing: const Icon(Icons.chevron_right),

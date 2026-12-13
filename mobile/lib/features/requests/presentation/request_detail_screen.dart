@@ -221,16 +221,12 @@ class _RequestBody extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          r.requestNo,
-                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      Flexible(child: StatusBadge.status(label: r.statusLabel, statusTone: r.statusTone)),
-                    ],
+                  TitleWithBadge(
+                    title: Text(
+                      r.requestNo,
+                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    badge: StatusBadge.status(label: r.statusLabel, statusTone: r.statusTone),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -340,7 +336,7 @@ class _LineCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch, // full width, however few figures it holds
           children: [
             Text(line.item.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             Text(

@@ -35,6 +35,7 @@ class _RequestsListScreenState extends ConsumerState<RequestsListScreen> {
     final canCreate = ref.watch(currentUserProvider)?.can.createRequest ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('Material requests')),
+      floatingActionButtonLocation: const AbovePagerFabLocation(),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/request/new'),

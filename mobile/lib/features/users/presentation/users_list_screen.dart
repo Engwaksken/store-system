@@ -35,6 +35,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Users')),
+      floatingActionButtonLocation: const AbovePagerFabLocation(),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/users/new'),
         icon: const Icon(Icons.person_add_alt_1),

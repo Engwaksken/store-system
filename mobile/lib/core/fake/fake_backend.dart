@@ -338,13 +338,7 @@ class FakeBackend {
           'value': _claims.where((c) => c['status'] == 'submitted').length,
           'tone': 'gold',
         },
-      if (_can(userId, 'view_claims'))
-        {
-          'key': 'claims_unpaid',
-          'label': 'Approved claims unpaid',
-          'value': _claims.where((c) => c['status'] == 'approved').length,
-          'tone': '',
-        },
+      // 'claims_unpaid' is only sent to people who pay claims (Owner/Admin, Accountant); no demo persona does.
     ];
     return {
       'cards': cards,

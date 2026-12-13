@@ -240,18 +240,23 @@ class StockItemCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: f.qty(item.onHand),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: state == StockState.out || state == StockState.low ? stateColor : null,
+            ConstrainedBox(
+              // Long quantities wrap with large text instead of pushing past the card.
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.36),
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: f.qty(item.onHand),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: state == StockState.out || state == StockState.low ? stateColor : null,
+                      ),
                     ),
-                  ),
-                  TextSpan(text: ' ${item.unit}', style: muted),
-                ],
+                    TextSpan(text: ' ${item.unit}', style: muted),
+                  ],
+                ),
+                textAlign: TextAlign.end,
               ),
             ),
           ],

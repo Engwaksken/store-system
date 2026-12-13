@@ -49,6 +49,7 @@ class _ReceiptsScreenState extends ConsumerState<ReceiptsScreen> {
             IconButton(tooltip: 'Stock adjustment', onPressed: () => context.push('/adjustments/new'), icon: const Icon(Icons.tune)),
         ],
       ),
+      floatingActionButtonLocation: const AbovePagerFabLocation(),
       floatingActionButton: (can?.manageStock ?? false)
           ? FloatingActionButton.extended(onPressed: () => context.push('/receipts/new'), icon: const Icon(Icons.add), label: const Text('Receive stock'))
           : null,
@@ -553,6 +554,7 @@ class _TransfersScreenState extends ConsumerState<TransfersScreen> {
     final canCreate = ref.watch(currentUserProvider)?.can.createTransfer ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('Stock transfers')),
+      floatingActionButtonLocation: const AbovePagerFabLocation(),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
               onPressed: () => context.push('/transfers/new'),

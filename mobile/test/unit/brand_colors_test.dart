@@ -26,6 +26,28 @@ void main() {
     expect(t.colorScheme.primary, brand.primary);
   });
 
+  test('text stays readable with any brand colour', () {
+    for (final c in const [Color(0xFFF7D9E3), Color(0xFFFFFFFF), Color(0xFF8A8A8A), Color(0xFF12243E), Color(0xFF000000)]) {
+      final t = AppTheme.light(BrandColors(primary: c, accent: c));
+      double ratio(Color a, Color b) => BrandColors.contrast(a, b);
+      expect(ratio(t.colorScheme.primary, Colors.white), greaterThanOrEqualTo(4.5), reason: '$c on cards');
+      expect(ratio(t.colorScheme.primary, t.scaffoldBackgroundColor), greaterThanOrEqualTo(4.5), reason: '$c on page');
+      expect(ratio(t.colorScheme.onPrimary, t.colorScheme.primary), greaterThanOrEqualTo(4.5), reason: '$c buttons');
+      expect(ratio(t.appBarTheme.foregroundColor!, c), greaterThanOrEqualTo(4.5), reason: '$c app bar');
+      expect(t.appBarTheme.backgroundColor, c);
+      expect(ratio(t.tabBarTheme.labelColor!, c), greaterThanOrEqualTo(4.5), reason: '$c tabs on the app bar');
+    }
+  });
+
+  test('badge text has AA contrast in light and dark', () {
+    for (final b in Brightness.values) {
+      for (final tone in Tone.values) {
+        final c = ToneColors.of(tone, b);
+        expect(BrandColors.contrast(c.foreground, c.background), greaterThanOrEqualTo(4.5), reason: '$tone $b');
+      }
+    }
+  });
+
   test('colours come from /branding and are saved for the next start', () async {
     final cache = MemoryBrandingCache();
     final container = ProviderContainer(overrides: [

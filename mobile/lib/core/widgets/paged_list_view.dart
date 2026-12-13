@@ -157,7 +157,10 @@ class PagedListViewState<T> extends State<PagedListView<T>> {
       child: ListView.separated(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: widget.padding,
+        // Room to scroll the last record out from under the main button.
+        padding: Scaffold.maybeOf(context)?.hasFloatingActionButton ?? false
+            ? widget.padding.copyWith(bottom: widget.padding.bottom + 72)
+            : widget.padding,
         itemCount: _items.length,
         separatorBuilder: (_, _) => SizedBox(height: widget.separator),
         // A fresh state per page, so an opened card does not carry over to another record.

@@ -23,18 +23,93 @@ class StatusBadge extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10, vertical: dense ? 2 : 4),
         decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(20)),
-        child: Text(
-          label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: c.foreground,
-            fontWeight: FontWeight.w600,
-            fontSize: dense ? 11.5 : 12.5,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: c.foreground, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.foreground, fontWeight: FontWeight.w600, fontSize: dense ? 12 : 13),
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// Plain number on its tone colour, beside a section heading.
+class CountPill extends StatelessWidget {
+  const CountPill(this.count, {super.key, this.tone = Tone.gold});
+  final String count;
+  final Tone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = ToneColors.of(tone, Theme.of(context).brightness);
+    return Container(
+      constraints: const BoxConstraints(minWidth: 26),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(20)),
+      child: Text(
+        count,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: c.foreground, fontWeight: FontWeight.w700, fontSize: 13),
+      ),
+    );
+  }
+}
+
+/// Record number with its status badge at the right edge; the badge drops below when the two do not fit
+/// (long status, narrow phone or large text).
+class TitleWithBadge extends StatelessWidget {
+  const TitleWithBadge({super.key, required this.title, this.badge});
+  final Widget title;
+  final Widget? badge;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
+          children: [title, ?badge],
+        ),
+      );
+}
+
+/// Icon on a soft square, for menu rows, figures and the work list.
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key, this.tone = Tone.navy, this.size = 40});
+  final IconData icon;
+  final Tone tone;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = ToneColors.of(tone, theme.brightness);
+    // The neutral tile follows the system colour from Settings > Appearance.
+    final brand = tone == Tone.navy;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: brand ? theme.colorScheme.primary.withValues(alpha: 0.1) : c.background,
+        borderRadius: BorderRadius.circular(size * 0.25),
+      ),
+      child: Icon(icon, size: size * 0.52, color: brand ? theme.colorScheme.primary : c.foreground),
     );
   }
 }
@@ -63,22 +138,23 @@ class BrandHeader extends StatelessWidget {
 
   /// Text colour on the band.
   static Color foreground(BuildContext context) =>
-      _light(context) ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurface;
+      Theme.of(context).appBarTheme.foregroundColor ?? Theme.of(context).colorScheme.onSurface;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final light = _light(context);
-    final top = light ? scheme.primary : scheme.surface;
-    final bottom = light ? Color.lerp(scheme.primary, Colors.white, 0.12)! : scheme.surfaceContainerHigh;
+    final band = Theme.of(context).appBarTheme.backgroundColor ?? scheme.primary;
+    final top = light ? band : scheme.surface;
+    final bottom = light ? Color.lerp(band, Colors.white, 0.09)! : scheme.surfaceContainerHigh;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom]),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
       ),
       padding: padding,
-      child: ResponsiveCenter(child: child),
+      child: ResponsiveCenter(child: SizedBox(width: double.infinity, child: child)),
     );
   }
 }
@@ -108,9 +184,21 @@ class MessageView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 56, color: theme.colorScheme.outline),
+          Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 40, color: theme.colorScheme.primary),
+          ),
           const SizedBox(height: 16),
-          Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            textAlign: TextAlign.center,
+          ),
           if (message != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -290,10 +378,7 @@ class SectionTitle extends StatelessWidget {
                 header: true,
                 child: Text(
                   text,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.2,
-                      ),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ),
@@ -303,6 +388,16 @@ class SectionTitle extends StatelessWidget {
       );
 }
 
+/// Keeps a list screen's main button clear of the page numbers at the bottom of the list ([Pager]).
+class AbovePagerFabLocation extends StandardFabLocation with FabEndOffsetX, FabFloatOffsetY {
+  const AbovePagerFabLocation();
+  static const pagerHeight = 52.0;
+
+  @override
+  double getOffsetY(ScaffoldPrelayoutGeometry scaffoldGeometry, double adjustment) =>
+      super.getOffsetY(scaffoldGeometry, adjustment) - pagerHeight;
+}
+
 /// Horizontally scrolling single-select filter chips.
 class FilterChipsBar<T> extends StatelessWidget {
   const FilterChipsBar({super.key, required this.options, required this.selected, required this.onSelected});
@@ -310,9 +405,12 @@ class FilterChipsBar<T> extends StatelessWidget {
   final T selected;
   final ValueChanged<T> onSelected;
 
+  /// Grows with the phone's text size so the chips are never cut off.
+  static double barHeight(BuildContext context) => 28 + MediaQuery.textScalerOf(context).scale(20);
+
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 48,
+        height: barHeight(context),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),

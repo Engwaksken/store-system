@@ -179,13 +179,9 @@ class _ClaimBody extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(c.claimNo, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                      ),
-                      Flexible(child: StatusBadge.status(label: c.statusLabel, statusTone: c.statusTone)),
-                    ],
+                  TitleWithBadge(
+                    title: Text(c.claimNo, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                    badge: StatusBadge.status(label: c.statusLabel, statusTone: c.statusTone),
                   ),
                   const SizedBox(height: 12),
                   Semantics(

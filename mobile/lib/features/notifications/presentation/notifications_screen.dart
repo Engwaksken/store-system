@@ -99,7 +99,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 final theme = Theme.of(context);
                 final c = ToneColors.of(toneFromKind(n.kind), theme.brightness);
                 return Card(
-                  color: read ? null : theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
+                  color: read ? null : Color.alphaBlend(
+                          theme.colorScheme.tertiary.withValues(alpha: 0.1),
+                          theme.cardTheme.color ?? theme.colorScheme.surface,
+                        ),
                   child: InkWell(
                     onTap: () => _open(n),
                     child: Padding(

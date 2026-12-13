@@ -1,5 +1,17 @@
 # Changelog
 
+## New look for the mobile app (13 Dec 2026)
+- **Home** starts with "Waiting for you": one row per kind of work (requests to approve or issue, claims to approve or
+  pay), or "You are all caught up". Shortcuts moved to the top; all other figures share one card, with zeros in grey.
+- **Lists**: status badges line up on the right, request cards show the project and requester without opening, and the
+  main button (New request, New claim...) no longer covers the page numbers.
+- New sign-in page, icon tiles on More and Store, friendlier empty lists, and the same badge colours as the web. Counters
+  use the accent colour; red is kept for problems.
+- The colours from Settings > Appearance stay readable when a pale one is chosen. Buttons keep the system primary colour.
+- Large phone text: figures, filter chips and menu labels are no longer cut off.
+- Fixed: the selected tab name on Issue materials and Purchasing was invisible (navy on navy).
+- No API changes. Tests: 6 new (`dashboard_reports_profile_test`, `brand_colors_test`).
+
 ## New look for the web app (13 Dec 2026)
 - **Phones**: tables are shown as stacked, labelled rows, so quantities, status and buttons are visible without scrolling
   sideways (reports stay tables, with the first column fixed). A bar at the bottom opens Home, Requests, Approvals (or

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/refs.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/paged_list_view.dart';
 import '../../auth/data/auth_controller.dart';
 import '../data/stock_repository.dart';
@@ -34,7 +35,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
         children: [
           SearchField(hint: 'Search SKU or item name', onChanged: (v) => setState(() => _q = v)),
           SizedBox(
-            height: 52,
+            height: FilterChipsBar.barHeight(context) + 4,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),

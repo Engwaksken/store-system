@@ -12,6 +12,7 @@ import '../../../core/widgets/collapsible.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../reports/data/reports_repository.dart';
+import '../../requests/domain/request_models.dart';
 import '../../requests/presentation/request_card.dart';
 import '../../stock/data/stock_repository.dart';
 import '../../stock/presentation/item_widgets.dart';
@@ -42,7 +43,9 @@ class HomeScreen extends ConsumerWidget {
             Text('Hello, ${user?.name.split(' ').first ?? ''}'),
             Text(
               ref.watch(appNameProvider),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).appBarTheme.foregroundColor?.withValues(alpha: 0.8),
+              ),
             ),
           ],
         ),
@@ -72,6 +75,7 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// Order of the page: what needs this person now, the shortcuts, then figures to read.
 class _DashboardBody extends ConsumerWidget {
   const _DashboardBody({required this.dashboard});
   final Dashboard dashboard;
@@ -80,12 +84,13 @@ class _DashboardBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final f = ref.watch(formattersProvider);
     final theme = Theme.of(context);
+    final canApprove = ref.watch(currentUserProvider)?.can.approveRequests ?? false;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         BrandHeader(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -96,25 +101,7 @@ class _DashboardBody extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, c) {
-                  // Compact tiles: 3 across on phones, 4 on tablets, 2 only on very narrow screens.
-                  final columns = c.maxWidth >= 600 ? 4 : (c.maxWidth >= 330 ? 3 : 2);
-                  const gap = 8.0;
-                  final w = (c.maxWidth - gap * (columns - 1)) / columns;
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: gap,
-                    children: [
-                      for (final card in dashboard.cards)
-                        SizedBox(
-                          width: w,
-                          child: _StatCard(card: card, formatters: f),
-                        ),
-                    ],
-                  );
-                },
-              ),
+              const _QuickActions(),
             ],
           ),
         ),
@@ -122,82 +109,303 @@ class _DashboardBody extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [const _OverviewSection(), const _OutOfStockSection(), ..._approvalsAndActions(context, ref)],
+            children: [
+              const SizedBox(height: 16),
+              ResponsiveCenter(child: _TodoCard(cards: dashboard.todo, formatters: f)),
+              if (dashboard.figures.isNotEmpty) ...[
+                const ResponsiveCenter(child: SectionTitle('At a glance')),
+                ResponsiveCenter(child: _FiguresCard(cards: dashboard.figures, formatters: f)),
+              ],
+              if (canApprove && dashboard.awaitingMe.isNotEmpty) _AwaitingSection(requests: dashboard.awaitingMe),
+              const _OutOfStockSection(),
+              const _OverviewSection(),
+            ],
           ),
         ),
       ],
     );
   }
+}
 
-  List<Widget> _approvalsAndActions(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserProvider);
-    return [
-      if (user?.can.approveRequests ?? false)
-        ResponsiveCenter(
-          child: CollapsibleSection(
-            title: 'Waiting for me',
-            storageKey: 'home-awaiting',
-            trailing: dashboard.awaitingMe.isEmpty
-                ? null
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      StatusBadge(label: '${dashboard.awaitingMe.length}', tone: Tone.pending, dense: true),
-                      TextButton(onPressed: () => context.go('/approvals'), child: const Text('See all')),
-                    ],
+/// Opens the list behind a dashboard card, or null when there is none.
+VoidCallback? _cardAction(BuildContext context, WidgetRef ref, DashboardCard card) {
+  final route = switch (card.key) {
+    'awaiting_me' => '/approvals',
+    'my_open_requests' => '/requests',
+    'low_stock' || 'out_of_stock' => '/stock',
+    'claims_awaiting' || 'claims_unpaid' => '/claims',
+    'issued_vouchers_month' || 'issued_items_month' || 'issues_unacknowledged' || 'ready_to_issue' => '/issues',
+    _ => null,
+  };
+  if (route == null) return null;
+  return () {
+    if (route == '/stock') {
+      ref.read(stockFilterProvider.notifier).set(card.key == 'low_stock' ? StockFilter.low : StockFilter.out);
+    }
+    route == '/claims' || route == '/issues' ? context.push(route) : context.go(route);
+  };
+}
+
+IconData _cardIcon(String key) => switch (key) {
+  'awaiting_me' => Icons.fact_check_outlined,
+  'ready_to_issue' => Icons.outbox_outlined,
+  'my_open_requests' => Icons.assignment_outlined,
+  'low_stock' => Icons.warning_amber_rounded,
+  'out_of_stock' => Icons.remove_shopping_cart_outlined,
+  'issued_vouchers_month' => Icons.receipt_outlined,
+  'issued_items_month' => Icons.inventory_2_outlined,
+  'issues_unacknowledged' => Icons.draw_outlined,
+  'claims_awaiting' => Icons.receipt_long_outlined,
+  'claims_unpaid' => Icons.payments_outlined,
+  _ => Icons.insights_outlined,
+};
+
+String _cardValue(DashboardCard card, Formatters f) => switch (card.value) {
+  final num v => f.count(v),
+  final String v => f.decimal(v, maxDecimals: 2),
+  _ => Formatters.dash,
+};
+
+/// Shortcuts on the brand band: the main one filled, the others outlined.
+class _QuickActions extends ConsumerWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final can = ref.watch(currentUserProvider)?.can;
+    final scheme = Theme.of(context).colorScheme;
+    final onBand = BrandHeader.foreground(context);
+    final actions = <(IconData, String, VoidCallback)>[
+      if (can?.createRequest ?? false) (Icons.add, 'New request', () => context.push('/request/new')),
+      if (can?.submitClaim ?? false) (Icons.receipt_long_outlined, 'New claim', () => context.push('/claims/new')),
+      (Icons.search, 'Check stock', () => context.go('/stock')),
+      (Icons.insights_outlined, 'Reports', () => context.push('/reports')),
+    ];
+    const size = Size(0, 44);
+    const padding = EdgeInsets.symmetric(horizontal: 14);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (i, (icon, label, onPressed)) in actions.indexed)
+          i == 0
+              ? FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: scheme.tertiary,
+                    foregroundColor: scheme.onTertiary,
+                    minimumSize: size,
+                    padding: padding,
                   ),
-            child: dashboard.awaitingMe.isEmpty
-                ? const Card(
-                    child: ListTile(
-                      leading: Icon(Icons.task_alt, color: Colors.green),
-                      title: Text('You are all caught up'),
-                      subtitle: Text('No requests are waiting for your decision.'),
+                  onPressed: onPressed,
+                  icon: Icon(icon, size: 20),
+                  label: Text(label),
+                )
+              : OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: onBand,
+                    side: BorderSide(color: onBand.withValues(alpha: 0.45)),
+                    minimumSize: size,
+                    padding: padding,
+                  ),
+                  onPressed: onPressed,
+                  icon: Icon(icon, size: 18),
+                  label: Text(label),
+                ),
+      ],
+    );
+  }
+}
+
+/// "Waiting for you": one row per kind of work, or a clear "all caught up".
+class _TodoCard extends ConsumerWidget {
+  const _TodoCard({required this.cards, required this.formatters});
+  final List<DashboardCard> cards;
+  final Formatters formatters;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    if (cards.isEmpty) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const IconTile(Icons.task_alt, tone: Tone.approved),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('You are all caught up', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Nothing needs your action right now.',
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < dashboard.awaitingMe.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 8),
-                        RequestCard(request: dashboard.awaitingMe[i]),
-                      ],
-                    ],
-                  ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-      const ResponsiveCenter(child: SectionTitle('Quick actions')),
-      ResponsiveCenter(
-        child: Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            if (user?.can.createRequest ?? false)
-              ActionChip(
-                avatar: const Icon(Icons.add_box_outlined, size: 18),
-                label: const Text('New request'),
-                onPressed: () => context.push('/request/new'),
-              ),
-            if (user?.can.submitClaim ?? false)
-              ActionChip(
-                avatar: const Icon(Icons.receipt_long_outlined, size: 18),
-                label: const Text('New claim'),
-                onPressed: () => context.push('/claims/new'),
-              ),
-            ActionChip(
-              avatar: const Icon(Icons.search, size: 18),
-              label: const Text('Check stock'),
-              onPressed: () => context.go('/stock'),
+      );
+    }
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Semantics(
+              header: true,
+              child: Text('Waiting for you', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             ),
-            ActionChip(
-              avatar: const Icon(Icons.insights_outlined, size: 18),
-              label: const Text('Reports'),
-              onPressed: () => context.push('/reports'),
+          ),
+          for (final (i, card) in cards.indexed) ...[
+            if (i > 0) const Divider(height: 1, indent: 68),
+            ListTile(
+              key: Key('todo-${card.key}'),
+              leading: IconTile(_cardIcon(card.key), tone: Tone.gold),
+              title: Text(card.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CountPill(_cardValue(card, formatters)),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
+                ],
+              ),
+              onTap: _cardAction(context, ref, card),
             ),
           ],
+          const SizedBox(height: 4),
+        ],
+      ),
+    );
+  }
+}
+
+/// All figures in one card, divided by hairlines: 2 across on phones, 4 on tablets. Zeros are grey.
+class _FiguresCard extends StatelessWidget {
+  const _FiguresCard({required this.cards, required this.formatters});
+  final List<DashboardCard> cards;
+  final Formatters formatters;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: LayoutBuilder(
+      builder: (context, c) {
+        // One across when the phone's text size leaves no room for two.
+        final room = c.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+        final columns = room >= 600 ? 4 : (room >= 240 ? 2 : 1);
+        return Column(
+          children: [
+            for (var start = 0; start < cards.length; start += columns) ...[
+              if (start > 0) const Divider(height: 1),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = start; i < start + columns && i < cards.length; i++) ...[
+                      if (i > start) const VerticalDivider(width: 1),
+                      Expanded(
+                        child: _Figure(card: cards[i], formatters: formatters),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _Figure extends ConsumerWidget {
+  const _Figure({required this.card, required this.formatters});
+  final DashboardCard card;
+  final Formatters formatters;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tone = card.isZero ? Tone.muted : toneFromCard(card.tone);
+    final value = _cardValue(card, formatters);
+    final onTap = _cardAction(context, ref, card);
+    return Semantics(
+      button: onTap != null,
+      label: '${card.label}: $value',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconTile(_cardIcon(card.key), tone: tone, size: 32),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                          color: card.isZero
+                              ? scheme.onSurfaceVariant
+                              : tone == Tone.rejected
+                              ? ToneColors.of(tone, theme.brightness).foreground
+                              : scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      card.label,
+                      style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.25),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ];
+    );
   }
+}
+
+/// The oldest requests waiting for this person, ready to open.
+class _AwaitingSection extends StatelessWidget {
+  const _AwaitingSection({required this.requests});
+  final List<RequestSummary> requests;
+
+  @override
+  Widget build(BuildContext context) => ResponsiveCenter(
+    child: CollapsibleSection(
+      title: 'Requests to decide',
+      storageKey: 'home-awaiting',
+      trailing: TextButton(onPressed: () => context.go('/approvals'), child: const Text('See all')),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, r) in requests.indexed) ...[if (i > 0) const SizedBox(height: 8), RequestCard(request: r)],
+        ],
+      ),
+    ),
+  );
 }
 
 /// Items with nothing on hand: the first five, with a link to the full list in Stock.
@@ -231,7 +439,7 @@ class _OutOfStockSection extends ConsumerWidget {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  StatusBadge(label: '$total', tone: Tone.rejected, dense: true),
+                  CountPill('$total', tone: Tone.rejected),
                   TextButton(onPressed: seeAll, child: const Text('See all')),
                 ],
               ),
@@ -312,89 +520,6 @@ class _OverviewSection extends ConsumerWidget {
   }
 }
 
-class _StatCard extends ConsumerWidget {
-  const _StatCard({required this.card, required this.formatters});
-  final DashboardCard card;
-  final Formatters formatters;
-
-  String get _value {
-    final v = card.value;
-    if (v is num) return formatters.count(v);
-    if (v is String) return formatters.decimal(v, maxDecimals: 2);
-    return Formatters.dash;
-  }
-
-  String? get _route => switch (card.key) {
-    'awaiting_me' => '/approvals',
-    'my_open_requests' => '/requests',
-    'low_stock' || 'out_of_stock' => '/stock',
-    'claims_awaiting' || 'claims_unpaid' => '/claims',
-    'issued_vouchers_month' || 'issued_items_month' || 'issues_unacknowledged' || 'ready_to_issue' => '/issues',
-    _ => null,
-  };
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final c = ToneColors.of(toneFromCard(card.tone), theme.brightness);
-    final route = _route;
-    return Semantics(
-      button: route != null,
-      label: '${card.label}: $_value',
-      excludeSemantics: true,
-      child: Card(
-        child: InkWell(
-          onTap: route == null
-              ? null
-              : () {
-                  if (route == '/stock') {
-                    ref.read(stockFilterProvider.notifier).set(switch (card.key) {
-                      'low_stock' => StockFilter.low,
-                      'out_of_stock' => StockFilter.out,
-                      _ => StockFilter.all,
-                    });
-                  }
-                  route == '/claims' || route == '/issues' ? context.push(route) : context.go(route);
-                },
-          child: Container(
-            height: 72,
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: c.foreground, width: 3)),
-            ),
-            padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _value,
-                    maxLines: 1,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: c.foreground,
-                      height: 1.1,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  card.label,
-                  style: theme.textTheme.bodySmall?.copyWith(height: 1.2),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _DashboardSkeleton extends StatelessWidget {
   const _DashboardSkeleton();
 
@@ -403,24 +528,9 @@ class _DashboardSkeleton extends StatelessWidget {
     physics: const AlwaysScrollableScrollPhysics(),
     padding: const EdgeInsets.all(16),
     children: [
-      for (var row = 0; row < 2; row++) ...[
-        Row(
-          children: [
-            for (var i = 0; i < 3; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              const Expanded(
-                child: Card(
-                  child: SizedBox(
-                    height: 72,
-                    child: Padding(padding: EdgeInsets.all(10), child: _CardSkel()),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 8),
-      ],
+      const Card(child: Padding(padding: EdgeInsets.all(16), child: _CardSkel())),
+      const SizedBox(height: 10),
+      const Card(child: SizedBox(height: 150, child: Padding(padding: EdgeInsets.all(16), child: _CardSkel()))),
       const SizedBox(height: 24),
       const Skeleton(width: 140, height: 16),
       const SizedBox(height: 12),
