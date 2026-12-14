@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/config/branding.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/util/data_revision.dart';
 import '../../../core/util/website.dart';
@@ -86,12 +87,31 @@ class _DashboardBody extends ConsumerWidget {
     final f = ref.watch(formattersProvider);
     final theme = Theme.of(context);
     final canApprove = ref.watch(currentUserProvider)?.can.approveRequests ?? false;
+    final side = pagePadding(context);
+    // Phones: one column. Tablets: the work on the left, stock and charts on the right.
+    final work = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        ResponsiveCenter(child: _TodoCard(cards: dashboard.todo, formatters: f)),
+        if (dashboard.figures.isNotEmpty) ...[
+          const ResponsiveCenter(child: SectionTitle('At a glance')),
+          ResponsiveCenter(child: _FiguresCard(cards: dashboard.figures, formatters: f)),
+        ],
+        if (canApprove && dashboard.awaitingMe.isNotEmpty) _AwaitingSection(requests: dashboard.awaitingMe),
+      ],
+    );
+    const stock = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_OutOfStockSection(), _OverviewSection()],
+    );
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         BrandHeader(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+          maxWidth: ContentWidth.wide,
+          padding: EdgeInsets.fromLTRB(side, 4, side, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -107,20 +127,10 @@ class _DashboardBody extends ConsumerWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 16),
-              ResponsiveCenter(child: _TodoCard(cards: dashboard.todo, formatters: f)),
-              if (dashboard.figures.isNotEmpty) ...[
-                const ResponsiveCenter(child: SectionTitle('At a glance')),
-                ResponsiveCenter(child: _FiguresCard(cards: dashboard.figures, formatters: f)),
-              ],
-              if (canApprove && dashboard.awaitingMe.isNotEmpty) _AwaitingSection(requests: dashboard.awaitingMe),
-              const _OutOfStockSection(),
-              const _OverviewSection(),
-            ],
+          padding: EdgeInsets.symmetric(horizontal: side),
+          child: ResponsiveCenter(
+            maxWidth: ContentWidth.wide,
+            child: TwoPane(breakpoint: 880, startFlex: 1, endFlex: 1, gap: 24, start: work, end: stock),
           ),
         ),
       ],

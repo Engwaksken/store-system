@@ -78,14 +78,22 @@ class _ClaimsListScreenState extends ConsumerState<ClaimsListScreen> {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          Expanded(child: Text(c.description, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          Expanded(flex: 3, child: Text(c.description, maxLines: 1, overflow: TextOverflow.ellipsis)),
                           if (c.hasReceipt)
                             Padding(
                               padding: const EdgeInsets.only(left: 6, right: 4),
                               child: Icon(Icons.attach_file, size: 16, color: muted?.color, semanticLabel: 'Has receipt'),
                             ),
                           const SizedBox(width: 4),
-                          Text(f.money(c.amount), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                          // Shrinks rather than running off the edge with large text on a narrow phone.
+                          Flexible(
+                            flex: 2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(f.money(c.amount), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                            ),
+                          ),
                         ],
                       ),
                     ],

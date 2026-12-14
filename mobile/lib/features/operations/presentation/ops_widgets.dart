@@ -152,11 +152,14 @@ class LineTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Column(
+          // Never more than half the row: long figures wrap on narrow phones and with large text.
+          Flexible(
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               for (final (label, value) in figures)
                 Text.rich(
+                  textAlign: TextAlign.end,
                   TextSpan(
                     children: [
                       TextSpan(text: '$label ', style: muted),
@@ -168,6 +171,7 @@ class LineTile extends StatelessWidget {
                   ),
                 ),
             ],
+          ),
           ),
         ],
       ),

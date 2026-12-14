@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/paginated.dart';
+import '../layout/responsive.dart';
 import 'collapsible.dart';
 import 'common.dart';
 
@@ -154,20 +155,44 @@ class PagedListViewState<T> extends State<PagedListView<T>> {
     final list = ExpandAllScope(
       expanded: _allExpanded,
       epoch: _expandEpoch,
-      child: ListView.separated(
-        controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(),
-        // Room to scroll the last record out from under the main button.
-        padding: Scaffold.maybeOf(context)?.hasFloatingActionButton ?? false
-            ? widget.padding.copyWith(bottom: widget.padding.bottom + 72)
-            : widget.padding,
-        itemCount: _items.length,
-        separatorBuilder: (_, _) => SizedBox(height: widget.separator),
-        // A fresh state per page, so an opened card does not carry over to another record.
-        itemBuilder: (context, i) => KeyedSubtree(
-          key: ValueKey('p$_page-$i'),
-          child: ResponsiveCenter(child: widget.itemBuilder(context, _items[i])),
-        ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // Cards side by side on tablets: as many columns as fit, each at least a phone wide.
+          final gap = widget.separator + 4;
+          final inner = c.maxWidth - widget.padding.horizontal;
+          final columns = gridColumns(inner.clamp(0, ContentWidth.wide), gap: gap);
+          final rows = (_items.length + columns - 1) ~/ columns;
+
+          // A fresh state per page, so an opened card does not carry over to another record.
+          Widget item(int i) => KeyedSubtree(key: ValueKey('p$_page-$i'), child: widget.itemBuilder(context, _items[i]));
+
+          return ListView.separated(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            // Room to scroll the last record out from under the main button.
+            padding: Scaffold.maybeOf(context)?.hasFloatingActionButton ?? false
+                ? widget.padding.copyWith(bottom: widget.padding.bottom + 72)
+                : widget.padding,
+            itemCount: rows,
+            separatorBuilder: (_, _) => SizedBox(height: widget.separator),
+            itemBuilder: (context, row) => ResponsiveCenter(
+              maxWidth: columns == 1 ? ContentWidth.reading : ContentWidth.wide,
+              child: columns == 1
+                  ? item(row)
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var k = 0; k < columns; k++) ...[
+                          if (k > 0) SizedBox(width: gap),
+                          Expanded(
+                            child: row * columns + k < _items.length ? item(row * columns + k) : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ],
+                    ),
+            ),
+          );
+        },
       ),
     );
 
@@ -213,6 +238,7 @@ class _ListHeader extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
           child: ResponsiveCenter(
+            maxWidth: ContentWidth.wide,
             child: SizedBox(
               height: 36,
               child: Row(
@@ -356,7 +382,9 @@ class _SearchFieldState extends State<SearchField> {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: TextField(
+        child: ResponsiveCenter(
+          maxWidth: ContentWidth.wide,
+          child: TextField(
           controller: _text,
           onChanged: _changed,
           textInputAction: TextInputAction.search,
@@ -381,6 +409,7 @@ class _SearchFieldState extends State<SearchField> {
                     },
                   ),
           ),
+        ),
         ),
       );
 }

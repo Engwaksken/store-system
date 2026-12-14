@@ -95,7 +95,10 @@ class DonutChart extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: EdgeInsets.all(size * 0.2),
-              child: Column(
+              // The total and its label shrink together to stay inside the ring with large text.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   FittedBox(
@@ -107,6 +110,7 @@ class DonutChart extends StatelessWidget {
                     style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ],
+              ),
               ),
             ),
           ),
@@ -243,9 +247,12 @@ class BarList extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        chart.format.format(formatters, points[i].raw),
-                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                      Flexible(
+                        child: Text(
+                          chart.format.format(formatters, points[i].raw),
+                          textAlign: TextAlign.end,
+                          style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/util/data_revision.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../dashboard/data/dashboard_repository.dart';
@@ -14,7 +15,8 @@ class _Tab {
   final IconData selectedIcon;
 }
 
-/// Bottom navigation shell. Tabs depend on `user.can`; branch indexes are
+/// Navigation shell: a bottom bar on phones in portrait, a side rail on tablets and in landscape
+/// (extended with labels beside the icons on large screens). Tabs depend on `user.can`; branch indexes are
 /// fixed (see the router) and mapped to the visible destinations here.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key, required this.shell});
@@ -79,27 +81,79 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       return Badge(isLabelVisible: count > 0, label: Text(count > 99 ? '99+' : '$count'), child: Icon(icon));
     }
 
-    return Scaffold(
-      body: widget.shell,
-      // Beyond 1.15x the labels would break mid-word; the icons and tooltips still carry them.
-      bottomNavigationBar: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.15,
-        child: NavigationBar(
-          selectedIndex: selected,
-          onDestinationSelected: (i) {
-            final branch = tabs[i].branch;
-            widget.shell.goBranch(branch, initialLocation: branch == widget.shell.currentIndex);
-          },
-          destinations: [
-            for (final t in tabs)
-              NavigationDestination(
-                icon: badged(t, t.icon),
-                selectedIcon: badged(t, t.selectedIcon),
-                label: t.label,
-                tooltip: t.branch == 4 && unread > 0 ? 'More, $unread unread notifications' : t.label,
-              ),
-          ],
+    void onSelect(int i) {
+      final branch = tabs[i].branch;
+      widget.shell.goBranch(branch, initialLocation: branch == widget.shell.currentIndex);
+    }
+
+    String tooltip(_Tab t) => t.branch == 4 && unread > 0 ? 'More, $unread unread notifications' : t.label;
+
+    final size = MediaQuery.sizeOf(context);
+    final window = WindowSize.ofWidth(size.width);
+    // A phone on its side is short: a rail keeps the height for content.
+    final useRail = window >= WindowSize.medium || size.width > size.height && size.height < 500;
+
+    if (!useRail) {
+      return Scaffold(
+        body: widget.shell,
+        // Beyond 1.15x the labels would break mid-word; the icons and tooltips still carry them.
+        bottomNavigationBar: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: NavigationBar(
+            selectedIndex: selected,
+            onDestinationSelected: onSelect,
+            destinations: [
+              for (final t in tabs)
+                NavigationDestination(
+                  icon: badged(t, t.icon),
+                  selectedIcon: badged(t, t.selectedIcon),
+                  label: t.label,
+                  tooltip: tooltip(t),
+                ),
+            ],
+          ),
         ),
+      );
+    }
+
+    final extended = window >= WindowSize.large;
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: Row(
+        children: [
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.15,
+            child: LayoutBuilder(
+              // Scrolls when the screen is too short for every destination (a phone on its side).
+              builder: (context, c) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: c.maxHeight),
+                  child: IntrinsicHeight(
+                    child: NavigationRail(
+                      backgroundColor: scheme.surfaceContainer,
+                      extended: extended,
+                      minExtendedWidth: 200,
+                      labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                      groupAlignment: -0.9,
+                      selectedIndex: selected,
+                      onDestinationSelected: onSelect,
+                      destinations: [
+                        for (final t in tabs)
+                          NavigationRailDestination(
+                            icon: Tooltip(message: tooltip(t), child: badged(t, t.icon)),
+                            selectedIcon: badged(t, t.selectedIcon),
+                            label: Text(t.label),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const VerticalDivider(width: 1, thickness: 1),
+          Expanded(child: widget.shell),
+        ],
       ),
     );
   }

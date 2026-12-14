@@ -143,10 +143,13 @@ class _ItemBody extends ConsumerWidget {
                           Row(
                             children: [
                               Text('0', style: theme.textTheme.labelSmall),
-                              const Spacer(),
-                              Text(
-                                '2 × minimum (${f.qty((Decimal.parse(item.minLevel!) * Decimal.fromInt(2)).toString())})',
-                                style: theme.textTheme.labelSmall,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  '2 × minimum (${f.qty((Decimal.parse(item.minLevel!) * Decimal.fromInt(2)).toString())})',
+                                  textAlign: TextAlign.end,
+                                  style: theme.textTheme.labelSmall,
+                                ),
                               ),
                             ],
                           ),

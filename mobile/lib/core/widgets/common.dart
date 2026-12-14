@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
+import '../layout/responsive.dart';
 import '../theme/app_theme.dart';
 
 /// Coloured pill for `status_tone` badges.
@@ -116,7 +117,7 @@ class IconTile extends StatelessWidget {
 
 /// Constrains content width on tablets and centres it.
 class ResponsiveCenter extends StatelessWidget {
-  const ResponsiveCenter({super.key, required this.child, this.maxWidth = 840});
+  const ResponsiveCenter({super.key, required this.child, this.maxWidth = ContentWidth.reading});
   final Widget child;
   final double maxWidth;
 
@@ -130,9 +131,17 @@ class ResponsiveCenter extends StatelessWidget {
 /// Coloured band that continues the app bar down behind the top of a screen, with rounded
 /// bottom corners, so headline content sits on the brand colour and cards below stand out.
 class BrandHeader extends StatelessWidget {
-  const BrandHeader({super.key, required this.child, this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24)});
+  const BrandHeader({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 24),
+    this.maxWidth = ContentWidth.reading,
+  });
   final Widget child;
   final EdgeInsets padding;
+
+  /// Width of the content on the band, to line up with the page below it.
+  final double maxWidth;
 
   static bool _light(BuildContext context) => Theme.of(context).brightness == Brightness.light;
 
@@ -154,7 +163,7 @@ class BrandHeader extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
       ),
       padding: padding,
-      child: ResponsiveCenter(child: SizedBox(width: double.infinity, child: child)),
+      child: ResponsiveCenter(maxWidth: maxWidth, child: SizedBox(width: double.infinity, child: child)),
     );
   }
 }
@@ -305,7 +314,8 @@ class SkeletonList extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           itemCount: count,
           separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (_, _) => const Card(
+          itemBuilder: (_, _) => const ResponsiveCenter(
+            child: Card(
             child: Padding(
               padding: EdgeInsets.all(16),
               child: Column(
@@ -319,6 +329,7 @@ class SkeletonList extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           ),
         ),
       );
