@@ -7,6 +7,7 @@
     @csrf @if($item->exists) @method('PUT') @endif
     <div class="form-grid">
         <div class="field"><label>SKU / code</label><input type="text" name="sku" value="{{ old('sku', $item->sku) }}" required maxlength="40"></div>
+        <div class="field"><label for="barcode">Barcode on the product <span class="muted">(optional)</span></label><input id="barcode" type="text" name="barcode" value="{{ old('barcode', $item->barcode) }}" maxlength="64" autocomplete="off" placeholder="Scan it or leave empty to use the SKU"></div>
         <div class="field"><label>Name</label><input type="text" name="name" value="{{ old('name', $item->name) }}" required></div>
         <div class="field"><label>Category</label><select name="category_id" required>@foreach($categories as $c)<option value="{{ $c->id }}" @selected(old('category_id', $item->category_id) == $c->id)>{{ $c->name }}</option>@endforeach</select></div>
         <div class="field"><label>Unit</label><select name="unit_id" required>@foreach($units as $u)<option value="{{ $u->id }}" @selected(old('unit_id', $item->unit_id) == $u->id)>{{ $u->name }} ({{ $u->abbreviation }})</option>@endforeach</select></div>

@@ -26,6 +26,7 @@
         <div class="field"><label>Needed on</label><input type="date" name="needed_on" value="{{ old('needed_on', $req->needed_on?->format('Y-m-d')) }}"></div>
     </div>
     <div class="field"><label>Purpose / work activity</label><textarea name="purpose" required maxlength="1000">{{ old('purpose', $req->purpose) }}</textarea></div>
+    @include('partials.scan-bar', ['mode' => 'lines', 'target' => '#request-lines'])
     <div class="table-wrap"><table id="request-lines" class="line-table">
         <thead><tr><th>Item</th><th class="num">Quantity</th>@if($boqProjects->isNotEmpty())<th>BOQ line (optional)</th>@endif<th>Notes</th><th class="line-remove"><span class="sr-only">Remove</span></th></tr></thead>
         <tbody>@for($n = 0; $n < max(3, count($old)); $n++)

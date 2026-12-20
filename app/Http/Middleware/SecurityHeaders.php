@@ -16,7 +16,7 @@ class SecurityHeaders
         $h->set('X-Frame-Options', 'SAMEORIGIN');
         $h->set('X-Content-Type-Options', 'nosniff');
         $h->set('Referrer-Policy', 'same-origin');
-        $h->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        $h->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()');
         // Only same-origin resources; the UI uses small inline scripts/styles and data: URIs for embedded logos.
         $h->set('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
         if ($request->isSecure()) {

@@ -16,7 +16,9 @@ class StockController extends ApiController
         $storeId = $request->integer('store_id') ?: null;
         $query = InventoryItem::with('category', 'unit', 'balances', 'conversions.unit')
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('sku', 'like', $this->like($request->query('q')))
-                ->orWhere('name', 'like', $this->like($request->query('q')))))
+                ->orWhere('name', 'like', $this->like($request->query('q')))->orWhere('barcode', $request->query('q'))))
+            // Exact scanned code (product barcode or SKU), for the app's barcode scanner.
+            ->when($request->filled('code'), fn ($q) => $q->byCode((string) $request->query('code')))
             // With a store, list items held there; out-of-stock in a store also includes items never received there.
             ->when($storeId && ! $request->boolean('out'), fn ($q) => $q->whereHas('balances', fn ($b) => $b->where('store_id', $storeId)))
             // Same rule as the web "Out of stock" filter: active items with nothing on hand (in the chosen store, else in all stores).

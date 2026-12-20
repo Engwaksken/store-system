@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Archways Holdings uses the camera to photograph receipts for expense claims.</string>
+	<string>Archways Holdings uses the camera to photograph receipts for expense claims and to scan item barcodes and QR labels.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Archways Holdings lets you attach a receipt photo from your library to an expense claim.</string>
 	<key>CFBundleDisplayName</key>

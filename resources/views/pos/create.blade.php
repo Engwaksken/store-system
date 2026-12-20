@@ -22,6 +22,7 @@
         <div class="field"><label for="terms">Terms</label><input id="terms" type="text" name="terms" value="{{ old('terms') }}" placeholder="e.g. Delivery to site, 30 days credit"></div>
     </div>
     @php($rows = old('lines', $prefill))
+    @include('partials.scan-bar', ['mode' => 'lines', 'target' => '#lines'])
     <div class="table-wrap"><table id="lines" class="line-table">
         <thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Unit price ({{ currency() }})</th></tr></thead>
         <tbody>@for($n = 0; $n < max(3, count($rows)); $n++)

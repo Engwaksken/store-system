@@ -48,6 +48,7 @@ dependencies:
   open_filex: ^5.0.0
   local_auth: ^3.0.2
   url_launcher: ^6.3.3
+  mobile_scanner: ^7.5.1
 
 dev_dependencies:
   flutter_test:

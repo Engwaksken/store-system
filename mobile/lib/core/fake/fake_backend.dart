@@ -843,7 +843,10 @@ class FakeBackend {
   FakeResponse _itemList(int userId, Map<String, dynamic> query) {
     final storeId = int.tryParse('${query['store_id'] ?? ''}');
     final term = '${query['q'] ?? ''}'.trim().toLowerCase();
+    final code = '${query['code'] ?? ''}'.trim().toLowerCase();
     var list = _items.where((i) {
+      // Scanned code: the SKU (fake items have no product barcode).
+      if (code.isNotEmpty && '${i['sku']}'.toLowerCase() != code) return false;
       if (term.isNotEmpty &&
           !'${i['sku']}'.toLowerCase().contains(term) &&
           !'${i['name']}'.toLowerCase().contains(term)) {

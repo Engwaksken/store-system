@@ -53,7 +53,7 @@ class CatalogController extends Controller
 
         return ListPage::make($request, $query, 'Stock and items')
             ->store(fn ($q, $id) => $q->whereHas('balances', fn ($b) => $b->where('store_id', $id)))
-            ->search(['sku', 'name'], 'SKU or name')
+            ->search(['sku', 'barcode', 'name'], 'SKU, barcode or name')
             ->columns($columns)->totals(isset($columns['Stock value']) ? ['Stock value'] : [])
             ->respond(fn ($items, $list) => view('items.index', ['items' => $items, 'list' => $list, 'storeId' => $storeId, 'categories' => $categories, 'stats' => $stats]));
     }
@@ -373,6 +373,7 @@ class CatalogController extends Controller
     {
         $data = $request->validate([
             'sku' => ['required', 'string', 'max:40', Rule::unique('inventory_items')->ignore($item?->id)],
+            'barcode' => ['nullable', 'string', 'max:64', 'regex:/^[\x21-\x7E]+$/', Rule::unique('inventory_items')->ignore($item?->id)],
             'name' => 'required|string|max:255',
             'category_id' => 'required|exists:inventory_categories,id',
             'unit_id' => 'required|exists:inventory_units,id',

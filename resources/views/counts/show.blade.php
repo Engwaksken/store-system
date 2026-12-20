@@ -34,11 +34,12 @@
     <x-tab title="Count sheet" icon="fa-clipboard-list" :count="$count->lines->count()" name="sheet">
         <form method="POST" action="{{ route('counts.update', $count) }}">
             @csrf @method('PUT')
+            @if($editable)@include('partials.scan-bar', ['mode' => 'count', 'placeholder' => 'Scan an item to jump to its line'])@endif
             <div class="table-wrap"><table>
                 <thead><tr><th>SKU</th><th data-cell="title">Item</th><th>Unit</th><th class="num">Book qty</th><th class="num">Counted</th><th class="num">Variance</th><th>Reason (required if variance)</th></tr></thead>
                 <tbody>@foreach($count->lines->sortBy(fn ($l) => $l->item->name) as $l)
                     @php($v = $l->variance())
-                    <tr @class(['low' => $v !== null && (float) $v != 0])><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td>{{ $l->item->unit->abbreviation }}</td><td class="num">{{ qty($l->system_qty) }}</td>
+                    <tr @class(['low' => $v !== null && (float) $v != 0]) data-count-codes="{{ mb_strtolower(collect([$l->item->sku, $l->item->barcode])->filter()->implode('|')) }}" data-count-name="{{ $l->item->name }}"><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td>{{ $l->item->unit->abbreviation }}</td><td class="num">{{ qty($l->system_qty) }}</td>
                         @if($editable)
                             <td class="num"><input type="number" step="0.001" min="0" name="lines[{{ $l->id }}][counted_qty]" value="{{ old("lines.{$l->id}.counted_qty", $l->counted_qty === null ? '' : (float) $l->counted_qty) }}" aria-label="Counted {{ $l->item->sku }}"></td>
                             <td class="num">{{ $v === null ? '' : ($v > 0 ? '+' : '').qty($v) }}</td>

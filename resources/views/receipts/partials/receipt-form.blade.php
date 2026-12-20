@@ -10,6 +10,7 @@
         @endif
         <div class="field"><label>Notes</label><input type="text" name="notes" value="{{ old('notes') }}"></div>
     </div>
+    @include('partials.scan-bar', ['mode' => 'lines', 'target' => '#lines'])
     <div class="table-wrap"><table id="lines" class="line-table">
         <thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Unit cost ({{ currency() }}) <span class="muted" title="Per the unit chosen on the line">per unit</span></th></tr></thead>
         <tbody>@for($n = 0; $n < max(4, count(old('lines', []))); $n++)

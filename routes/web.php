@@ -22,6 +22,7 @@ use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\PurchaseRequisitionController;
 use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockCountController;
@@ -129,6 +130,10 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::get('items/import-template', [CatalogController::class, 'importTemplate'])->name('items.import-template');
     Route::post('items/import', [CatalogController::class, 'import'])->name('items.import');
     Route::post('items/bulk-delete', [CatalogController::class, 'bulkDestroyItems'])->middleware('throttle:30,1')->name('items.bulk-delete');
+    // Barcode / QR scanning and labels (before items/{item})
+    Route::get('items/lookup', [ScanController::class, 'lookup'])->middleware('throttle:120,1')->name('items.lookup');
+    Route::get('items/labels', [ScanController::class, 'labels'])->name('items.labels');
+    Route::get('scan', [ScanController::class, 'open'])->name('scan.open');
     Route::get('items/create', [CatalogController::class, 'create'])->name('items.create');
     Route::post('items', [CatalogController::class, 'store'])->name('items.store');
     Route::get('items/{item}', [CatalogController::class, 'show'])->name('items.show');

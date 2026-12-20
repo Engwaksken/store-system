@@ -133,7 +133,7 @@ final class Present
     {
         $onHand = $i->onHand($storeId);
         $data = [
-            'id' => $i->id, 'sku' => $i->sku, 'name' => $i->name, 'category' => $i->category?->name, 'unit' => $i->unit?->abbreviation,
+            'id' => $i->id, 'sku' => $i->sku, 'barcode' => $i->barcode, 'name' => $i->name, 'category' => $i->category?->name, 'unit' => $i->unit?->abbreviation,
             'on_hand' => self::qty($onHand), 'min_level' => self::qty($i->min_level),
             'low' => $i->isLowStock(), 'out_of_stock' => (bool) $i->is_active && (float) $onHand <= 0,
             'is_active' => (bool) $i->is_active,

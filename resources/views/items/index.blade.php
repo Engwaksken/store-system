@@ -4,6 +4,7 @@
 <div class="page-head"><div><h1>Stock &amp; items</h1><p>@if($storeId)On hand is the quantity in the selected store only.@else On hand is the total across all stores; open an item for the per-store split.@endif Highlighted rows are at or below minimum level.</p></div>
     <div class="actions">
         @can('manage-items')<a class="btn" data-modal href="{{ route('items.create') }}"><i class="fas fa-plus"></i> New item</a>@endcan
+        @if(auth()->user()->can('manage-items') || auth()->user()->can('manage-stock'))<a class="btn secondary" href="{{ route('items.labels', array_filter(['category_id' => request('category_id')])) }}"><i class="fas fa-barcode"></i> Print labels</a>@endif
         @can('manage-stock')<a class="btn secondary" data-modal href="{{ route('receipts.create', ['type' => 'opening']) }}"><i class="fas fa-door-open"></i> Opening balances</a><a class="btn secondary" data-modal href="{{ route('adjustments.create') }}">Adjustment</a>@endcan
     </div></div>
 <div id="items-stats" data-live-refresh="60">
@@ -22,6 +23,7 @@
             <div><label>&nbsp;</label><button class="btn secondary">Import items</button></div></div>
     </form></details>
 @endcan
+@include('partials.scan-bar', ['mode' => 'open', 'placeholder' => 'Scan a barcode to open the item'])
 <x-list-filters :list="$list">
     <div><label for="f_category">Category</label><select id="f_category" name="category_id"><option value="">All categories</option>@foreach($categories as $c)<option value="{{ $c->id }}" @selected(request('category_id') == $c->id)>{{ $c->name }}</option>@endforeach</select></div>
     <div><label>&nbsp;</label><label class="check"><input type="checkbox" name="low" value="1" @checked(request('low'))> Low stock only</label></div>

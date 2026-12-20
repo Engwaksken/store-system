@@ -13,6 +13,12 @@ class StockRepository {
   StockRepository(this._api);
   final ApiClient _api;
 
+  /// The item with this scanned code (product barcode or SKU), or null (`GET /items?code=`).
+  Future<Item?> itemByCode(String code) async {
+    final page = Paginated.fromJson(await _api.get('/items', query: {'code': code.trim()}), Item.fromJson);
+    return page.data.isEmpty ? null : page.data.first;
+  }
+
   Future<Paginated<Item>> items({int page = 1, String? q, int? storeId, bool low = false, bool outOfStock = false, bool activeOnly = false, bool inStock = false}) async {
     Future<Paginated<Item>> fetch(int p) async => Paginated.fromJson(
           await _api.get('/items', query: {

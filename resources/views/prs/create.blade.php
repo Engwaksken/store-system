@@ -12,6 +12,7 @@
         <div class="field"><label for="purpose">Purpose</label><input id="purpose" type="text" name="purpose" value="{{ old('purpose') }}" required></div>
         <div class="field"><label for="needed_on">Needed by</label><input id="needed_on" type="date" name="needed_on" value="{{ old('needed_on') }}"></div>
     </div>
+    @include('partials.scan-bar', ['mode' => 'lines', 'target' => '#lines'])
     <div class="table-wrap"><table id="lines" class="line-table">
         <thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Est. unit cost ({{ currency() }})</th></tr></thead>
         <tbody>@for($n = 0; $n < max(3, count(old('lines', []))); $n++)

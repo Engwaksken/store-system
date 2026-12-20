@@ -6,6 +6,7 @@ import '../../../core/widgets/paged_list_view.dart';
 import '../../auth/data/auth_controller.dart';
 import '../data/stock_repository.dart';
 import '../domain/stock_models.dart';
+import 'barcode_scanner.dart';
 
 /// Searchable item picker (GET /items?q=&active=1) in a bottom sheet.
 Future<Item?> pickItem(BuildContext context) => showModalBottomSheet<Item>(
@@ -28,6 +29,29 @@ class _ItemPickerState extends ConsumerState<_ItemPicker> {
 
   /// null = all, true = available in store, false = out of stock.
   bool? _available;
+  bool _scanning = false;
+
+  /// Camera scan: the matching item is chosen at once.
+  Future<void> _scan() async {
+    final code = await ref.read(barcodeScannerProvider)(context);
+    if (code == null || !mounted) return;
+    setState(() => _scanning = true);
+    try {
+      final item = await ref.read(stockRepositoryProvider).itemByCode(code);
+      if (!mounted) return;
+      if (item == null) {
+        showSnack(context, 'No item has the code $code.', error: true);
+      } else if (!item.isActive) {
+        showSnack(context, '${item.name} is inactive and cannot be chosen.', error: true);
+      } else {
+        Navigator.pop(context, item);
+      }
+    } catch (e) {
+      if (mounted) showSnack(context, 'Could not look the code up. Check the connection.', error: true);
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +64,14 @@ class _ItemPickerState extends ConsumerState<_ItemPicker> {
           child: Row(
             children: [
               Expanded(child: Text('Choose an item', style: Theme.of(context).textTheme.titleMedium)),
+              IconButton(
+                key: const Key('item-picker-scan'),
+                tooltip: 'Scan a barcode',
+                onPressed: _scanning ? null : _scan,
+                icon: _scanning
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.qr_code_scanner),
+              ),
               IconButton(
                 tooltip: 'Close',
                 onPressed: () => Navigator.pop(context),

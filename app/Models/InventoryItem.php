@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Decimal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property string $sku
+ * @property string|null $barcode
  * @property string $name
  * @property int $category_id
  * @property int $unit_id
@@ -19,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class InventoryItem extends Model
 {
-    protected $fillable = ['sku', 'name', 'category_id', 'unit_id', 'min_level', 'is_active'];
+    protected $fillable = ['sku', 'barcode', 'name', 'category_id', 'unit_id', 'min_level', 'is_active'];
 
     protected function casts(): array
     {
@@ -35,6 +37,23 @@ class InventoryItem extends Model
     public function unit(): BelongsTo
     {
         return $this->belongsTo(InventoryUnit::class, 'unit_id');
+    }
+
+    /** What our labels encode: the product barcode, else the SKU. */
+    public function labelCode(): string
+    {
+        return $this->barcode ?: $this->sku;
+    }
+
+    /**
+     * Items matching a scanned code: the product barcode or the SKU (any letter case).
+     *
+     * @param  Builder<InventoryItem>  $query
+     */
+    public function scopeByCode($query, string $code): void
+    {
+        $code = trim($code);
+        $query->where(fn ($q) => $q->where('barcode', $code)->orWhereRaw('lower(sku) = ?', [mb_strtolower($code)]));
     }
 
     /** Other units the item is bought or requested in, with how many base units each holds. */

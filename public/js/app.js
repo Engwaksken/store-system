@@ -9,6 +9,8 @@
  *  - Confirm:      <button data-confirm="Message"> asks before submitting (delete, cancel, reject).
  *  - Lines:        <button data-add-line="#table"> clones the last row of a line-item table;
  *                  <button data-remove-line> in a row removes it (the only row left is cleared instead).
+ *  - Scanning:     [data-scan] boxes take a barcode / SKU (scanner + Enter, or the camera via BarcodeDetector) and fill
+ *                  the next line-item row, jump to a stock-count line, or open the item (see partials/scan-bar).
  *  - Units:        a row's <select data-unit-select> lists the chosen item's units (its option's data-units JSON:
  *                  base unit first); hidden when the item has no other units. "= 166 bag" shows the base quantity.
  *  - Auto-submit:  <select data-autosubmit> submits its form on change (store pickers).
@@ -1188,6 +1190,121 @@
         });
     }
 
+    /* ---------- Barcode / QR scanning ---------- */
+    function scanSay(box, text, bad) {
+        var msg = box.querySelector('[data-scan-msg]');
+        if (!msg) { return; }
+        msg.textContent = text;
+        msg.classList.toggle('err', !!bad);
+    }
+
+    function scanIntoLines(box, item) {
+        var table = document.querySelector(box.dataset.scanTarget);
+        if (!table) { return; }
+        var rows = Array.prototype.slice.call(table.tBodies[0].rows);
+        var pick = function (r) { return r.querySelector('select[name$="[item_id]"]'); };
+        var qtyOf = function (r) { return r.querySelector('input[name$="[qty]"], input[name$="[requested_qty]"]'); };
+        var row = rows.find(function (r) { var s = pick(r); return s && String(s.value) === String(item.id); });
+        if (row) {                                   // already on the form: one more of it
+            var q = qtyOf(row);
+            if (q) { q.value = String((parseFloat(q.value) || 0) + 1); q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); q.select(); }
+            scanSay(box, item.name + ': quantity +1');
+            return;
+        }
+        row = rows.find(function (r) { var s = pick(r); return s && !s.value; }) || addLine(table);
+        if (row.parentNode !== table.tBodies[0]) { table.tBodies[0].appendChild(row); }
+        enhance(row);
+        var sel = pick(row);
+        if (!sel || !sel.querySelector('option[value="' + item.id + '"]')) {
+            scanSay(box, item.name + ' cannot be chosen on this form (inactive or not listed).', true);
+            return;
+        }
+        sel.value = String(item.id);
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        var qty = qtyOf(row);
+        if (qty) { if (!qty.value) { qty.value = '1'; } qty.dispatchEvent(new Event('input', { bubbles: true })); qty.focus(); qty.select(); }
+        scanSay(box, 'Added ' + item.name);
+    }
+
+    function scanIntoCount(box, code) {
+        var key = code.trim().toLowerCase();
+        var row = Array.prototype.slice.call(document.querySelectorAll('[data-count-codes]')).find(function (r) {
+            return r.dataset.countCodes.split('|').indexOf(key) !== -1;
+        });
+        if (!row) { scanSay(box, code + ' is not on this count sheet.', true); return; }
+        var input = row.querySelector('input[type=number]');
+        if (!input) { scanSay(box, 'This sheet can no longer be edited.', true); return; }
+        var addOne = box.querySelector('[data-scan-add-one]');
+        if (addOne && addOne.checked) { input.value = String((parseFloat(input.value) || 0) + 1); }
+        row.scrollIntoView({ block: 'center' });
+        input.focus();
+        input.select();
+        scanSay(box, (row.dataset.countName || code) + (addOne && addOne.checked ? ': counted ' + input.value : ''));
+    }
+
+    function handleScan(box, code) {
+        code = (code || '').trim();
+        if (!code) { return; }
+        var mode = box.dataset.scan;
+        if (mode === 'open') { window.location.assign(box.dataset.open + '?code=' + encodeURIComponent(code)); return; }
+        if (mode === 'count') { scanIntoCount(box, code); return; }
+        scanSay(box, 'Looking up ' + code + '...');
+        fetch(box.dataset.lookup + '?code=' + encodeURIComponent(code), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+            .then(function (res) {
+                if (!res.ok) { scanSay(box, res.body.message || 'Not found.', true); return; }
+                scanIntoLines(box, res.body);
+            })
+            .catch(function () { scanSay(box, 'Could not look the code up. Check the connection.', true); });
+    }
+
+    function startCamera(box) {
+        var videoBox = box.querySelector('[data-scan-video-box]');
+        var video = box.querySelector('[data-scan-video]');
+        var detector = new window.BarcodeDetector();
+        var stream = null, timer = null, last = '', lastAt = 0;
+        function stop() {
+            if (timer) { clearInterval(timer); }
+            if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); }
+            videoBox.hidden = true;
+        }
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) {
+            stream = s;
+            video.srcObject = s;
+            videoBox.hidden = false;
+            video.play();
+            timer = setInterval(function () {
+                detector.detect(video).then(function (codes) {
+                    if (!codes.length) { return; }
+                    var value = codes[0].rawValue;
+                    if (value === last && Date.now() - lastAt < 2000) { return; }   // the same label held in view
+                    last = value; lastAt = Date.now();
+                    if (navigator.vibrate) { navigator.vibrate(60); }
+                    handleScan(box, value);
+                    if (box.dataset.scan === 'open') { stop(); }
+                }).catch(function () { /* frame not ready */ });
+            }, 300);
+        }).catch(function () { scanSay(box, 'The camera is not available. Allow camera access or use a scanner.', true); });
+        box.querySelector('[data-scan-stop]').onclick = stop;
+    }
+
+    function initScan() {
+        document.querySelectorAll('[data-scan]').forEach(function (box) {
+            var input = box.querySelector('[data-scan-input]');
+            input.addEventListener('keydown', function (e) {
+                if (e.key !== 'Enter') { return; }
+                e.preventDefault();                       // never submit the form from the scan box
+                handleScan(box, input.value);
+                input.value = '';
+            });
+            var cam = box.querySelector('[data-scan-camera]');
+            if (cam && 'BarcodeDetector' in window && navigator.mediaDevices && window.isSecureContext) {
+                cam.hidden = false;
+                cam.addEventListener('click', function () { startCamera(box); });
+            }
+        });
+    }
+
     /* ---------- Print buttons ---------- */
     function initPrint() {
         document.addEventListener('click', function (e) {
@@ -1274,6 +1391,7 @@
         initLiveRefresh();
         initPickers();
         initUnits();
+        initScan();
         initTabs(document);
         enhance(document);
         initModals();
