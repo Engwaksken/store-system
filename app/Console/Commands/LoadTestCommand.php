@@ -32,11 +32,11 @@ class LoadTestCommand extends Command
 
     protected $description = 'Read-only load test against a running site through the mobile API (UAT B-64)';
 
-    /** Screens people open most, weighted roughly by how often. */
+    /** Screens people open most, weighted roughly by how often, with the `user.can` flag needed (null: everyone). */
     private const SCREENS = [
-        ['me', 2], ['dashboard', 6], ['approvals', 3], ['requests', 4], ['items', 4], ['items?low=1', 1],
-        ['issues/queue', 2], ['issues', 2], ['notifications', 3], ['claims', 1], ['receipts', 1], ['equipment', 1],
-        ['reports?days=30', 1],
+        ['me', 2, null], ['dashboard', 6, null], ['approvals', 3, 'approve_requests'], ['requests', 4, null], ['items', 4, null],
+        ['items?low=1', 1, null], ['issues/queue', 2, 'issue_stock'], ['issues', 2, 'view_issues'], ['notifications', 3, null],
+        ['claims', 1, 'view_claims'], ['receipts', 1, 'view_receipts'], ['equipment', 1, 'view_equipment'], ['reports?days=30', 1, null],
     ];
 
     private const PER_ACCOUNT_LIMIT = 120;
@@ -49,6 +49,9 @@ class LoadTestCommand extends Command
 
     /** @var array<string, int> */
     private array $failures = [];
+
+    /** @var array<string, int> failures per screen */
+    private array $screenFailures = [];
 
     private int $throttled = 0;
 
@@ -66,6 +69,7 @@ class LoadTestCommand extends Command
             return self::FAILURE;
         }
         $tokens = [];
+        $weighted = [];
         foreach ($accounts as [$email, $password]) {
             try {
                 $res = $client->post('auth/login', ['json' => ['email' => $email, 'password' => $password, 'device_name' => 'cms:load-test']]);
@@ -74,7 +78,8 @@ class LoadTestCommand extends Command
 
                 return self::FAILURE;
             }
-            $token = json_decode((string) $res->getBody(), true)['token'] ?? null;
+            $body = json_decode((string) $res->getBody(), true);
+            $token = $body['token'] ?? null;
             if ($res->getStatusCode() !== 200 || ! $token) {
                 $this->error("Sign-in failed for {$email} (HTTP {$res->getStatusCode()}). Use accounts without two-step sign-in.");
                 $this->logout($client, $tokens);
@@ -82,6 +87,15 @@ class LoadTestCommand extends Command
                 return self::FAILURE;
             }
             $tokens[] = $token;
+            // Only the screens this account may open, so a missing permission is not counted as a server failure.
+            $can = (array) ($body['user']['can'] ?? []);
+            $screens = [];
+            foreach (self::SCREENS as [$path, $weight, $flag]) {
+                if ($flag === null || ! empty($can[$flag])) {
+                    array_push($screens, ...array_fill(0, $weight, $path));
+                }
+            }
+            $weighted[] = $screens;
         }
 
         $perAccount = $think > 0 ? (int) ceil($users / count($tokens)) * 60 / $think : INF;
@@ -90,18 +104,15 @@ class LoadTestCommand extends Command
                 is_finite($perAccount) ? (string) round($perAccount) : 'unlimited', self::PER_ACCOUNT_LIMIT));
         }
 
-        $weighted = [];
-        foreach (self::SCREENS as [$path, $weight]) {
-            array_push($weighted, ...array_fill(0, $weight, $path));
-        }
         $this->info(sprintf('%d people over %d account(s), %d s, about %s s per screen, against %s', $users, count($tokens), $seconds, $think, $base));
 
         $started = microtime(true);
         $deadline = $started + $seconds;
         $jobs = function () use ($client, $weighted, $tokens, $deadline, $think) {
             for ($n = 0; microtime(true) < $deadline; $n++) {
-                $path = $weighted[array_rand($weighted)];
-                $token = $tokens[$n % count($tokens)];
+                $i = $n % count($tokens);
+                $token = $tokens[$i];
+                $path = $weighted[$i][array_rand($weighted[$i])];
                 // Pause 50-150% of the think time before sending: Guzzle waits without blocking the other people.
                 $delay = $think > 0 ? (int) round($think * 1000 * (0.5 + mt_rand() / mt_getrandmax())) : 0;
                 yield fn () => $client->sendAsync(new Request('GET', $path, ['Authorization' => 'Bearer '.$token]), [
@@ -112,17 +123,20 @@ class LoadTestCommand extends Command
                         $this->times[] = $ms;
                         $this->perScreen[(string) strtok($path, '?')][] = $ms;
                     },
-                ])->then(fn ($r) => $r->getStatusCode(), fn () => 0);
+                ])->then(fn ($r) => [$path, $r->getStatusCode()], fn () => [$path, 0]);
             }
         };
         (new Pool($client, $jobs(), [
             'concurrency' => $users,
-            'fulfilled' => function (int $status) {
+            'fulfilled' => function (array $result) {
+                [$path, $status] = $result;
                 if ($status === 429) {
                     $this->throttled++;
                 } elseif ($status < 200 || $status >= 300) {
                     $key = $status === 0 ? 'no answer' : (string) $status;
                     $this->failures[$key] = ($this->failures[$key] ?? 0) + 1;
+                    $screen = (string) strtok($path, '?');
+                    $this->screenFailures[$screen] = ($this->screenFailures[$screen] ?? 0) + 1;
                 }
             },
         ]))->promise()->wait();
@@ -142,10 +156,11 @@ class LoadTestCommand extends Command
             round(self::percentile($this->times, 50)), round($p95), round(self::percentile($this->times, 99)), round(max($this->times)),
         ]]);
         ksort($this->perScreen);
-        $this->table(['Screen', 'Requests', 'Median ms', 'p95 ms'],
-            collect($this->perScreen)->map(fn ($xs, $k) => [$k, count($xs), round(self::percentile($xs, 50)), round(self::percentile($xs, 95))])->values()->all());
+        $this->table(['Screen', 'Requests', 'Failed', 'Median ms', 'p95 ms'],
+            collect($this->perScreen)->map(fn ($xs, $k) => [$k, count($xs), $this->screenFailures[$k] ?? 0, round(self::percentile($xs, 50)), round(self::percentile($xs, 95))])->values()->all());
         if ($this->failures) {
-            $this->warn('Failures by status: '.collect($this->failures)->map(fn ($n, $s) => "{$s}: {$n}")->implode(', '));
+            $this->warn('Failures by status: '.collect($this->failures)->map(fn ($n, $s) => "{$s}: {$n}")->implode(', ')
+            );
         }
 
         $ok = $p95 <= (int) $this->option('p95') && $failed <= $total * 0.01;

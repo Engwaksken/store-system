@@ -84,3 +84,21 @@ The audit chain stayed linear while 8 processes wrote concurrently (writers seri
 - Backup/restore drill (A12) and `cms:go-live-check` with no FAIL lines.
 - Repeat `cms:concurrency-test` on staging (never on the production database: it runs `migrate:fresh`).
 
+
+# Improvements branch (20 Dec 2026)
+
+Environment: MariaDB 10.4.32 (XAMPP binaries, throwaway instance on port 3307, 32 MB buffer pool), PHP 8.2.12, Windows 11.
+
+## Full automated suite on MariaDB
+`phpunit` with `DB_CONNECTION=mysql`: **310 tests, 3601 assertions, all pass**, after one fix. The first run failed on
+every test: MariaDB rejected the new `error_reports` table ("Invalid default value for `last_seen_at`"), because a second
+non-null `TIMESTAMP` column without a default is not allowed, and the first one would have been given
+`ON UPDATE CURRENT_TIMESTAMP` (re-stamping `first_seen_at` on every update). Fixed by using `DATETIME` there and an
+explicit `useCurrent()` on `equipment_movements.created_at`. SQLite accepts both, so only this run could catch it; on the
+production MySQL/MariaDB, `php artisan migrate` would have stopped at that table.
+
+## Load test tool (B-64) smoke run
+`php artisan cms:load-test` against `php artisan serve` on the throwaway database, 3 people, 15 s, 1 s think time:
+38 requests, 0 failures, median 209 ms, p95 339 ms (PASS). `php artisan serve` answers one request at a time, so these
+figures say nothing about production capacity; they show the tool works end to end. The real B-64 run is still to be
+done on the production host (`docs/DEPLOYMENT.md` §12).

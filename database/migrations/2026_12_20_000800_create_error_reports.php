@@ -19,9 +19,9 @@ return new class extends Migration
             $t->string('url', 500)->nullable();
             $t->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $t->unsignedInteger('count')->default(1);
-            $t->timestamp('first_seen_at');
-            $t->timestamp('last_seen_at')->index();
-            $t->timestamp('alerted_at')->nullable();
+            $t->dateTime('first_seen_at');
+            $t->dateTime('last_seen_at')->index();
+            $t->dateTime('alerted_at')->nullable();
         });
     }
 

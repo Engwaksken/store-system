@@ -48,7 +48,7 @@ return new class extends Migration
             $t->string('condition', 10)->nullable();
             $t->string('notes', 1000)->nullable();
             $t->foreignId('actor_id')->constrained('users')->restrictOnDelete();
-            $t->timestamp('created_at');
+            $t->timestamp('created_at')->useCurrent(); // explicit default: MariaDB would otherwise add ON UPDATE CURRENT_TIMESTAMP
             $t->index(['equipment_id', 'id']);
             $t->index(['project_id', 'type']);
         });
