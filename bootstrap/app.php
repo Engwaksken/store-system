@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureAccountUsable;
 use App\Http\Middleware\EnsureApiAccountUsable;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\ErrorMonitor;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -29,6 +30,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Unexpected errors are grouped on System health and e-mailed to the Owner/Admin (throttled).
+        $exceptions->reportable(fn (Throwable $e) => ErrorMonitor::capture($e));
+
         // Business-rule violations come back to the form as a friendly error, never a 500.
         // On the mobile API they are 409 Conflict (see docs/API.md).
         $exceptions->render(function (WorkflowException $e, Request $request) {

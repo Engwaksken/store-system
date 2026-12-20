@@ -7,6 +7,7 @@ use App\Models\BoqItem;
 use App\Models\CostCode;
 use App\Models\CustomRole;
 use App\Models\Equipment;
+use App\Models\ErrorReport;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\ExpenseClaim;
@@ -46,7 +47,7 @@ class AuditorAccessTest extends TestCase
     private const BINDINGS = [
         'project' => Project::class, 'store' => Store::class, 'transfer' => StockTransfer::class,
         'issue' => MaterialIssue::class, 'return' => StockReturn::class, 'count' => StockCount::class,
-        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'conversion' => ItemUnitConversion::class, 'equipment' => Equipment::class, 'sync' => AccountingSync::class, 'receipt' => StockReceipt::class,
+        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'conversion' => ItemUnitConversion::class, 'equipment' => Equipment::class, 'sync' => AccountingSync::class, 'report' => ErrorReport::class, 'receipt' => StockReceipt::class,
         'user' => User::class, 'expense' => Expense::class, 'pr' => PurchaseRequisition::class, 'quote' => SupplierQuote::class,
         'po' => PurchaseOrder::class, 'invoice' => PurchaseInvoice::class, 'supplier' => Supplier::class,
         'claim' => ExpenseClaim::class, 'boq' => BoqItem::class, 'milestone' => ProjectMilestone::class,
@@ -77,6 +78,7 @@ class AuditorAccessTest extends TestCase
         $item = InventoryItem::first();
         ItemUnitConversion::create(['item_id' => $item->id, 'unit_id' => InventoryUnit::where('id', '!=', $item->unit_id)->value('id'), 'factor' => 10]);
         AccountingSync::create(['provider' => 'tally', 'syncable_type' => Expense::class, 'syncable_id' => 1, 'status' => 'failed']);
+        ErrorReport::create(['signature' => 'x', 'class' => 'E', 'message' => 'm', 'file' => 'f', 'line' => 1, 'first_seen_at' => now(), 'last_seen_at' => now()]);
 
         foreach (['dashboard', 'projects.index', 'requests.index', 'issues.index', 'items.index', 'receipts.index', 'stores.index', 'transfers.index',
             'returns.index', 'counts.index', 'prs.index', 'pos.index', 'suppliers.index', 'invoices.index', 'claims.index', 'expenses.index',

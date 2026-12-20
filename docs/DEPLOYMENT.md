@@ -100,7 +100,9 @@ Always take a backup (`php artisan cms:backup`) before migrating.
 php artisan down
 unzip storage/app/backups/backup-YYYYMMDD-HHMMSS.zip -d /tmp/restore
 mysql -h localhost -u USER -p DB_NAME < /tmp/restore/db-YYYYMMDD-HHMMSS.sql
-cp -r /tmp/restore/expense-proofs/* storage/app/private/expense-proofs/
+cp -r /tmp/restore/uploads/private/. storage/app/private/
+cp -r /tmp/restore/uploads/public/. storage/app/public/
+# Backups taken before December 2026 kept only expense-proofs/: copy it to storage/app/private/expense-proofs/
 php artisan up
 ```
 **Restore drill for acceptance:** restore the latest backup into a separate empty database (e.g. `cms_restore_test`). Then compare row counts for `material_requests`, `material_issues`, `stock_movements` and `expenses` with production. Finally, open any voucher. Record the date and the counts in `UAT_TEST_CASES.md` A12.

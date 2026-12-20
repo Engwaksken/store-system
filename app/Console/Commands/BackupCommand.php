@@ -8,7 +8,7 @@ use Symfony\Component\Process\Process;
 use ZipArchive;
 
 /**
- * Daily backup: database dump + uploaded expense proofs, zipped into storage/app/backups.
+ * Daily backup: database dump + every uploaded file (private and public), zipped into storage/app/backups.
  * Keeps the newest --keep archives. Copy archives off the server regularly (see docs/DEPLOYMENT.md).
  */
 class BackupCommand extends Command
@@ -47,13 +47,19 @@ class BackupCommand extends Command
         }
 
         $zipPath = "{$dir}/backup-{$stamp}.zip";
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $zip->open($zipPath, ZipArchive::CREATE);
         $zip->addFile($dump, basename($dump));
-        $uploads = storage_path('app/private/expense-proofs');
-        if (is_dir($uploads)) {
+        // Every uploaded file: private (expense proofs, claim receipts, invoice scans, photo proof) and public (logo, avatars).
+        foreach (['private' => storage_path('app/private'), 'public' => storage_path('app/public')] as $prefix => $uploads) {
+            if (! is_dir($uploads)) {
+                continue;
+            }
             foreach (File::allFiles($uploads) as $f) {
-                $zip->addFile($f->getPathname(), 'expense-proofs/'.$f->getRelativePathname());
+                if (str_starts_with(str_replace('\\', '/', $f->getRelativePathname()), 'backups/') || $f->getFilename() === '.gitignore') {
+                    continue;
+                }
+                $zip->addFile($f->getPathname(), 'uploads/'.$prefix.'/'.str_replace('\\', '/', $f->getRelativePathname()));
             }
         }
         $zip->close();

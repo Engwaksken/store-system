@@ -91,6 +91,7 @@
                 @can('view-activity')<a href="{{ route('activity.index') }}" @class(['nav-link', 'active' => $is('activity.*')])><span><i class="fas fa-clock-rotate-left fa-fw"></i> Activity log</span></a>@endcan
                 @can('manage-settings')<a href="{{ route('settings.edit') }}" @class(['nav-link', 'active' => $is('settings.*')])><span><i class="fas fa-gear fa-fw"></i> Settings</span></a>@endcan
                 @can('manage-settings')<a href="{{ route('integrations.index') }}" @class(['nav-link', 'active' => $is('integrations.*')])><span><i class="fas fa-plug fa-fw"></i> Integrations</span></a>@endcan
+                @can('manage-settings')<a href="{{ route('system.health') }}" @class(['nav-link', 'active' => $is('system.*')])><span><i class="fas fa-heart-pulse fa-fw"></i> System health</span></a>@endcan
             </x-nav-group>
         @endif
     </nav>

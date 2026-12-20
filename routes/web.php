@@ -34,6 +34,7 @@ use App\Http\Controllers\StockReturnController;
 use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +44,8 @@ Route::get('pwa/icon-{size}.png', [PwaController::class, 'icon'])->whereNumber('
 Route::get('pwa/maskable-{size}.png', [PwaController::class, 'maskable'])->whereNumber('size')->name('pwa.maskable');
 Route::get('apple-touch-icon.png', [PwaController::class, 'appleTouchIcon'])->name('pwa.apple');
 Route::get('apple-touch-icon-precomposed.png', [PwaController::class, 'appleTouchIcon'])->name('pwa.apple-precomposed');
+
+Route::get('health', [SystemHealthController::class, 'ping'])->middleware('throttle:30,1')->name('health');
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthController::class, 'showLogin'])->name('login');
@@ -98,6 +101,9 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::post('users/roles', [CustomRoleController::class, 'store'])->name('users.roles.store');
     Route::put('users/roles/{customRole}', [CustomRoleController::class, 'update'])->name('users.roles.update');
     Route::delete('users/roles/{customRole}', [CustomRoleController::class, 'destroy'])->name('users.roles.destroy');
+    Route::get('system/health', [SystemHealthController::class, 'show'])->name('system.health');
+    Route::delete('system/errors/{report}', [SystemHealthController::class, 'resolve'])->name('system.errors.resolve');
+    Route::delete('system/errors', [SystemHealthController::class, 'resolveAll'])->name('system.errors.resolve-all');
     Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
     Route::put('integrations/messaging', [IntegrationController::class, 'updateMessaging'])->name('integrations.messaging.update');
     Route::post('integrations/messaging/test', [IntegrationController::class, 'testMessage'])->middleware('throttle:10,1')->name('integrations.messaging.test');
