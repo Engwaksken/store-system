@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/offline/response_cache.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/providers.dart';
@@ -62,9 +63,11 @@ class AuthController extends Notifier<AuthState> {
     } on ApiException catch (e) {
       if (e.kind == ApiErrorKind.unauthorized) {
         await _repo.forgetToken();
+        await _wipeSavedScreens();
         state = const AuthSignedOut();
       } else if (e.kind == ApiErrorKind.deactivated) {
         await _repo.forgetToken();
+        await _wipeSavedScreens();
         state = AuthSignedOut(message: e.message);
       } else {
         state = AuthRestoreFailed(e.message);
@@ -118,13 +121,19 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> logout() async {
     await _repo.logout();
+    await _wipeSavedScreens();
     state = const AuthSignedOut();
   }
 
   Future<void> _signOutLocally({String? message}) async {
     await _repo.forgetToken();
+    await _wipeSavedScreens();
     state = AuthSignedOut(message: message);
   }
+
+  /// Saved screens belong to the account that saw them. (The outbox is kept: its documents are sent when that
+  /// same account signs in again.)
+  Future<void> _wipeSavedScreens() => ref.read(responseCacheProvider).clear();
 
   void _onSessionEvent(SessionEvent e) {
     switch (e) {

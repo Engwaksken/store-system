@@ -29,6 +29,9 @@ class FakeApiAdapter implements HttpClientAdapter {
       }
     }
     if (latency > Duration.zero) await Future<void>.delayed(latency);
+    if (backend.offline) {
+      throw DioException.connectionError(requestOptions: options, reason: 'No signal (fake backend offline)');
+    }
 
     var path = options.uri.path;
     if (_basePath.isNotEmpty && path.startsWith(_basePath)) path = path.substring(_basePath.length);

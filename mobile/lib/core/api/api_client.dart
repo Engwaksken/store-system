@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
+import '../offline/response_cache.dart';
 import 'api_exception.dart';
 import 'json.dart';
 import 'token_storage.dart';
@@ -107,15 +108,35 @@ class DownloadedFile {
 /// Thin wrapper over Dio that returns decoded JSON maps and throws
 /// [ApiException] for every failure.
 class ApiClient {
-  ApiClient(this.dio);
+  ApiClient(this.dio, {this.cache, this.onReachability});
   final Dio dio;
 
-  Future<Json> get(String path, {Map<String, dynamic>? query, bool skipSession = false}) =>
-      _run(() => dio.get<Object?>(
+  /// Last answer per screen, served when the server cannot be reached (see `core/offline`).
+  final ResponseCache? cache;
+
+  /// Told after every request whether the server could be reached.
+  final void Function(bool offline)? onReachability;
+
+  /// With no signal, a screen opened before gets its saved answer, marked with `"_offline": true`.
+  Future<Json> get(String path, {Map<String, dynamic>? query, bool skipSession = false}) async {
+    final clean = _clean(query);
+    final key = ResponseCache.keyFor(_rel(path), clean);
+    try {
+      final json = await _run(() => dio.get<Object?>(
             _rel(path),
-            queryParameters: _clean(query),
+            queryParameters: clean,
             options: Options(extra: {kSkipSessionEvents: skipSession}),
           ));
+      if (cache != null && !path.startsWith('/auth') && !path.startsWith('auth')) unawaited(cache!.put(key, json));
+      return json;
+    } on ApiException catch (e) {
+      if (cache != null && (e.kind == ApiErrorKind.network || e.kind == ApiErrorKind.timeout)) {
+        final saved = await cache!.get(key);
+        if (saved != null) return {...saved, '_offline': true};
+      }
+      rethrow;
+    }
+  }
 
   Future<Json> post(String path, {Object? body, bool skipSession = false}) =>
       _run(() => dio.post<Object?>(
@@ -163,11 +184,14 @@ class ApiClient {
   Future<Json> _run(Future<Response<Object?>> Function() call) async {
     try {
       final res = await call();
+      onReachability?.call(false);
       final data = res.data;
       if (data is Map) return data.cast<String, dynamic>();
       return <String, dynamic>{}; // 204 No Content and friends.
     } on DioException catch (e) {
-      throw ApiException.fromDio(e);
+      final ex = ApiException.fromDio(e);
+      onReachability?.call(ex.kind == ApiErrorKind.network || ex.kind == ApiErrorKind.timeout);
+      throw ex;
     }
   }
 

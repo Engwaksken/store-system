@@ -1,3 +1,4 @@
+import '../offline/response_cache.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,4 +44,10 @@ final dioProvider = Provider<Dio>((ref) {
   return dio;
 });
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(ref.watch(dioProvider)));
+final apiClientProvider = Provider<ApiClient>(
+  (ref) => ApiClient(
+    ref.watch(dioProvider),
+    cache: ref.watch(responseCacheProvider),
+    onReachability: (offline) => ref.read(offlineProvider.notifier).set(offline),
+  ),
+);

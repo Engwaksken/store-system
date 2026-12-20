@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/offline/outbox.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/util/data_revision.dart';
@@ -337,6 +338,11 @@ class _NewReceiptScreenState extends ConsumerState<NewReceiptScreen> {
       ref.read(dataRevisionProvider.notifier).bump();
       showSnack(context, 'Stock recorded: ${r.summary.receiptNo}');
       context.pushReplacement('/receipts/${r.summary.id}');
+    } on SavedOffline catch (s) {
+      if (!mounted) return;
+      ref.read(dataRevisionProvider.notifier).bump();
+      showSnack(context, s.message);
+      await Navigator.maybePop(context);
     } catch (e) {
       if (mounted) showSnack(context, ApiException.messageOf(e), error: true);
     } finally {
@@ -841,6 +847,11 @@ class _NewTransferScreenState extends ConsumerState<NewTransferScreen> {
       ref.read(dataRevisionProvider.notifier).bump();
       showSnack(context, 'Transfer ${t.summary.transferNo} dispatched. The receiving store confirms quantities on arrival.');
       context.pushReplacement('/transfers/${t.summary.id}');
+    } on SavedOffline catch (s) {
+      if (!mounted) return;
+      ref.read(dataRevisionProvider.notifier).bump();
+      showSnack(context, s.message);
+      await Navigator.maybePop(context);
     } catch (e) {
       if (mounted) showSnack(context, ApiException.messageOf(e), error: true);
     } finally {

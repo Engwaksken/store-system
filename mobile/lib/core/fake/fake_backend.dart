@@ -48,6 +48,9 @@ class FakeBackend {
   /// Settings > Mobile app on the server: sent by `/branding` as `api_base_url`.
   String? announcedApiUrl;
 
+  /// Simulates no signal: every request fails as a lost connection (tests and demo).
+  bool offline = false;
+
   final DateTime _now;
   final _tokens = <String, int>{}; // token -> user id
   final _biometricKeys = <String, int>{}; // device key -> user id

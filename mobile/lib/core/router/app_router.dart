@@ -19,6 +19,7 @@ import '../../features/more/presentation/edit_profile_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
 import '../../features/more/presentation/profile_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/offline/outbox_screen.dart';
 import '../../features/operations/presentation/issue_screens.dart';
 import '../../features/operations/presentation/purchasing_screens.dart';
 import '../../features/operations/presentation/stock_ops_screens.dart';
@@ -168,6 +169,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [GoRoute(path: ':id', builder: (_, s) => EquipmentDetailScreen(id: _intParam(s, 'id')))],
       ),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: '/outbox', builder: (_, _) => const OutboxScreen()),
       GoRoute(
         path: '/profile',
         builder: (_, _) => const ProfileScreen(),

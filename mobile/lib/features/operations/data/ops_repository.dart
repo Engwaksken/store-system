@@ -7,6 +7,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/json.dart';
 import '../../../core/api/paginated.dart';
 import '../../../core/api/providers.dart';
+import '../../../core/offline/outbox.dart';
 import '../../../core/util/data_revision.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../requests/domain/request_models.dart';
@@ -21,8 +22,19 @@ String newIdempotencyKey() {
 
 /// Store operations and purchasing endpoints (docs/API.md, "Store operations").
 class OpsRepository {
-  OpsRepository(this._api);
+  OpsRepository(this._api, [this._outbox]);
   final ApiClient _api;
+  final Outbox? _outbox;
+
+  /// Posts [body]; with no signal saves it in the outbox and throws [SavedOffline] instead.
+  Future<Json> _postOrQueue(String path, Map<String, dynamic> body, {required String kind, required String title, String? noteField}) async {
+    try {
+      return await _api.post(path, body: body);
+    } catch (e) {
+      if (_outbox == null || !isUnreachable(e)) rethrow;
+      throw SavedOffline(await _outbox.add(kind: kind, title: title, path: path, body: body, noteField: noteField));
+    }
+  }
 
   Future<StoreOptions> storeOptions() async => StoreOptions.fromJson(await _api.get('/store-ops/options'));
 
@@ -46,10 +58,14 @@ class OpsRepository {
     required String recipientName,
     String? notes,
     required String idempotencyKey,
+    String? requestNo,
   }) async {
-    final json = await _api.post(
+    final json = await _postOrQueue(
       '/requests/$requestId/issue',
-      body: {
+      kind: 'issue',
+      title: 'Issue on ${requestNo ?? 'request $requestId'}',
+      noteField: 'notes',
+      {
         'store_id': storeId,
         'qty': {for (final e in qty.entries) '${e.key}': e.value},
         'recipient_name': recipientName.trim(),
@@ -105,12 +121,21 @@ class OpsRepository {
         for (final l in lines) {'item_id': l.item.id, 'qty': l.qty.trim(), 'unit_cost': l.unitCost.trim()},
       ],
     };
+    final title = 'Receipt from ${supplierName.trim()}';
     if (deliveryNote == null) {
-      return ReceiptDetail.fromJson(asMap((await _api.post('/receipts', body: body))['data']));
+      return ReceiptDetail.fromJson(asMap((await _postOrQueue('/receipts', body, kind: 'receipt', title: title, noteField: 'notes'))['data']));
     }
     // With a photo the same fields go as a form (lines[0][item_id] ...), which the server reads the same way.
-    final form = FormData.fromMap({...body, 'photos': [await deliveryNote.toMultipart()]}, ListFormat.multiCompatible);
-    return ReceiptDetail.fromJson(asMap((await _api.postMultipart('/receipts', form))['data']));
+    try {
+      final form = FormData.fromMap({...body, 'photos': [await deliveryNote.toMultipart()]}, ListFormat.multiCompatible);
+      return ReceiptDetail.fromJson(asMap((await _api.postMultipart('/receipts', form))['data']));
+    } catch (e) {
+      if (_outbox == null || !isUnreachable(e) || deliveryNote.bytes != null) rethrow;
+      throw SavedOffline(await _outbox.add(
+        kind: 'receipt', title: title, path: '/receipts', body: body, noteField: 'notes',
+        photoPath: deliveryNote.path, photoName: deliveryNote.name,
+      ));
+    }
   }
 
   /// Adds a photo to `/receipts/{id}` or `/issues/{id}` ([docPath]); returns the document's photo proof.
@@ -145,9 +170,12 @@ class OpsRepository {
     String? notes,
     required String idempotencyKey,
   }) async {
-    final json = await _api.post(
+    final json = await _postOrQueue(
       '/transfers',
-      body: {
+      kind: 'transfer',
+      title: 'Transfer dispatch',
+      noteField: 'notes',
+      {
         'from_store_id': fromStoreId,
         'to_store_id': toStoreId,
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
@@ -192,10 +220,14 @@ class OpsRepository {
     required String returnedByName,
     required String reason,
     required String idempotencyKey,
+    String? issueNo,
   }) async {
-    final json = await _api.post(
+    final json = await _postOrQueue(
       '/issues/$issueId/return',
-      body: {
+      kind: 'return',
+      title: 'Return on ${issueNo ?? 'voucher $issueId'}',
+      noteField: 'reason',
+      {
         'store_id': storeId,
         'qty': {for (final e in qty.entries) '${e.key}': e.value},
         'returned_by_name': returnedByName.trim(),
@@ -243,7 +275,7 @@ class OpsRepository {
   }
 }
 
-final opsRepositoryProvider = Provider<OpsRepository>((ref) => OpsRepository(ref.watch(apiClientProvider)));
+final opsRepositoryProvider = Provider<OpsRepository>((ref) => OpsRepository(ref.watch(apiClientProvider), ref.read(outboxProvider.notifier)));
 
 final storeOptionsProvider = FutureProvider.autoDispose<StoreOptions>((ref) {
   ref.watch(currentUserProvider.select((u) => u?.id));

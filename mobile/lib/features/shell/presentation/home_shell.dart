@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/util/data_revision.dart';
 import '../../auth/data/auth_controller.dart';
+import '../../../core/offline/outbox.dart';
 import '../../dashboard/data/dashboard_repository.dart';
+import '../../offline/outbox_screen.dart';
 
 class _Tab {
   const _Tab(this.branch, this.label, this.icon, this.selectedIcon);
@@ -36,6 +38,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     // TODO(push): when FCM is added, also bump on message receipt.
     _lifecycle = AppLifecycleListener(
       onResume: () {
+        ref.read(outboxProvider.notifier).flush();
         ref.read(dataRevisionProvider.notifier).bump();
         ref.read(authControllerProvider.notifier).refreshUser();
       },
@@ -95,7 +98,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
     if (!useRail) {
       return Scaffold(
-        body: widget.shell,
+        body: Column(children: [const OfflineBanner(), Expanded(child: widget.shell)]),
         // Beyond 1.15x the labels would break mid-word; the icons and tooltips still carry them.
         bottomNavigationBar: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.15,
@@ -152,7 +155,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ),
           ),
           const VerticalDivider(width: 1, thickness: 1),
-          Expanded(child: widget.shell),
+          Expanded(child: Column(children: [const OfflineBanner(), Expanded(child: widget.shell)])),
         ],
       ),
     );

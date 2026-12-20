@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/offline/outbox.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/util/data_revision.dart';
@@ -226,7 +227,7 @@ class _IssueFormScreenState extends ConsumerState<IssueFormScreen> {
     try {
       final res = await ref
           .read(opsRepositoryProvider)
-          .issueRequest(widget.requestId, storeId: _storeId!, qty: qty, recipientName: _recipient.text, notes: _notes.text, idempotencyKey: _key);
+          .issueRequest(widget.requestId, storeId: _storeId!, qty: qty, recipientName: _recipient.text, notes: _notes.text, idempotencyKey: _key, requestNo: form.request.requestNo);
       if (!mounted) return;
       ref.read(dataRevisionProvider.notifier).bump();
       showSnack(
@@ -238,6 +239,11 @@ class _IssueFormScreenState extends ConsumerState<IssueFormScreen> {
                   '${res.restock != null ? ' Restock ${res.restock!.no} sent to the Overall Manager.' : ''}',
       );
       context.pushReplacement('/issues/${res.issue.summary.id}');
+    } on SavedOffline catch (s) {
+      if (!mounted) return;
+      ref.read(dataRevisionProvider.notifier).bump();
+      showSnack(context, s.message);
+      await Navigator.maybePop(context);
     } catch (e) {
       if (mounted) showSnack(context, ApiException.messageOf(e), error: true);
     } finally {
@@ -671,11 +677,16 @@ class _ReturnFormScreenState extends ConsumerState<ReturnFormScreen> {
     try {
       final r = await ref
           .read(opsRepositoryProvider)
-          .recordReturn(widget.issueId, storeId: _storeId!, qty: qty, returnedByName: _by.text, reason: _reason.text, idempotencyKey: _key);
+          .recordReturn(widget.issueId, storeId: _storeId!, qty: qty, returnedByName: _by.text, reason: _reason.text, idempotencyKey: _key, issueNo: d.summary.issueNo);
       if (!mounted) return;
       ref.read(dataRevisionProvider.notifier).bump();
       showSnack(context, 'Return ${r.summary.returnNo} recorded');
       context.pushReplacement('/returns/${r.summary.id}');
+    } on SavedOffline catch (s) {
+      if (!mounted) return;
+      ref.read(dataRevisionProvider.notifier).bump();
+      showSnack(context, s.message);
+      await Navigator.maybePop(context);
     } catch (e) {
       if (mounted) showSnack(context, ApiException.messageOf(e), error: true);
     } finally {
