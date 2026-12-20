@@ -1,0 +1,68 @@
+name: CI
+
+# Runs on every push and pull request, so a change cannot quietly break issuing, approvals or the books.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web (tests, static analysis, style)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # Pint compares against main to check only the files this change touches
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, pdo_sqlite, bcmath, gd, intl, zip, sodium
+          coverage: none
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+
+      - name: Feature tests (SQLite in memory)
+        run: php artisan test --compact
+
+      - name: Static analysis (Larastan; known issues in phpstan-baseline.neon)
+        run: php -d memory_limit=2G vendor/bin/phpstan analyse --no-progress
+
+      - name: Code style of changed files (Pint)
+        run: |
+          git fetch origin main --depth=1 || true
+          if git rev-parse --verify origin/main >/dev/null 2>&1; then
+            vendor/bin/pint --test --diff=origin/main
+          fi
+
+      - name: Dependency security audit
+        run: composer audit
+
+  mobile:
+    name: Mobile (Flutter analyze and tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
