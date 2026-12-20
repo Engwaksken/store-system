@@ -39,6 +39,7 @@ class MaterialRequest extends Model
         return $this->belongsTo(User::class, 'project_manager_id');
     }
 
+    /** @return HasMany<MaterialRequestLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(MaterialRequestLine::class);

@@ -16,7 +16,7 @@
     <x-tab title="Lines" icon="fa-list" :count="$receipt->lines->count()" name="lines">
         <div class="table-wrap"><table>
             <thead><tr><th>SKU</th><th data-cell="title">Item</th><th class="num">Qty</th><th>Unit</th>@if($sv)<th class="num">Unit cost</th><th class="num">Line total</th>@endif</tr></thead>
-            <tbody>@foreach($receipt->lines as $l)<tr><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td class="num">{{ qty($l->qty) }}</td><td>{{ $l->item->unit->abbreviation }}</td>@if($sv)<td class="num">{{ ugx($l->unit_cost) }}</td><td class="num">{{ ugx($l->line_total) }}</td>@endif</tr>@endforeach</tbody>
+            <tbody>@foreach($receipt->lines as $l)<tr><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td class="num">{{ qty($l->qty) }}@if($l->enteredLabel())<br><span class="muted small">({{ $l->enteredLabel() }})</span>@endif</td><td>{{ $l->item->unit->abbreviation }}</td>@if($sv)<td class="num">{{ ugx($l->unit_cost) }}</td><td class="num">{{ ugx($l->line_total) }}</td>@endif</tr>@endforeach</tbody>
             @if($sv)<tfoot><tr><td colspan="5">Total</td><td class="num">{{ ugx($receipt->total_value) }}</td></tr></tfoot>@endif
         </table></div>
     </x-tab>

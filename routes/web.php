@@ -12,6 +12,7 @@ use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\ItemUnitController;
 use App\Http\Controllers\MaterialRequestController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
@@ -133,6 +134,8 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::get('items/{item}', [CatalogController::class, 'show'])->name('items.show');
     Route::get('items/{item}/edit', [CatalogController::class, 'edit'])->name('items.edit');
     Route::put('items/{item}', [CatalogController::class, 'update'])->name('items.update');
+    Route::post('items/{item}/units', [ItemUnitController::class, 'store'])->name('items.units.store');
+    Route::delete('items/{item}/units/{conversion}', [ItemUnitController::class, 'destroy'])->name('items.units.destroy');
 
     // Stores, transfers, returns, counts (authorization inside controllers + policies; store scoping inside services)
     Route::get('stores', [StoreController::class, 'index'])->name('stores.index');

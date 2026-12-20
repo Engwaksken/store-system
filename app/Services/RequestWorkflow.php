@@ -6,6 +6,7 @@ use App\Enums\RequestStatus;
 use App\Enums\Role;
 use App\Exceptions\WorkflowException;
 use App\Models\ActivityLog;
+use App\Models\BoqItem;
 use App\Models\DocumentSequence;
 use App\Models\InventoryItem;
 use App\Models\MaterialApproval;
@@ -13,6 +14,7 @@ use App\Models\MaterialRequest;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Decimal;
+use App\Support\Uom;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -22,9 +24,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RequestWorkflow
 {
-    public function __construct(private WorkflowNotifier $notifier)
-    {
-    }
+    public function __construct(private WorkflowNotifier $notifier) {}
 
     // ---------------------------------------------------------------- authorization predicates (also used by policies)
 
@@ -385,10 +385,10 @@ class RequestWorkflow
                 throw new WorkflowException('Requested quantities must be greater than zero.');
             }
             $boq = empty($l['boq_item_id']) ? null : (int) $l['boq_item_id'];
-            if ($boq !== null && ! \App\Models\BoqItem::whereKey($boq)->where('project_id', $projectId)->exists()) {
+            if ($boq !== null && ! BoqItem::whereKey($boq)->where('project_id', $projectId)->exists()) {
                 throw new WorkflowException('The BOQ line must belong to the request\'s project.');
             }
-            $out[$id] = ['item_id' => $id, 'boq_item_id' => $boq, 'requested_qty' => $qty, 'notes' => $l['notes'] ?? null];
+            $out[$id] = ['item_id' => $id, 'boq_item_id' => $boq, 'requested_qty' => $qty, 'notes' => $l['notes'] ?? null] + Uom::entered($l);
         }
         if (! $out) {
             throw new WorkflowException('Add at least one item.');

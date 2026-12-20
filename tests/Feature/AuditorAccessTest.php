@@ -12,6 +12,7 @@ use App\Models\Feedback;
 use App\Models\InventoryCategory;
 use App\Models\InventoryItem;
 use App\Models\InventoryUnit;
+use App\Models\ItemUnitConversion;
 use App\Models\MaterialIssue;
 use App\Models\MaterialRequest;
 use App\Models\Project;
@@ -43,7 +44,7 @@ class AuditorAccessTest extends TestCase
     private const BINDINGS = [
         'project' => Project::class, 'store' => Store::class, 'transfer' => StockTransfer::class,
         'issue' => MaterialIssue::class, 'return' => StockReturn::class, 'count' => StockCount::class,
-        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'receipt' => StockReceipt::class,
+        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'conversion' => ItemUnitConversion::class, 'receipt' => StockReceipt::class,
         'user' => User::class, 'expense' => Expense::class, 'pr' => PurchaseRequisition::class, 'quote' => SupplierQuote::class,
         'po' => PurchaseOrder::class, 'invoice' => PurchaseInvoice::class, 'supplier' => Supplier::class,
         'claim' => ExpenseClaim::class, 'boq' => BoqItem::class, 'milestone' => ProjectMilestone::class,
@@ -71,6 +72,8 @@ class AuditorAccessTest extends TestCase
         $auditor = User::where('email', 'auditor@demo.test')->sole();
         CustomRole::create(['name' => 'Test Role', 'permission_profile' => 'staff']);
         Feedback::create(['user_id' => $auditor->id, 'category' => 'other', 'subject' => 'Test', 'message' => 'Test']);
+        $item = InventoryItem::first();
+        ItemUnitConversion::create(['item_id' => $item->id, 'unit_id' => InventoryUnit::where('id', '!=', $item->unit_id)->value('id'), 'factor' => 10]);
 
         foreach (['dashboard', 'projects.index', 'requests.index', 'issues.index', 'items.index', 'receipts.index', 'stores.index', 'transfers.index',
             'returns.index', 'counts.index', 'prs.index', 'pos.index', 'suppliers.index', 'invoices.index', 'claims.index', 'expenses.index',

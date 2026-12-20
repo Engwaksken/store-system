@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
+use App\Exceptions\WorkflowException;
+use App\Models\CostCode;
 use App\Models\InventoryItem;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
@@ -11,6 +14,8 @@ use App\Models\Supplier;
 use App\Services\GoodsReceiptService;
 use App\Services\PurchasingService;
 use App\Support\ListPage;
+use App\Support\Pdf;
+use App\Support\Uom;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -60,8 +65,8 @@ class PurchaseOrderController extends Controller
             'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(),
             'stores' => Store::where('is_active', true)->orderBy('id')->get(),
             'projects' => Project::whereIn('status', ['planned', 'active', 'on_hold'])->orderBy('code')->get(),
-            'items' => InventoryItem::with('unit')->where('is_active', true)->orderBy('name')->get(),
-            'costCodes' => \App\Models\CostCode::where('is_active', true)->orderBy('code')->get(),
+            'items' => InventoryItem::with('unit', 'conversions.unit')->where('is_active', true)->orderBy('name')->get(),
+            'costCodes' => CostCode::where('is_active', true)->orderBy('code')->get(),
         ]);
     }
 
@@ -82,8 +87,9 @@ class PurchaseOrderController extends Controller
             'lines.*.item_id' => 'nullable|integer|exists:inventory_items,id',
             'lines.*.qty' => 'nullable|required_with:lines.*.item_id|numeric|gt:0',
             'lines.*.unit_price' => 'nullable|required_with:lines.*.item_id|numeric|min:0',
+            'lines.*.unit_id' => 'nullable|integer|exists:inventory_units,id',
         ]);
-        $lines = array_values(array_filter($data['lines'], fn ($l) => ! empty($l['item_id'])));
+        $lines = Uom::toBase(array_values(array_filter($data['lines'], fn ($l) => ! empty($l['item_id']))), 'qty', 'unit_price');
         $po = $service->createOrder($request->user(), array_filter($data, fn ($v) => $v !== null), $lines);
 
         return redirect()->route('pos.show', $po)->with('status', "Purchase order {$po->po_no} raised and sent for approval.");
@@ -92,7 +98,7 @@ class PurchaseOrderController extends Controller
     public function show(PurchaseOrder $po, PurchasingService $service)
     {
         Gate::authorize('view-po', $po);
-        $po->load('supplier', 'store', 'project', 'requisition', 'quote', 'creator', 'decider', 'lines.item.unit', 'receipts', 'invoices');
+        $po->load('supplier', 'store', 'project', 'requisition', 'quote', 'creator', 'decider', 'lines.item.unit', 'lines.enteredUnit', 'receipts', 'invoices');
 
         return view('pos.show', ['po' => $po, 'threshold' => $service->ownerThreshold()]);
     }
@@ -101,7 +107,7 @@ class PurchaseOrderController extends Controller
     {
         Gate::authorize('view-po', $po);
 
-        return \App\Support\Pdf::download('pdf.po', ['po' => $po->load('supplier', 'store', 'project', 'creator', 'decider', 'lines.item.unit')], $po->po_no.'.pdf');
+        return Pdf::download('pdf.po', ['po' => $po->load('supplier', 'store', 'project', 'creator', 'decider', 'lines.item.unit', 'lines.enteredUnit')], $po->po_no.'.pdf');
     }
 
     public function decide(Request $request, PurchaseOrder $po, PurchasingService $service)
@@ -124,7 +130,7 @@ class PurchaseOrderController extends Controller
     public function bulk(Request $request, PurchasingService $service)
     {
         // Refuse read-only roles up front; each order is still checked on its own.
-        abort_unless($request->user()->hasRole(\App\Enums\Role::Admin, \App\Enums\Role::OverallManager) || Gate::allows('buy'), 403);
+        abort_unless($request->user()->hasRole(Role::Admin, Role::OverallManager) || Gate::allows('buy'), 403);
         $data = $request->validate([
             'action' => 'required|in:approve,reject,cancel',
             'ids' => 'required|array|min:1|max:200',
@@ -140,8 +146,8 @@ class PurchaseOrderController extends Controller
             'approve', 'reject' => Gate::allows('decide-po', $po)
                 ? $service->decideOrder($user, $po, $data['action'] === 'approve' ? 'approved' : 'rejected', $data['reason'] ?? null,
                     isset($data['versions'][$po->id]) ? (int) $data['versions'][$po->id] : null)
-                : throw new \App\Exceptions\WorkflowException('it is not waiting for your approval (or is above your approval limit)'),
-            'cancel' => Gate::allows('buy') ? $service->cancelOrder($user, $po, $data['reason']) : throw new \App\Exceptions\WorkflowException('only procurement can cancel'),
+                : throw new WorkflowException('it is not waiting for your approval (or is above your approval limit)'),
+            'cancel' => Gate::allows('buy') ? $service->cancelOrder($user, $po, $data['reason']) : throw new WorkflowException('only procurement can cancel'),
         }, 'purchase order', ['approve' => 'approved', 'reject' => 'rejected', 'cancel' => 'cancelled'][$data['action']]);
     }
 

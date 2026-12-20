@@ -3,20 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RequestStatus;
+use App\Exceptions\WorkflowException;
 use App\Models\InventoryItem;
 use App\Models\MaterialRequest;
 use App\Models\Project;
 use App\Services\RequestWorkflow;
 use App\Support\ListPage;
+use App\Support\Uom;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class MaterialRequestController extends Controller
 {
-    public function __construct(private RequestWorkflow $wf)
-    {
-    }
+    public function __construct(private RequestWorkflow $wf) {}
 
     public function index(Request $request)
     {
@@ -77,7 +77,7 @@ class MaterialRequestController extends Controller
     {
         Gate::authorize('create-request');
 
-        return view('requests.form', ['req' => new MaterialRequest(), ...$this->formOptions($request)]);
+        return view('requests.form', ['req' => new MaterialRequest, ...$this->formOptions($request)]);
     }
 
     public function store(Request $request)
@@ -98,7 +98,7 @@ class MaterialRequestController extends Controller
     public function show(MaterialRequest $materialRequest)
     {
         Gate::authorize('view-request', $materialRequest);
-        $materialRequest->load('project', 'requester', 'projectManager', 'lines.item.unit', 'lines.item.balances', 'approvals.approver', 'issues.acknowledgment');
+        $materialRequest->load('project', 'requester', 'projectManager', 'lines.item.unit', 'lines.enteredUnit', 'lines.item.balances', 'approvals.approver', 'issues.acknowledgment');
 
         return view('requests.show', ['req' => $materialRequest, 'wf' => $this->wf]);
     }
@@ -202,7 +202,7 @@ class MaterialRequestController extends Controller
                 'approve', 'reject' => match (true) {
                     Gate::allows('pm-decide', $r) => $this->wf->pmDecide($user, $r, $decision, $data['reason'] ?? null, [], $version),
                     Gate::allows('overall-decide', $r) => $this->wf->overallDecide($user, $r, $decision, $data['reason'] ?? null, [], $version),
-                    default => throw new \App\Exceptions\WorkflowException('it is not waiting for your decision'),
+                    default => throw new WorkflowException('it is not waiting for your decision'),
                 },
                 'cancel' => $this->wf->cancel($user, $r),
                 'delete' => $this->wf->deleteDraft($user, $r),
@@ -225,13 +225,13 @@ class MaterialRequestController extends Controller
     {
         return [
             'projects' => $projects = Project::requestableBy($request->user())->with('boqItems')->orderBy('code')->get(),
-            'items' => InventoryItem::with('unit', 'balances')->where('is_active', true)->orderBy('name')->get(),
+            'items' => InventoryItem::with('unit', 'balances', 'conversions.unit')->where('is_active', true)->orderBy('name')->get(),
         ];
     }
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'purpose' => 'required|string|max:1000',
             'needed_on' => 'nullable|date',
@@ -240,6 +240,10 @@ class MaterialRequestController extends Controller
             'lines.*.requested_qty' => 'nullable|required_with:lines.*.item_id|numeric|gt:0',
             'lines.*.notes' => 'nullable|string|max:500',
             'lines.*.boq_item_id' => 'nullable|integer|exists:boq_items,id',
+            'lines.*.unit_id' => 'nullable|integer|exists:inventory_units,id',
         ]);
+        $data['lines'] = Uom::toBase($data['lines'], 'requested_qty');
+
+        return $data;
     }
 }

@@ -25,24 +25,6 @@ parameters:
 			path: app/Console/Commands/BudgetAlertsCommand.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Console/Commands/ConcurrencyTest.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$material_request_id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Console/Commands/ConcurrencyTest.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\|null\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Console/Commands/ConcurrencyTest.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 2
@@ -163,33 +145,15 @@ parameters:
 			path: app/Http/Controllers/Api/AuthController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$final_approved_qty\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/IssueController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 2
 			path: app/Http/Controllers/Api/IssueController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$issued_qty\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/IssueController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Controllers/Api/IssueController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 1
+			count: 2
 			path: app/Http/Controllers/Api/IssueController.php
 
 		-
@@ -199,15 +163,33 @@ parameters:
 			path: app/Http/Controllers/Api/IssueController.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:outstanding\(\)\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/IssueController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/IssueController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:onHand\(\)\.$#'
 			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Api/IssueController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MaterialRequestLine\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/Api/IssueController.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/IssueController.php
 
 		-
@@ -215,12 +197,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Api/IssueController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$abbreviation\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Present.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$approver\.$#'
@@ -247,49 +223,19 @@ parameters:
 			path: app/Http/Controllers/Api/Present.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$final_approved_qty\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Present.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 3
 			path: app/Http/Controllers/Api/Present.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$issued_qty\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Present.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Controllers/Api/Present.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/Api/Present.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$notes\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 4
 			path: app/Http/Controllers/Api/Present.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$on_hand\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Present.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pm_approved_qty\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Api/Present.php
@@ -301,7 +247,7 @@ parameters:
 			path: app/Http/Controllers/Api/Present.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$requested_qty\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Api/Present.php
@@ -319,6 +265,12 @@ parameters:
 			path: app/Http/Controllers/Api/Present.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Present.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version\.$#'
 			identifier: property.notFound
 			count: 1
@@ -327,6 +279,12 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$was_substitute\.$#'
 			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Present.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:onHand\(\)\.$#'
+			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/Api/Present.php
 
@@ -361,9 +319,15 @@ parameters:
 			path: app/Http/Controllers/Api/Present.php
 
 		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MaterialRequestLine\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/Present.php
+
+		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/Present.php
 
 		-
@@ -823,12 +787,6 @@ parameters:
 			path: app/Http/Controllers/ReportController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$abbreviation\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 7
@@ -1045,9 +1003,9 @@ parameters:
 			path: app/Models/MaterialIssueLine.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Models/MaterialRequest.php
 
 		-
@@ -1057,15 +1015,15 @@ parameters:
 			path: app/Models/MaterialRequest.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Models/MaterialRequest.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:outstanding\(\)\.$#'
-			identifier: method.notFound
-			count: 2
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
 			path: app/Models/MaterialRequest.php
 
 		-
@@ -1213,33 +1171,9 @@ parameters:
 			path: app/Services/IssueService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IssueService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$issued_qty\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IssueService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_id\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Services/IssueService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$requester_id\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Services/IssueService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:outstanding\(\)\.$#'
-			identifier: method.notFound
-			count: 2
 			path: app/Services/IssueService.php
 
 		-
@@ -1363,19 +1297,7 @@ parameters:
 			path: app/Services/RequestWorkflow.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/RequestWorkflow.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/RequestWorkflow.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_id\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/RequestWorkflow.php
@@ -1459,18 +1381,6 @@ parameters:
 			path: app/Services/RestockService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/RestockService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/RestockService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$po_no\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1480,12 +1390,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Services/RestockService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:outstanding\(\)\.$#'
-			identifier: method.notFound
-			count: 1
 			path: app/Services/RestockService.php
 
 		-
@@ -1671,7 +1575,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 12
+			count: 9
 			path: database/seeders/DemoSeeder.php
 
 		-
@@ -1687,7 +1591,7 @@ parameters:
 			path: database/seeders/DemoSeeder.php
 
 		-
-			message: '#^Parameter \#3 \$lines of method App\\Services\\StockService\:\:receive\(\) expects array\<int, array\{item_id\: int, qty\: float\|string, unit_cost\: float\|string\}\>, list\<array\{item_id\: int\<0, max\>, qty\: 4\|6\|50\|60\|120\|150\|400, unit_cost\: 7500\|12000\|30000\|38000\|42000\|74000\|350000\|380000\}\> given\.$#'
+			message: '#^Parameter \#3 \$lines of method App\\Services\\StockService\:\:receive\(\) expects array\<int, array\{item_id\: int, qty\: float\|string, unit_cost\: float\|string\}\>, list\<array\{item_id\: int, qty\: 4\|6\|50\|60\|120\|150\|400, unit_cost\: 7500\|12000\|30000\|38000\|42000\|74000\|350000\|380000\}\> given\.$#'
 			identifier: argument.type
 			count: 1
 			path: database/seeders/DemoSeeder.php

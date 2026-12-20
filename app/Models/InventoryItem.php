@@ -2,10 +2,21 @@
 
 namespace App\Models;
 
+use App\Support\Decimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property string $sku
+ * @property string $name
+ * @property int $category_id
+ * @property int $unit_id
+ * @property string $min_level
+ * @property string $avg_cost
+ * @property bool $is_active
+ */
 class InventoryItem extends Model
 {
     protected $fillable = ['sku', 'name', 'category_id', 'unit_id', 'min_level', 'is_active'];
@@ -20,9 +31,31 @@ class InventoryItem extends Model
         return $this->belongsTo(InventoryCategory::class, 'category_id');
     }
 
+    /** @return BelongsTo<InventoryUnit, $this> */
     public function unit(): BelongsTo
     {
         return $this->belongsTo(InventoryUnit::class, 'unit_id');
+    }
+
+    /** Other units the item is bought or requested in, with how many base units each holds. */
+    /** @return HasMany<ItemUnitConversion, $this> */
+    public function conversions(): HasMany
+    {
+        return $this->hasMany(ItemUnitConversion::class, 'item_id');
+    }
+
+    /**
+     * Units for a line-item form, base unit first: [{id, abbr, factor}]. JSON for the item option's data-units.
+     * Load 'unit' and 'conversions.unit' first to avoid a query per item.
+     */
+    public function unitsJson(): string
+    {
+        $units = [['id' => $this->unit_id, 'abbr' => $this->unit?->abbreviation, 'factor' => '1']];
+        foreach ($this->conversions as $c) {
+            $units[] = ['id' => $c->unit_id, 'abbr' => $c->unit?->abbreviation, 'factor' => Decimal::trim((string) $c->factor)];
+        }
+
+        return json_encode($units, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
     /** One row per store that has ever held the item (rows are created on first movement). */

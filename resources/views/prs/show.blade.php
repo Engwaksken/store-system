@@ -36,7 +36,7 @@
             <thead><tr><th>SKU</th><th data-cell="title">Item</th><th class="num">Qty</th><th>Unit</th><th class="num">Est. unit cost</th>
                 @foreach($pr->quotes as $q)<th class="num">{{ $q->supplier->code }}@if($q->is_selected) <i class="fas fa-check text-ok" title="Selected"></i>@endif</th>@endforeach</tr></thead>
             <tbody>@foreach($pr->lines as $l)
-                <tr><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td class="num">{{ qty($l->qty) }}</td><td>{{ $l->item->unit->abbreviation }}</td><td class="num">{{ ugx($l->est_unit_cost) }}</td>
+                <tr><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td class="num">{{ qty($l->qty) }}@if($l->enteredLabel())<br><span class="muted small">({{ $l->enteredLabel() }})</span>@endif</td><td>{{ $l->item->unit->abbreviation }}</td><td class="num">{{ ugx($l->est_unit_cost) }}</td>
                     @foreach($pr->quotes as $q)<td class="num">{{ ugx($q->lines->firstWhere('purchase_requisition_line_id', $l->id)?->unit_price) }}</td>@endforeach</tr>
             @endforeach</tbody>
             <tfoot><tr><td colspan="4">Total</td><td class="num">{{ ugx($pr->estimated_total) }}</td>@foreach($pr->quotes as $q)<td class="num" @style(['font-weight:700' => (string) $q->total === (string) $cheapest])>{{ ugx($q->total) }}</td>@endforeach</tr></tfoot>

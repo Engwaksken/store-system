@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
+use App\Exceptions\WorkflowException;
 use App\Models\InventoryItem;
 use App\Models\Project;
 use App\Models\PurchaseRequisition;
 use App\Models\Store;
 use App\Models\Supplier;
 use App\Models\SupplierQuote;
+use App\Models\User;
 use App\Services\PurchasingService;
 use App\Support\ListPage;
+use App\Support\Uom;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -44,8 +49,8 @@ class PurchaseRequisitionController extends Controller
         return view('prs.create', [
             'projects' => Project::visibleTo($request->user())->whereIn('status', ['planned', 'active'])->orderBy('code')->get(),
             // Storekeepers order for the stores they run; buyers and managers for any store.
-            'stores' => ($request->user()->role === \App\Enums\Role::Storekeeper ? Store::operableBy($request->user()) : Store::where('is_active', true))->orderBy('id')->get(),
-            'items' => InventoryItem::with('unit')->where('is_active', true)->orderBy('name')->get(),
+            'stores' => ($request->user()->role === Role::Storekeeper ? Store::operableBy($request->user()) : Store::where('is_active', true))->orderBy('id')->get(),
+            'items' => InventoryItem::with('unit', 'conversions.unit')->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 
@@ -61,8 +66,9 @@ class PurchaseRequisitionController extends Controller
             'lines.*.item_id' => 'nullable|integer|exists:inventory_items,id',
             'lines.*.qty' => 'nullable|required_with:lines.*.item_id|numeric|gt:0',
             'lines.*.est_unit_cost' => 'nullable|numeric|min:0',
+            'lines.*.unit_id' => 'nullable|integer|exists:inventory_units,id',
         ]);
-        $lines = array_values(array_filter($data['lines'], fn ($l) => ! empty($l['item_id'])));
+        $lines = Uom::toBase(array_values(array_filter($data['lines'], fn ($l) => ! empty($l['item_id']))), 'qty', 'est_unit_cost');
         $pr = $service->createRequisition($request->user(), $data, $lines);
         if ($request->input('action') === 'submit') {
             $service->submitRequisition($request->user(), $pr);
@@ -74,7 +80,7 @@ class PurchaseRequisitionController extends Controller
     public function show(PurchaseRequisition $pr)
     {
         Gate::authorize('view-pr', $pr);
-        $pr->load('project', 'store', 'requester', 'decider', 'lines.item.unit', 'quotes.supplier', 'quotes.lines', 'purchaseOrders');
+        $pr->load('project', 'store', 'requester', 'decider', 'lines.item.unit', 'lines.enteredUnit', 'quotes.supplier', 'quotes.lines', 'purchaseOrders');
 
         return view('prs.show', [
             'pr' => $pr,
@@ -104,7 +110,7 @@ class PurchaseRequisitionController extends Controller
     public function bulk(Request $request, PurchasingService $service)
     {
         // Refuse read-only roles up front; each requisition is still checked on its own.
-        abort_unless($request->user()->hasRole(\App\Enums\Role::Admin, \App\Enums\Role::OverallManager) || Gate::any(['create-pr', 'buy']), 403);
+        abort_unless($request->user()->hasRole(Role::Admin, Role::OverallManager) || Gate::any(['create-pr', 'buy']), 403);
         $data = $request->validate([
             'action' => 'required|in:approve,reject,cancel,delete',
             'ids' => 'required|array|min:1|max:200',
@@ -117,7 +123,7 @@ class PurchaseRequisitionController extends Controller
         return $this->bulkApply($prs, fn ($pr) => $pr->pr_no, fn (PurchaseRequisition $pr) => match ($data['action']) {
             'approve', 'reject' => Gate::allows('decide-pr', $pr)
                 ? $service->decideRequisition($user, $pr, $data['action'] === 'approve' ? 'approved' : 'rejected', $data['reason'] ?? null)
-                : throw new \App\Exceptions\WorkflowException('it is not waiting for your approval'),
+                : throw new WorkflowException('it is not waiting for your approval'),
             'cancel' => $service->cancelRequisition($user, $pr),
             'delete' => $this->deleteRequisition($user, $pr),
         }, 'requisition', ['approve' => 'approved', 'reject' => 'rejected', 'cancel' => 'cancelled', 'delete' => 'deleted'][$data['action']]);
@@ -157,13 +163,13 @@ class PurchaseRequisitionController extends Controller
     }
 
     /** Drafts, rejected and cancelled requisitions without quotes or orders; by the requester or the Owner/Admin. */
-    private function deleteRequisition(\App\Models\User $user, PurchaseRequisition $pr): void
+    private function deleteRequisition(User $user, PurchaseRequisition $pr): void
     {
         if (! in_array($pr->status, ['draft', 'rejected', 'cancelled'], true)) {
-            throw new \App\Exceptions\WorkflowException('only draft, rejected or cancelled requisitions can be deleted');
+            throw new WorkflowException('only draft, rejected or cancelled requisitions can be deleted');
         }
         if ($user->id !== $pr->requested_by && ! $user->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('only the requester or the Owner/Admin can delete it');
+            throw new AuthorizationException('only the requester or the Owner/Admin can delete it');
         }
         $this->deleteUnused($pr, $pr->pr_no, fn () => $pr->quotes()->exists() ? 'has supplier quotes' : null);
     }

@@ -9,6 +9,7 @@ import '../../../core/format/formatters.dart';
 import '../../../core/util/data_revision.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/data/auth_controller.dart';
+import '../../stock/domain/stock_models.dart';
 import '../../stock/presentation/item_picker.dart';
 import '../data/requests_repository.dart';
 import '../domain/qty_validation.dart';
@@ -19,6 +20,10 @@ class _LineDraft {
   final Key key;
   ItemRef? item;
   String? onHand;
+
+  /// The item's units (base first) and the one chosen; 0 = base unit.
+  List<ItemUnit> units = const [];
+  int unitIndex = 0;
   final qty = TextEditingController();
   final notes = TextEditingController();
 
@@ -77,6 +82,8 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
     setState(() {
       line.item = ItemRef(id: item.id, sku: item.sku, name: item.name, unit: item.unit);
       line.onHand = item.onHand;
+      line.units = item.units;
+      line.unitIndex = 0;
       _itemsMissing = false;
     });
   }
@@ -101,7 +108,12 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
             submit: submit,
             lines: [
               for (final l in _lines)
-                NewRequestLine(item: l.item, qty: normalizeDecimal(l.qty.text), notes: l.notes.text),
+                NewRequestLine(
+                  item: l.item,
+                  qty: normalizeDecimal(l.qty.text),
+                  notes: l.notes.text,
+                  unitId: l.unitIndex > 0 && l.unitIndex < l.units.length ? l.units[l.unitIndex].id : null,
+                ),
             ],
           );
       if (!mounted) return;
@@ -336,13 +348,30 @@ class _NewRequestScreenState extends ConsumerState<NewRequestScreen> {
                       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
                       decoration: InputDecoration(
                         labelText: 'Quantity',
-                        suffixText: line.item?.unit,
+                        suffixText: line.units.length > 1 ? null : line.item?.unit,
                         helperText: line.item == null ? null : 'On hand: ${f.qty(line.onHand)}',
                         errorText: _error?.fieldError('lines.$i.requested_qty'),
                       ),
                       validator: validateRequestedQty,
                     ),
                   ),
+                  if (line.units.length > 1) ...[
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 92,
+                      child: DropdownButtonFormField<int>(
+                        key: Key('line-unit-$i'),
+                        initialValue: line.unitIndex,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Unit'),
+                        items: [
+                          for (var u = 0; u < line.units.length; u++)
+                            DropdownMenuItem(value: u, child: Text(line.units[u].abbr, overflow: TextOverflow.ellipsis)),
+                        ],
+                        onChanged: _busy ? null : (v) => setState(() => line.unitIndex = v ?? 0),
+                      ),
+                    ),
+                  ],
                   const SizedBox(width: 10),
                   Expanded(
                     flex: 3,

@@ -17,6 +17,12 @@ final class Decimal
         return bcadd($s, '0', $scale);
     }
 
+    /** "2.500" -> "2.5", "3.000" -> "3" (for display). */
+    public static function trim(string $value): string
+    {
+        return str_contains($value, '.') ? rtrim(rtrim($value, '0'), '.') : $value;
+    }
+
     public static function cmp(string|int|float|null $a, string|int|float|null $b, int $scale = 3): int
     {
         return bccomp((string) ($a ?? 0), (string) ($b ?? 0), $scale);

@@ -300,4 +300,24 @@ void main() {
       expect(last.meta.hasMore, isFalse);
     });
   });
+
+  group('Units of measure', () {
+    test('item lists its units, base first; older servers send none', () {
+      final item = Item.fromJson({
+        'id': 1, 'sku': 'CEM', 'name': 'Cement', 'unit': 'bag', 'low': false, 'is_active': true,
+        'units': [
+          {'id': 3, 'abbr': 'bag', 'factor': '1'},
+          {'id': 9, 'abbr': 'trk', 'factor': '600'},
+        ],
+      });
+      expect(item.units.map((u) => u.abbr), ['bag', 'trk']);
+      expect(item.units[1].factor, '600');
+      expect(Item.fromJson({'id': 1, 'sku': 'X', 'name': 'X', 'unit': 'pc', 'low': false}).units, isEmpty);
+    });
+
+    test('request line sends unit_id only for another unit', () {
+      expect(NewRequestLine(qty: '2').toJson().containsKey('unit_id'), isFalse);
+      expect(NewRequestLine(qty: '2', unitId: 9).toJson()['unit_id'], 9);
+    });
+  });
 }

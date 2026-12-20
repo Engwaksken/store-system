@@ -50,7 +50,7 @@
         </div>
         <div class="table-wrap" style="margin-top:1rem"><table>
             <thead><tr><th>#</th><th>SKU</th><th data-cell="title">Item</th><th class="num">Qty</th><th>Unit</th><th class="num">Unit price</th><th class="num">Amount ({{ currency() }})</th><th class="num no-print">Received</th><th class="num no-print">Invoiced</th></tr></thead>
-            <tbody>@foreach($po->lines as $l)<tr><td>{{ $loop->iteration }}</td><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td class="num">{{ qty($l->qty) }}</td><td>{{ $l->item->unit->abbreviation }}</td>
+            <tbody>@foreach($po->lines as $l)<tr><td>{{ $loop->iteration }}</td><td>{{ $l->item->sku }}</td><td>{{ $l->item->name }}</td><td class="num">{{ qty($l->qty) }}@if($l->enteredLabel())<br><span class="muted small">({{ $l->enteredLabel() }})</span>@endif</td><td>{{ $l->item->unit->abbreviation }}</td>
                 <td class="num">{{ ugx($l->unit_price) }}</td><td class="num">{{ ugx($l->line_total) }}</td><td class="num no-print">{{ qty($l->received_qty) }}</td><td class="num no-print">{{ qty($l->invoiced_qty) }}</td></tr>@endforeach</tbody>
             <tfoot><tr><td colspan="6">Total</td><td class="num">{{ ugx($po->total) }}</td><td colspan="2" class="no-print"></td></tr></tfoot>
         </table></div>

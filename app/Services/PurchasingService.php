@@ -19,6 +19,7 @@ use App\Models\SupplierQuote;
 use App\Models\SupplierQuoteLine;
 use App\Models\User;
 use App\Support\Decimal;
+use App\Support\Uom;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -69,7 +70,7 @@ class PurchasingService
             if (bccomp($qty, '0', 3) <= 0 || bccomp($cost, '0', 4) < 0) {
                 throw new WorkflowException('Quantities must be positive and estimated costs cannot be negative.');
             }
-            $norm[$id] = ['qty' => $qty, 'est_unit_cost' => $cost, 'notes' => $l['notes'] ?? null];
+            $norm[$id] = ['qty' => $qty, 'est_unit_cost' => $cost, 'notes' => $l['notes'] ?? null] + Uom::entered($l);
         }
         if (! $norm) {
             throw new WorkflowException('Add at least one line.');
@@ -235,7 +236,7 @@ class PurchasingService
             if (bccomp($qty, '0', 3) <= 0 || bccomp($price, '0', 4) < 0) {
                 throw new WorkflowException('Quantities must be positive and prices cannot be negative.');
             }
-            $norm[$id] = ['qty' => $qty, 'unit_price' => $price];
+            $norm[$id] = ['qty' => $qty, 'unit_price' => $price] + Uom::entered($l);
         }
         if (! $norm) {
             throw new WorkflowException('Add at least one line.');
@@ -270,7 +271,7 @@ class PurchasingService
             ]);
             foreach ($norm as $itemId => $l) {
                 PurchaseOrderLine::create(['purchase_order_id' => $po->id, 'item_id' => $itemId, 'qty' => $l['qty'],
-                    'unit_price' => $l['unit_price'], 'line_total' => bcmul($l['qty'], $l['unit_price'], 2)]);
+                    'unit_price' => $l['unit_price'], 'line_total' => bcmul($l['qty'], $l['unit_price'], 2), ...Uom::entered($l)]);
             }
             $pr?->forceFill(['status' => 'ordered'])->save();
             ActivityLog::record('po.created', "Purchase order {$po->po_no} raised ({$total})", $po);

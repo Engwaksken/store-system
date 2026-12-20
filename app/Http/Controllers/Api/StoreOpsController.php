@@ -12,6 +12,7 @@ use App\Models\Store;
 use App\Services\StockReturnService;
 use App\Services\StockService;
 use App\Services\StockTransferService;
+use App\Support\Uom;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -67,8 +68,9 @@ class StoreOpsController extends ApiController
             'lines.*.item_id' => 'required|integer|distinct|exists:inventory_items,id',
             'lines.*.qty' => 'required|numeric|gt:0',
             'lines.*.unit_cost' => 'required|numeric|min:0',
+            'lines.*.unit_id' => 'nullable|integer|exists:inventory_units,id',
         ]);
-        $receipt = $stock->receive($request->user(), ['type' => 'purchase'] + $data, $data['lines']);
+        $receipt = $stock->receive($request->user(), ['type' => 'purchase'] + $data, Uom::toBase($data['lines'], 'qty', 'unit_cost'));
 
         return response()->json(['data' => PresentOps::receiptDetail($receipt->fresh(), $request->user()), 'replayed' => ! $receipt->wasRecentlyCreated],
             $receipt->wasRecentlyCreated ? 201 : 200);
@@ -115,7 +117,7 @@ class StoreOpsController extends ApiController
     public function storeTransfer(Request $request, StockTransferService $service): JsonResponse
     {
         Gate::authorize('create', StockTransfer::class);
-        $data = Validator::make($request->all(), (new StoreTransferRequest())->rules())->validate();
+        $data = Validator::make($request->all(), (new StoreTransferRequest)->rules())->validate();
         $lines = array_values(array_filter($data['lines'], fn ($l) => ! empty($l['item_id'])));
         $t = $service->dispatch($request->user(), (int) $data['from_store_id'], (int) $data['to_store_id'], $lines, $data['notes'] ?? null, $data['idempotency_key'] ?? null);
 

@@ -297,14 +297,18 @@ class RequestDetail extends RequestSummary {
 
 /// A line of a new request being composed.
 class NewRequestLine {
-  NewRequestLine({this.item, this.qty = '', this.notes = ''});
+  NewRequestLine({this.item, this.qty = '', this.notes = '', this.unitId});
   ItemRef? item;
   String qty;
   String notes;
 
+  /// Another unit than the item's base unit (e.g. truck); the server converts to the base unit.
+  int? unitId;
+
   Json toJson() => {
         'item_id': item?.id,
         'requested_qty': qty.trim(),
+        'unit_id': ?unitId,
         if (notes.trim().isNotEmpty) 'notes': notes.trim(),
       };
 }

@@ -3,19 +3,20 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\RequestStatus;
+use App\Exceptions\WorkflowException;
 use App\Models\MaterialRequest;
 use App\Models\Project;
 use App\Services\RequestWorkflow;
+use App\Support\Uom;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class MaterialRequestController extends ApiController
 {
-    public function __construct(private RequestWorkflow $wf)
-    {
-    }
+    public function __construct(private RequestWorkflow $wf) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -37,7 +38,7 @@ class MaterialRequestController extends ApiController
         return $this->paginatedCollection($request, $this->awaiting($request), fn ($r) => Present::requestSummary($r));
     }
 
-    /** @return \Illuminate\Support\Collection<int, MaterialRequest> */
+    /** @return Collection<int, MaterialRequest> */
     public function awaiting(Request $request)
     {
         return MaterialRequest::with('project', 'requester', 'approvals')->withCount('lines')
@@ -73,8 +74,10 @@ class MaterialRequestController extends ApiController
             'lines.*.item_id' => 'required|integer|exists:inventory_items,id',
             'lines.*.requested_qty' => 'required|numeric|gt:0',
             'lines.*.notes' => 'nullable|string|max:500',
+            'lines.*.unit_id' => 'nullable|integer|exists:inventory_units,id',
             'submit' => 'boolean',
         ]);
+        $data['lines'] = Uom::toBase($data['lines'], 'requested_qty');
         $req = $this->wf->createDraft($request->user(), Project::findOrFail($data['project_id']), $data['purpose'], $data['needed_on'] ?? null, $data['lines']);
         if ($request->boolean('submit')) {
             $req = $this->wf->submit($request->user(), $req);
@@ -100,7 +103,7 @@ class MaterialRequestController extends ApiController
         match (true) {
             Gate::allows('pm-decide', $materialRequest) => $this->wf->pmDecide(...$args),
             Gate::allows('overall-decide', $materialRequest) => $this->wf->overallDecide(...$args),
-            default => throw new \App\Exceptions\WorkflowException("Request {$materialRequest->request_no} is not waiting for your decision."),
+            default => throw new WorkflowException("Request {$materialRequest->request_no} is not waiting for your decision."),
         };
 
         return response()->json(['data' => Present::requestDetail($materialRequest->fresh(), $user)]);

@@ -16,6 +16,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Support\Decimal;
 use App\Support\Idempotency;
+use App\Support\Uom;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -88,6 +89,7 @@ class StockService
                 'qty' => $l['qty'], 'unit_cost' => $l['unit_cost'],
                 'line_total' => bcmul($l['qty'], $l['unit_cost'], 2),
                 ...(isset($l['po_line_id']) ? ['purchase_order_line_id' => $l['po_line_id']] : []),
+                ...Uom::entered($l),
             ]);
             $balance->update(['on_hand' => $newOnHand]);
 
@@ -184,7 +186,7 @@ class StockService
             if (bccomp($qty, '0', 3) <= 0 || bccomp($cost, '0', 4) < 0) {
                 throw new WorkflowException('Receipt quantities must be positive and costs cannot be negative.');
             }
-            $out[$id] = ['qty' => $qty, 'unit_cost' => $cost] + (isset($l['po_line_id']) ? ['po_line_id' => (int) $l['po_line_id']] : []);
+            $out[$id] = ['qty' => $qty, 'unit_cost' => $cost] + (isset($l['po_line_id']) ? ['po_line_id' => (int) $l['po_line_id']] : []) + Uom::entered($l);
         }
         if (! $out) {
             throw new WorkflowException('Add at least one line.');

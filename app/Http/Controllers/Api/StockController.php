@@ -14,7 +14,7 @@ class StockController extends ApiController
     {
         Gate::authorize('view-stock');
         $storeId = $request->integer('store_id') ?: null;
-        $query = InventoryItem::with('category', 'unit', 'balances')
+        $query = InventoryItem::with('category', 'unit', 'balances', 'conversions.unit')
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('sku', 'like', $this->like($request->query('q')))
                 ->orWhere('name', 'like', $this->like($request->query('q')))))
             // With a store, list items held there; out-of-stock in a store also includes items never received there.
@@ -42,7 +42,7 @@ class StockController extends ApiController
     {
         Gate::authorize('view-stock');
 
-        return response()->json(['data' => Present::item($item->load('category', 'unit', 'balances.store'), $request->user(), null, true)]);
+        return response()->json(['data' => Present::item($item->load('category', 'unit', 'balances.store', 'conversions.unit'), $request->user(), null, true)]);
     }
 
     public function stores(): JsonResponse

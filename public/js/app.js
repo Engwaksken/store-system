@@ -9,6 +9,8 @@
  *  - Confirm:      <button data-confirm="Message"> asks before submitting (delete, cancel, reject).
  *  - Lines:        <button data-add-line="#table"> clones the last row of a line-item table;
  *                  <button data-remove-line> in a row removes it (the only row left is cleared instead).
+ *  - Units:        a row's <select data-unit-select> lists the chosen item's units (its option's data-units JSON:
+ *                  base unit first); hidden when the item has no other units. "= 166 bag" shows the base quantity.
  *  - Auto-submit:  <select data-autosubmit> submits its form on change (store pickers).
  *  - Filters:      list and report filters apply by themselves as the person types or selects (no buttons).
  *  - Passwords:    every password field gets a show/hide (eye) button.
@@ -323,7 +325,8 @@
             if (f.name) { f.name = f.name.replace(/\[\d+\]/, '[' + next + ']'); }
             if (f.tagName === 'SELECT') { f.selectedIndex = 0; } else if (f.type !== 'hidden') { f.value = ''; }
         });
-        row.querySelectorAll('.err').forEach(function (e) { e.remove(); });
+        row.querySelectorAll('.err, .unit-base').forEach(function (e) { e.remove(); });
+        row.querySelectorAll('[data-unit-select]').forEach(function (u) { u.innerHTML = ''; u.hidden = true; });
         tbody.appendChild(row);
         return row;
     }
@@ -1129,6 +1132,62 @@
         });
     }
 
+    /* ---------- Units of measure on line-item rows ---------- */
+    function fillUnits(row) {
+        var unit = row.querySelector('[data-unit-select]');
+        var item = row.querySelector('select[name$="[item_id]"]');
+        if (!unit || !item) { return; }
+        var opt = item.options[item.selectedIndex];
+        var units = [];
+        try { units = opt && opt.dataset.units ? JSON.parse(opt.dataset.units) : []; } catch (e) { units = []; }
+        var keep = unit.value || unit.dataset.selected || '';
+        unit.dataset.selected = '';
+        unit.innerHTML = '';
+        units.forEach(function (u, i) {
+            var o = document.createElement('option');
+            o.value = i === 0 ? '' : String(u.id);          // empty = the item's base unit
+            o.textContent = u.abbr;
+            o.dataset.factor = u.factor;
+            o.dataset.base = units[0].abbr;
+            if (String(u.id) === String(keep) && i > 0) { o.selected = true; }
+            unit.appendChild(o);
+        });
+        unit.hidden = units.length < 2;
+        showBaseQty(row);
+    }
+
+    function showBaseQty(row) {
+        var unit = row.querySelector('[data-unit-select]');
+        var qty = unit && unit.parentNode.querySelector('input[type=number]');
+        if (!unit || !qty) { return; }
+        var note = unit.parentNode.querySelector('.unit-base');
+        var opt = unit.options[unit.selectedIndex];
+        var factor = opt ? parseFloat(opt.dataset.factor) : 1;
+        var n = parseFloat(qty.value);
+        if (unit.hidden || !opt || !opt.value || !factor || isNaN(n)) { if (note) { note.remove(); } return; }
+        if (!note) { note = el('span', 'unit-base hint'); unit.parentNode.appendChild(note); }
+        note.textContent = '= ' + (Math.round(n * factor * 1000) / 1000).toLocaleString() + ' ' + opt.dataset.base;
+    }
+
+    function initUnits() {
+        document.querySelectorAll('[data-unit-select]').forEach(function (u) { fillUnits(u.closest('tr')); });
+        document.addEventListener('change', function (e) {
+            var row = e.target.closest && e.target.closest('tr');
+            if (!row || !row.querySelector('[data-unit-select]')) { return; }
+            if (e.target.matches('select[name$="[item_id]"]')) {
+                var unit = row.querySelector('[data-unit-select]');
+                unit.value = '';
+                fillUnits(row);
+            } else if (e.target.matches('[data-unit-select]')) {
+                showBaseQty(row);
+            }
+        });
+        document.addEventListener('input', function (e) {
+            var row = e.target.closest && e.target.closest('tr');
+            if (row && e.target.matches('input[type=number]') && row.querySelector('[data-unit-select]')) { showBaseQty(row); }
+        });
+    }
+
     /* ---------- Print buttons ---------- */
     function initPrint() {
         document.addEventListener('click', function (e) {
@@ -1214,6 +1273,7 @@
         initBulk();
         initLiveRefresh();
         initPickers();
+        initUnits();
         initTabs(document);
         enhance(document);
         initModals();

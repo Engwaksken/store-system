@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\WorkflowException;
 use App\Models\ActivityLog;
 use App\Models\ExpenseCategory;
 use App\Models\InventoryCategory;
 use App\Models\InventoryItem;
 use App\Models\InventoryUnit;
+use App\Support\CsvImport;
 use App\Support\ListPage;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -61,7 +65,10 @@ class CatalogController extends Controller
             ? $item->movements()->with('project', 'actor', 'store')->latest('id')->paginate(50)
             : null;
 
-        return view('items.show', ['item' => $item->load('category', 'unit', 'balances.store'), 'movements' => $movements]);
+        return view('items.show', [
+            'item' => $item->load('category', 'unit', 'balances.store', 'conversions.unit'), 'movements' => $movements,
+            'allUnits' => Gate::allows('manage-items') ? InventoryUnit::orderBy('name')->get() : collect(),
+        ]);
     }
 
     /** Catalog setup: item categories, units of measure and (Owner/Admin) expense categories, one tab each. */
@@ -162,10 +169,10 @@ class CatalogController extends Controller
             if (! $target) {
                 return $this->backTo($tab, null)->withErrors(['setup' => 'Choose a different '.strtolower($label).' to move the items to.']);
             }
-            $moved = \Illuminate\Support\Facades\DB::transaction(function () use ($type, $record, $target) {
+            $moved = DB::transaction(function () use ($type, $record, $target) {
                 $n = $record->items()->update([$type === 'units' ? 'unit_id' : 'category_id' => $target->id]);
                 if ($error = $this->deleteSetupRecord($type, $record)) {
-                    throw new \App\Exceptions\WorkflowException($error);
+                    throw new WorkflowException($error);
                 }
 
                 return $n;
@@ -213,15 +220,16 @@ class CatalogController extends Controller
         foreach (InventoryItem::whereIn('id', $ids)->orderBy('sku')->get() as $item) {
             if ($item->movements()->exists()) {
                 $skipped[] = "{$item->sku} has stock history.";
+
                 continue;
             }
             try {
-                \Illuminate\Support\Facades\DB::transaction(function () use ($item) {
+                DB::transaction(function () use ($item) {
                     $item->balances()->where('on_hand', 0)->delete();
                     $item->delete();
                 });
                 $done[] = $item->sku;
-            } catch (\Illuminate\Database\QueryException) {
+            } catch (QueryException) {
                 $skipped[] = "{$item->sku} is used on a request, purchase or count.";
             }
         }
@@ -308,7 +316,7 @@ class CatalogController extends Controller
     {
         Gate::authorize('manage-items');
 
-        return \App\Support\CsvImport::template('items-template.csv', ['sku', 'name', 'category', 'unit', 'min_level'],
+        return CsvImport::template('items-template.csv', ['sku', 'name', 'category', 'unit', 'min_level'],
             [['CEM-425', 'Cement 42.5R (50kg)', InventoryCategory::orderBy('name')->value('name') ?? 'Cement & aggregates', InventoryUnit::orderBy('name')->value('abbreviation') ?? 'bag', '20']]);
     }
 
@@ -317,7 +325,7 @@ class CatalogController extends Controller
     {
         Gate::authorize('manage-items');
         $request->validate(['file' => 'required|file|mimes:csv,txt|max:2048']);
-        [$rows, $error] = \App\Support\CsvImport::read($request->file('file'), ['sku', 'name', 'category', 'unit', 'min_level']);
+        [$rows, $error] = CsvImport::read($request->file('file'), ['sku', 'name', 'category', 'unit', 'min_level']);
         if ($error) {
             return back()->withErrors(['file' => $error]);
         }
@@ -328,7 +336,7 @@ class CatalogController extends Controller
         foreach ($rows as $line => $r) {
             $sku = $r['sku'];
             $key = mb_strtolower($sku);
-            $min = \App\Support\CsvImport::number($r['min_level'] === '' ? '0' : $r['min_level']);
+            $min = CsvImport::number($r['min_level'] === '' ? '0' : $r['min_level']);
             if ($sku === '' || $r['name'] === '') {
                 $errors[] = "Row {$line}: sku and name are required.";
             } elseif (mb_strlen($sku) > 40) {
@@ -350,7 +358,7 @@ class CatalogController extends Controller
         if ($errors) {
             return back()->withErrors(array_slice($errors, 0, 20));
         }
-        \Illuminate\Support\Facades\DB::transaction(fn () => collect($new)->each(fn ($d) => InventoryItem::create($d)));
+        DB::transaction(fn () => collect($new)->each(fn ($d) => InventoryItem::create($d)));
         ActivityLog::record('catalog.imported', count($new).' items imported from '.$request->file('file')->getClientOriginalName());
 
         return redirect()->route('items.index')->with('status', count($new).' items imported. Record opening balances next.');

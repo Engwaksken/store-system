@@ -7,6 +7,8 @@ use App\Models\StockReceipt;
 use App\Models\Store;
 use App\Services\StockService;
 use App\Support\ListPage;
+use App\Support\Pdf;
+use App\Support\Uom;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -51,7 +53,7 @@ class StockController extends Controller
         Gate::authorize('manage-stock');
 
         return view('receipts.create', [
-            'items' => InventoryItem::with('unit')->where('is_active', true)->orderBy('name')->get(),
+            'items' => InventoryItem::with('unit', 'conversions.unit')->where('is_active', true)->orderBy('name')->get(),
             'type' => $request->query('type') === 'opening' ? 'opening' : 'purchase',
             'stores' => Store::operableBy($request->user())->orderBy('id')->get(),
         ]);
@@ -72,8 +74,9 @@ class StockController extends Controller
             'lines.*.item_id' => 'nullable|exists:inventory_items,id',
             'lines.*.qty' => 'nullable|required_with:lines.*.item_id|numeric|gt:0',
             'lines.*.unit_cost' => 'nullable|required_with:lines.*.item_id|numeric|min:0',
+            'lines.*.unit_id' => 'nullable|integer|exists:inventory_units,id',
         ]);
-        $lines = array_values(array_filter($data['lines'], fn ($l) => ! empty($l['item_id'])));
+        $lines = Uom::toBase(array_values(array_filter($data['lines'], fn ($l) => ! empty($l['item_id']))), 'qty', 'unit_cost');
         $data['store_id'] ??= Store::DEFAULT_ID;
         $receipt = $stock->receive($request->user(), $data, $lines);
 
@@ -142,7 +145,7 @@ class StockController extends Controller
         }
 
         $receipt = $stock->receive($request->user(), [
-            'type' => 'opening', 'received_on' => $data['received_on'], 'store_id' => (int) ($data['store_id'] ?? \App\Models\Store::DEFAULT_ID),
+            'type' => 'opening', 'received_on' => $data['received_on'], 'store_id' => (int) ($data['store_id'] ?? Store::DEFAULT_ID),
             'notes' => 'Imported from '.$request->file('file')->getClientOriginalName(),
         ], $lines);
 
@@ -153,14 +156,14 @@ class StockController extends Controller
     {
         Gate::authorize('view-stock-ledger');
 
-        return view('receipts.show', ['receipt' => $receipt->load('lines.item.unit', 'receiver', 'store')]);
+        return view('receipts.show', ['receipt' => $receipt->load('lines.item.unit', 'lines.enteredUnit', 'receiver', 'store')]);
     }
 
     public function pdf(StockReceipt $receipt)
     {
         Gate::authorize('view-stock-ledger');
 
-        return \App\Support\Pdf::download('pdf.grn', ['receipt' => $receipt->load('lines.item.unit', 'receiver', 'store', 'purchaseOrder'), 'showValue' => Gate::allows('view-stock-value')], $receipt->receipt_no.'.pdf');
+        return Pdf::download('pdf.grn', ['receipt' => $receipt->load('lines.item.unit', 'lines.enteredUnit', 'receiver', 'store', 'purchaseOrder'), 'showValue' => Gate::allows('view-stock-value')], $receipt->receipt_no.'.pdf');
     }
 
     public function createAdjustment(Request $request)
@@ -184,7 +187,7 @@ class StockController extends Controller
             'qty_delta' => 'required|numeric|not_in:0',
             'reason' => 'required|string|min:5|max:500',
         ]);
-        $adj = $stock->adjust($request->user(), (int) $data['item_id'], (string) $data['qty_delta'], $data['reason'], (int) ($data['store_id'] ?? \App\Models\Store::DEFAULT_ID));
+        $adj = $stock->adjust($request->user(), (int) $data['item_id'], (string) $data['qty_delta'], $data['reason'], (int) ($data['store_id'] ?? Store::DEFAULT_ID));
 
         return redirect()->route('items.show', $data['item_id'])->with('status', "Adjustment {$adj->adjustment_no} posted.");
     }
