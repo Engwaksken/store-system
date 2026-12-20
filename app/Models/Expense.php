@@ -6,8 +6,20 @@ use App\Enums\Role;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** Cash expense paid directly for a project. Never includes store purchases (MVP_SCOPE D9). */
+/**
+ * Cash expense paid directly for a project. Never includes store purchases (MVP_SCOPE D9).
+ *
+ * @property int $id
+ * @property int|null $project_id
+ * @property Carbon $incurred_on
+ * @property string $amount
+ * @property string|null $reference
+ * @property string|null $description
+ * @property-read Project|null $project
+ * @property-read ExpenseCategory|null $category
+ */
 class Expense extends Model
 {
     public const PAYMENT_MODES = ['cash', 'bank_transfer', 'mobile_money', 'cheque'];
@@ -19,16 +31,19 @@ class Expense extends Model
         return ['incurred_on' => 'date', 'amount' => 'decimal:2'];
     }
 
+    /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
+    /** @return BelongsTo<ExpenseCategory, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(ExpenseCategory::class, 'category_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -43,11 +58,13 @@ class Expense extends Model
         };
     }
 
+    /** @return BelongsTo<CostCode, $this> */
     public function costCode(): BelongsTo
     {
         return $this->belongsTo(CostCode::class);
     }
 
+    /** @return BelongsTo<ExpenseClaim, $this> */
     public function claim(): BelongsTo
     {
         return $this->belongsTo(ExpenseClaim::class, 'expense_claim_id');

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountingSync;
 use App\Models\BoqItem;
 use App\Models\CostCode;
 use App\Models\CustomRole;
@@ -45,7 +46,7 @@ class AuditorAccessTest extends TestCase
     private const BINDINGS = [
         'project' => Project::class, 'store' => Store::class, 'transfer' => StockTransfer::class,
         'issue' => MaterialIssue::class, 'return' => StockReturn::class, 'count' => StockCount::class,
-        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'conversion' => ItemUnitConversion::class, 'equipment' => Equipment::class, 'receipt' => StockReceipt::class,
+        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'conversion' => ItemUnitConversion::class, 'equipment' => Equipment::class, 'sync' => AccountingSync::class, 'receipt' => StockReceipt::class,
         'user' => User::class, 'expense' => Expense::class, 'pr' => PurchaseRequisition::class, 'quote' => SupplierQuote::class,
         'po' => PurchaseOrder::class, 'invoice' => PurchaseInvoice::class, 'supplier' => Supplier::class,
         'claim' => ExpenseClaim::class, 'boq' => BoqItem::class, 'milestone' => ProjectMilestone::class,
@@ -55,7 +56,7 @@ class AuditorAccessTest extends TestCase
     ];
 
     /** Route parameters that are fixed words rather than records. */
-    private const LITERALS = ['type' => 'categories', 'action' => 'check-in'];
+    private const LITERALS = ['type' => 'categories', 'action' => 'check-in', 'provider' => 'quickbooks'];
 
     /** Mutating routes every signed-in user may use on their own account. */
     /** Routes that change only the signed-in user's own account (password, own notifications, own push devices). */
@@ -75,6 +76,7 @@ class AuditorAccessTest extends TestCase
         Feedback::create(['user_id' => $auditor->id, 'category' => 'other', 'subject' => 'Test', 'message' => 'Test']);
         $item = InventoryItem::first();
         ItemUnitConversion::create(['item_id' => $item->id, 'unit_id' => InventoryUnit::where('id', '!=', $item->unit_id)->value('id'), 'factor' => 10]);
+        AccountingSync::create(['provider' => 'tally', 'syncable_type' => Expense::class, 'syncable_id' => 1, 'status' => 'failed']);
 
         foreach (['dashboard', 'projects.index', 'requests.index', 'issues.index', 'items.index', 'receipts.index', 'stores.index', 'transfers.index',
             'returns.index', 'counts.index', 'prs.index', 'pos.index', 'suppliers.index', 'invoices.index', 'claims.index', 'expenses.index',

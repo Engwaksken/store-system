@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountingIntegrationController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasskeyController;
@@ -100,6 +101,15 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
     Route::put('integrations/messaging', [IntegrationController::class, 'updateMessaging'])->name('integrations.messaging.update');
     Route::post('integrations/messaging/test', [IntegrationController::class, 'testMessage'])->middleware('throttle:10,1')->name('integrations.messaging.test');
+    Route::put('integrations/accounting', [AccountingIntegrationController::class, 'update'])->name('integrations.accounting.update');
+    Route::get('integrations/accounting/connect/{provider}', [AccountingIntegrationController::class, 'connect'])->whereIn('provider', ['quickbooks', 'sage'])->name('integrations.accounting.connect');
+    Route::get('integrations/accounting/callback', [AccountingIntegrationController::class, 'callback'])->name('integrations.accounting.callback');
+    Route::post('integrations/accounting/disconnect/{provider}', [AccountingIntegrationController::class, 'disconnect'])->whereIn('provider', ['quickbooks', 'sage'])->name('integrations.accounting.disconnect');
+    Route::post('integrations/accounting/test', [AccountingIntegrationController::class, 'test'])->middleware('throttle:10,1')->name('integrations.accounting.test');
+    Route::post('integrations/accounting/accounts', [AccountingIntegrationController::class, 'accounts'])->middleware('throttle:10,1')->name('integrations.accounting.accounts');
+    Route::post('integrations/accounting/sync', [AccountingIntegrationController::class, 'syncNow'])->middleware('throttle:10,1')->name('integrations.accounting.sync');
+    Route::post('integrations/accounting/retry-all', [AccountingIntegrationController::class, 'retryAll'])->name('integrations.accounting.retry-all');
+    Route::post('integrations/accounting/syncs/{sync}/retry', [AccountingIntegrationController::class, 'retry'])->middleware('throttle:30,1')->name('integrations.accounting.retry');
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('settings/font', [SettingsController::class, 'storeFont'])->middleware('throttle:10,1')->name('settings.font.store');

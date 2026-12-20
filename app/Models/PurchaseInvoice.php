@@ -5,8 +5,26 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** Supplier invoice, three-way matched against the PO and goods received. */
+/**
+ * Supplier invoice, three-way matched against the PO and goods received.
+ *
+ * @property int $id
+ * @property string $pi_no
+ * @property int $supplier_id
+ * @property string|null $supplier_invoice_no
+ * @property int|null $purchase_order_id
+ * @property Carbon $invoice_date
+ * @property Carbon|null $due_date
+ * @property string $subtotal
+ * @property string $tax
+ * @property string $total
+ * @property string $match_status
+ * @property string $payment_status
+ * @property-read Supplier $supplier
+ * @property-read PurchaseOrder|null $order
+ */
 class PurchaseInvoice extends Model
 {
     public const MATCH = ['matched' => 'Matched', 'exception' => 'Match exception', 'exception_approved' => 'Exception approved'];
