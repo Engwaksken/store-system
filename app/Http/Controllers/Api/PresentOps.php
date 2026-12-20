@@ -217,7 +217,7 @@ final class PresentOps
             'id' => $po->id, 'po_no' => $po->po_no, 'status' => $po->status, 'status_label' => $po->statusLabel(), 'status_tone' => $po->tone(),
             'supplier' => $po->supplier ? ['id' => $po->supplier->id, 'name' => $po->supplier->name] : null,
             'project' => Present::project($po->project), 'store' => self::store($po->store),
-            'order_date' => $po->order_date?->toDateString(), 'expected_on' => $po->expected_on?->toDateString(),
+            'order_date' => $po->order_date->toDateString(), 'expected_on' => $po->expected_on?->toDateString(),
             'total' => Present::money($po->total), 'creator' => Present::person($po->creator),
             'lines_count' => $po->lines_count ?? $po->lines()->count(),
         ];

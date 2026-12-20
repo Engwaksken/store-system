@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\RequestStatus;
 use App\Enums\Role;
 use App\Models\Expense;
+use App\Models\ExpenseClaim;
 use App\Models\InventoryItem;
 use App\Models\MaterialIssueLine;
 use App\Models\MaterialRequest;
@@ -12,12 +13,15 @@ use App\Models\Project;
 use App\Models\PurchaseOrder;
 use App\Models\StockMovement;
 use App\Models\StockReturnLine;
+use App\Models\Store;
+use App\Services\InsightsService;
 use App\Services\ProjectCostService;
+use App\Support\ListPage;
+use App\Support\Pdf;
+use App\Support\XlsxWriter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use App\Support\Pdf;
-use App\Support\XlsxWriter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -31,6 +35,7 @@ class ReportController extends Controller
         'stock' => ['Stock', 'fa-boxes-stacked', 'What is in the stores and how it moved.'],
         'procurement' => ['Procurement & approvals', 'fa-clipboard-check', 'Requests in the pipeline and money already promised.'],
         'finance' => ['Project finance', 'fa-chart-pie', 'Spend against budget, by project, cost code and BOQ line.'],
+        'insights' => ['Insights', 'fa-lightbulb', 'Where material is lost, which suppliers deliver, and what to order next.'],
     ];
 
     /**
@@ -48,10 +53,15 @@ class ReportController extends Controller
         'reports.boq' => ['Consumption per BOQ line', 'Materials used against each bill-of-quantities line.', 'fa-list-check', 'finance', 'view-finance-reports'],
         'reports.issued' => ['Materials issued by project', 'Quantities and value issued, less returns, per project and item.', 'fa-truck-ramp-box', 'finance', 'view-finance-reports'],
         'reports.expenses' => ['Cash expenses by project', 'Cash spend per project and expense category.', 'fa-money-bill-wave', 'finance', 'view-finance-reports'],
+        'reports.wastage' => ['Wastage: issued vs BOQ', 'Materials used on each project against the BOQ quantity, with over-use and unplanned items flagged.', 'fa-triangle-exclamation', 'insights', 'view-finance-reports'],
+        'reports.shrinkage' => ['Stock losses', 'Stock lost or found in counts and adjustments, per store and item, with value.', 'fa-magnifying-glass-minus', 'insights', 'view-stock-ledger'],
+        'reports.suppliers' => ['Supplier scorecard', 'On-time delivery, fill rate, short deliveries and invoice price differences per supplier.', 'fa-star-half-stroke', 'insights', 'view-finance-reports'],
+        'reports.reorder' => ['Reorder suggestions', 'Daily use, days of stock left, lead time and how much to order now.', 'fa-cart-arrow-down', 'insights', 'view-reports'],
     ];
 
     /** Screen-only column hints (exports are unchanged): headers shown as badges, and percentage headers shown with a bar. */
-    private const BADGE_COLUMNS = ['Status', 'Flag'];
+    private const BADGE_COLUMNS = ['Status', 'Flag', 'Rating'];
+
     private const PERCENT_COLUMNS = ['Used', 'Actual+committed'];
 
     public function index()
@@ -98,7 +108,9 @@ class ReportController extends Controller
         $showCost = Gate::allows('view-stock-value');
         $format = $request->query('format');
         // The screen shows the latest movements (the page renders every row); exports go further, PDF least (dompdf is memory-hungry).
-        $limit = match ($format) { 'csv', 'xlsx' => 5000, 'pdf' => 500, default => 1000 };
+        $limit = match ($format) {
+            'csv', 'xlsx' => 5000, 'pdf' => 500, default => 1000
+        };
         $q = StockMovement::with('item:id,sku,name', 'project:id,code', 'actor:id,name', 'store:id,code')
             ->when($request->filled('store_id'), fn ($q) => $q->where('store_id', $request->integer('store_id')))
             ->when($request->filled('item_id'), fn ($q) => $q->where('item_id', $request->integer('item_id')))
@@ -248,12 +260,76 @@ class ReportController extends Controller
         $pos = PurchaseOrder::with('project', 'supplier', 'costCode', 'lines')->whereIn('status', PurchaseOrder::RECEIVABLE)->whereNotNull('project_id')
             ->tap(fn ($q) => $this->scopeProjects($q, $request, 'project_id'))->orderBy('id')->get()
             ->map(fn ($po) => [$po->project->code, 'Purchase order', $po->po_no, $po->supplier->name, $po->costCode?->code ?? '', $po->order_date->format('Y-m-d'), $po->openValue()]);
-        $claims = \App\Models\ExpenseClaim::with('project', 'claimant', 'costCode')->where('status', 'approved')
+        $claims = ExpenseClaim::with('project', 'claimant', 'costCode')->where('status', 'approved')
             ->tap(fn ($q) => $this->scopeProjects($q, $request, 'project_id'))->orderBy('id')->get()
             ->map(fn ($c) => [$c->project->code, 'Approved claim', $c->claim_no, $c->claimant->name, $c->costCode?->code ?? '', $c->incurred_on->format('Y-m-d'), (string) $c->amount]);
 
         return $this->respond($request, 'Open commitments', ['Project', 'Type', 'Document', 'Supplier / claimant', 'Cost code', 'Date', 'Open value ('.currency().')'],
-            $pos->concat($claims)->sortBy(0)->values(), numeric: [6], totals: [6], filters: ['project'], money: [6]);
+            $pos->concat($claims)->sortBy(fn ($r) => $r[0])->values(), numeric: [6], totals: [6], filters: ['project'], money: [6]);
+    }
+
+    // ---------------------------------------------------------------- insights
+
+    public function wastage(Request $request, InsightsService $insights)
+    {
+        Gate::authorize('view-finance-reports');
+        $ids = Project::query()->tap(fn ($q) => $this->scopeProjects($q, $request, 'projects.id'))->pluck('id')->all();
+        $rows = $insights->wastage($ids)->map(fn ($r) => [
+            $r->project->code, $r->item->sku, $r->item->name, $r->item->unit->abbreviation, $r->boq_qty ?? '', $r->issued, $r->returned, $r->net,
+            $r->variance ?? '', $r->pct === null ? '' : $r->pct.'%', $r->net_value, $r->flag,
+        ]);
+
+        return $this->respond($request, 'Wastage: issued vs BOQ', ['Project', 'SKU', 'Item', 'Unit', 'BOQ qty', 'Issued', 'Returned', 'Net used', 'Over / (under) BOQ', 'Used', 'Net value ('.currency().')', 'Flag'],
+            $rows, numeric: [4, 5, 6, 7, 8, 10], totals: [10], filters: ['project'], money: [10],
+            note: 'OVER: net use more than '.InsightsService::WASTAGE_TOLERANCE_PCT.'% above the BOQ. NEAR: 90% of the BOQ used. NOT IN BOQ: issued to the project but no BOQ line names the item. '
+                .'Compare against progress on site: 80% used on a job 40% done is a warning even without a flag. BOQ lines count when they are linked to a stock item; a BOQ unit that matches one of the item\'s units (e.g. t for steel) is converted.');
+    }
+
+    public function shrinkage(Request $request, InsightsService $insights)
+    {
+        Gate::authorize('view-stock-ledger');
+        [$from, $to] = ListPage::rangeFor($request);
+        $showValue = Gate::allows('view-stock-value');
+        $rows = $insights->shrinkage($request->filled('store_id') ? $request->integer('store_id') : null, $from, $to)->map(fn ($r) => array_merge([
+            $r->store->code, $r->item->sku, $r->item->name, $r->item->unit->abbreviation, $r->count_loss, $r->count_gain, $r->write_off, $r->added, $r->net, $r->events,
+        ], $showValue ? [$r->net_value] : [], [$r->flag]));
+        $headers = ['Store', 'SKU', 'Item', 'Unit', 'Count losses', 'Count gains', 'Written off', 'Added by hand', 'Net', 'Events'];
+        if ($showValue) {
+            $headers[] = 'Net value ('.currency().')';
+        }
+        $headers[] = 'Flag';
+
+        return $this->respond($request, 'Stock losses', $headers, $rows, numeric: $showValue ? [4, 5, 6, 7, 8, 9, 10] : [4, 5, 6, 7, 8, 9], totals: $showValue ? [10] : [],
+            filters: ['store', 'dates'], money: $showValue ? [10] : [],
+            note: 'Count losses and gains come from approved stock counts; written off and added by hand are manual adjustments. Value at today\'s average cost. Repeated losses on the same item or store deserve a closer look.');
+    }
+
+    public function suppliers(Request $request, InsightsService $insights)
+    {
+        Gate::authorize('view-finance-reports');
+        [$from, $to] = ListPage::rangeFor($request);
+        $rows = $insights->supplierScorecard($from, $to)->map(fn ($r) => [
+            $r->supplier->code, $r->supplier->name, $r->orders, $r->value, $r->on_time_pct === null ? '' : $r->on_time_pct.'%',
+            $r->avg_days_late ?? '', $r->fill_pct === null ? '' : $r->fill_pct.'%', $r->short_closed, $r->price_variance, $r->rating,
+        ]);
+
+        return $this->respond($request, 'Supplier scorecard', ['Code', 'Supplier', 'Orders', 'Ordered ('.currency().')', 'On time', 'Avg days late', 'Fill rate', 'Closed short', 'Invoiced above PO price ('.currency().')', 'Rating'],
+            $rows, numeric: [2, 3, 5, 7, 8], totals: [3, 8], filters: ['dates'], money: [3, 8],
+            note: 'Orders placed in the period. On time: delivered in full by the expected date (orders with an expected date that are due). Fill rate: quantity received against quantity ordered on due orders. '
+                .'Rating averages on-time and fill rate: GOOD 90%+, FAIR 75%+, POOR below. NEW: nothing due yet.');
+    }
+
+    public function reorder(Request $request, InsightsService $insights)
+    {
+        Gate::authorize('view-reports');
+        $rows = $insights->reorder($request->filled('store_id') ? $request->integer('store_id') : null)->map(fn ($r) => [
+            $r->item->sku, $r->item->name, $r->item->unit->abbreviation, $r->on_hand, $r->used, $r->daily, $r->cover_days ?? '', $r->on_order, $r->lead_days, $r->min, $r->suggest, $r->flag,
+        ]);
+
+        return $this->respond($request, 'Reorder suggestions', ['SKU', 'Item', 'Unit', 'On hand', 'Used ('.InsightsService::USAGE_DAYS.' days)', 'Per day', 'Days left', 'On order', 'Lead time (days)', 'Min level', 'Suggested order', 'Flag'],
+            $rows, numeric: [3, 4, 5, 6, 7, 8, 9, 10], filters: ['store'],
+            note: 'Use is issues less returns over the last '.InsightsService::USAGE_DAYS.' days. Lead time is the average from order to delivery on past purchase orders ('.InsightsService::DEFAULT_LEAD_DAYS.' days when unknown). '
+                .'The suggestion covers the lead time plus '.InsightsService::COVER_DAYS.' days above the minimum level, less stock on hand and on order. ORDER NOW: stock and open orders run out before a new delivery could arrive.');
     }
 
     // ---------------------------------------------------------------- helpers
@@ -272,7 +348,7 @@ class ReportController extends Controller
     /** Period preset (this month, last quarter ...) or custom from/to, shared with the list pages. */
     private function dateRange(Builder $q, Request $request, string $column): void
     {
-        [$from, $to] = \App\Support\ListPage::rangeFor($request);
+        [$from, $to] = ListPage::rangeFor($request);
         if ($from) {
             $q->whereDate($column, '>=', $from->toDateString());
         }
@@ -306,7 +382,7 @@ class ReportController extends Controller
 
                 return response()->download($path, $file.'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend();
             case 'pdf':
-                [$from, $to] = \App\Support\ListPage::rangeFor($request);
+                [$from, $to] = ListPage::rangeFor($request);
                 $filterText = collect($request->only(['store_id', 'project_id', 'item_id', 'type']))->filter()
                     ->map(fn ($v, $k) => str_replace('_id', '', $k).': '.$v)
                     ->when($from || $to, fn ($c) => $c->prepend('Period: '.($from?->format('d M Y') ?? 'start').' - '.($to?->format('d M Y') ?? 'today')))
@@ -332,7 +408,7 @@ class ReportController extends Controller
             'projects' => in_array('project', $filters) ? Project::visibleTo($user)
                 ->when($user->role === Role::ProjectManager, fn ($q) => $q->where('manager_id', $user->id))->orderBy('code')->get() : collect(),
             'items' => in_array('item', $filters) ? InventoryItem::orderBy('name')->get(['id', 'name']) : collect(),
-            'stores' => in_array('store', $filters) ? \App\Models\Store::orderBy('id')->get() : collect(),
+            'stores' => in_array('store', $filters) ? Store::orderBy('id')->get() : collect(),
         ]);
     }
 

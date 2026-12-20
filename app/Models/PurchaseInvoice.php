@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class PurchaseInvoice extends Model
 {
     public const MATCH = ['matched' => 'Matched', 'exception' => 'Match exception', 'exception_approved' => 'Exception approved'];
+
     public const PAYMENT = ['unpaid' => 'Unpaid', 'partially_paid' => 'Partially paid', 'paid' => 'Paid'];
 
     protected $fillable = ['pi_no', 'supplier_id', 'supplier_invoice_no', 'purchase_order_id', 'invoice_date', 'due_date',
@@ -21,12 +22,41 @@ class PurchaseInvoice extends Model
             'amount_paid' => 'decimal:2', 'exception_approved_at' => 'datetime', 'recorded_by' => 'integer'];
     }
 
-    public function supplier(): BelongsTo { return $this->belongsTo(Supplier::class); }
-    public function order(): BelongsTo { return $this->belongsTo(PurchaseOrder::class, 'purchase_order_id'); }
-    public function recorder(): BelongsTo { return $this->belongsTo(User::class, 'recorded_by'); }
-    public function exceptionApprover(): BelongsTo { return $this->belongsTo(User::class, 'exception_approved_by'); }
-    public function lines(): HasMany { return $this->hasMany(PurchaseInvoiceLine::class); }
-    public function payments(): HasMany { return $this->hasMany(SupplierPayment::class); }
+    /** @return BelongsTo<Supplier, $this> */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    /** @return BelongsTo<PurchaseOrder, $this> */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseOrder::class, 'purchase_order_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function exceptionApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'exception_approved_by');
+    }
+
+    /** @return HasMany<PurchaseInvoiceLine, $this> */
+    public function lines(): HasMany
+    {
+        return $this->hasMany(PurchaseInvoiceLine::class);
+    }
+
+    /** @return HasMany<SupplierPayment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SupplierPayment::class);
+    }
 
     public function isPayable(): bool
     {
@@ -40,11 +70,15 @@ class PurchaseInvoice extends Model
 
     public function matchTone(): string
     {
-        return match ($this->match_status) { 'matched' => 'approved', 'exception' => 'rejected', default => 'partial' };
+        return match ($this->match_status) {
+            'matched' => 'approved', 'exception' => 'rejected', default => 'partial'
+        };
     }
 
     public function paymentTone(): string
     {
-        return match ($this->payment_status) { 'paid' => 'approved', 'partially_paid' => 'partial', default => 'pending' };
+        return match ($this->payment_status) {
+            'paid' => 'approved', 'partially_paid' => 'partial', default => 'pending'
+        };
     }
 }

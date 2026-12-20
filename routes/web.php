@@ -290,4 +290,8 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::get('reports/cost-codes', [ReportController::class, 'costCodes'])->name('reports.cost-codes');
     Route::get('reports/boq-consumption', [ReportController::class, 'boqConsumption'])->name('reports.boq');
     Route::get('reports/commitments', [ReportController::class, 'commitments'])->name('reports.commitments');
+    Route::get('reports/wastage', [ReportController::class, 'wastage'])->name('reports.wastage');
+    Route::get('reports/stock-losses', [ReportController::class, 'shrinkage'])->name('reports.shrinkage');
+    Route::get('reports/supplier-scorecard', [ReportController::class, 'suppliers'])->name('reports.suppliers');
+    Route::get('reports/reorder', [ReportController::class, 'reorder'])->name('reports.reorder');
 });

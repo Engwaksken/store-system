@@ -18,7 +18,8 @@
     $badgeTone = function ($v) {
         $u = strtoupper((string) $v);
         return match (true) {
-            in_array($u, ['LOW', 'OVER'], true) => 'rejected',
+            in_array($u, ['LOW', 'OVER', 'LOSS', 'POOR', 'ORDER NOW'], true) => 'rejected',
+            in_array($u, ['OK', 'GOOD'], true) => 'approved',
             in_array($u, ['WARN', 'ON_HOLD', 'ON HOLD'], true) => 'pending',
             in_array($u, ['ACTIVE', 'OPEN'], true) => 'approved',
             in_array($u, ['COMPLETED', 'CLOSED', 'CANCELLED', 'ARCHIVED'], true) => 'muted',

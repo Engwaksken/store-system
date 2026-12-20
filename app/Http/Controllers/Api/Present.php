@@ -166,7 +166,7 @@ final class Present
             'project' => self::project($c->project), 'claimant' => self::person($c->claimant),
             'category' => $c->category ? ['id' => $c->category->id, 'name' => $c->category->name] : null,
             'cost_code' => $c->costCode ? ['id' => $c->costCode->id, 'code' => $c->costCode->code, 'name' => $c->costCode->name] : null,
-            'incurred_on' => $c->incurred_on?->toDateString(), 'amount' => self::money($c->amount), 'description' => $c->description,
+            'incurred_on' => $c->incurred_on->toDateString(), 'amount' => self::money($c->amount), 'description' => $c->description,
             'has_receipt' => (bool) $c->receipt_path,
             'receipt_url' => $c->receipt_path ? route('api.claims.receipt', $c) : null,
             'decision_reason' => $c->decision_reason, 'updated_at' => self::time($c->updated_at),

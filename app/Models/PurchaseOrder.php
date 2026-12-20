@@ -7,8 +7,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** Status, decision and quantity counters are written only by PurchasingService / GoodsReceiptService / PurchaseInvoiceService. */
+/**
+ * Status, decision and quantity counters are written only by PurchasingService / GoodsReceiptService / PurchaseInvoiceService.
+ *
+ * @property int $id
+ * @property string $po_no
+ * @property int $supplier_id
+ * @property int|null $project_id
+ * @property int $store_id
+ * @property string $status
+ * @property Carbon $order_date
+ * @property Carbon|null $expected_on
+ * @property string $total
+ */
 class PurchaseOrder extends Model
 {
     public const STATUSES = [
@@ -30,18 +43,70 @@ class PurchaseOrder extends Model
             'created_by' => 'integer', 'project_id' => 'integer', 'store_id' => 'integer', 'lock_version' => 'integer'];
     }
 
-    public function supplier(): BelongsTo { return $this->belongsTo(Supplier::class); }
-    public function requisition(): BelongsTo { return $this->belongsTo(PurchaseRequisition::class, 'purchase_requisition_id'); }
-    public function quote(): BelongsTo { return $this->belongsTo(SupplierQuote::class, 'supplier_quote_id'); }
-    public function project(): BelongsTo { return $this->belongsTo(Project::class); }
-    public function store(): BelongsTo { return $this->belongsTo(Store::class); }
-    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
-    public function decider(): BelongsTo { return $this->belongsTo(User::class, 'decided_by'); }
-    public function lines(): HasMany { return $this->hasMany(PurchaseOrderLine::class); }
-    public function receipts(): HasMany { return $this->hasMany(StockReceipt::class); }
-    public function invoices(): HasMany { return $this->hasMany(PurchaseInvoice::class); }
+    /** @return BelongsTo<Supplier, $this> */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
 
-    public function statusLabel(): string { return self::STATUSES[$this->status] ?? $this->status; }
+    /** @return BelongsTo<PurchaseRequisition, $this> */
+    public function requisition(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseRequisition::class, 'purchase_requisition_id');
+    }
+
+    /** @return BelongsTo<SupplierQuote, $this> */
+    public function quote(): BelongsTo
+    {
+        return $this->belongsTo(SupplierQuote::class, 'supplier_quote_id');
+    }
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    /** @return BelongsTo<Store, $this> */
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function decider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /** @return HasMany<PurchaseOrderLine, $this> */
+    public function lines(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderLine::class);
+    }
+
+    /** @return HasMany<StockReceipt, $this> */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(StockReceipt::class);
+    }
+
+    /** @return HasMany<PurchaseInvoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(PurchaseInvoice::class);
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status] ?? $this->status;
+    }
 
     public function tone(): string
     {
@@ -51,7 +116,10 @@ class PurchaseOrder extends Model
         };
     }
 
-    public function isReceivable(): bool { return in_array($this->status, self::RECEIVABLE, true); }
+    public function isReceivable(): bool
+    {
+        return in_array($this->status, self::RECEIVABLE, true);
+    }
 
     /** Value ordered but not yet received (open commitment). */
     public function openValue(): string
@@ -79,6 +147,7 @@ class PurchaseOrder extends Model
         return $q->whereRaw('1 = 0');
     }
 
+    /** @return BelongsTo<CostCode, $this> */
     public function costCode(): BelongsTo
     {
         return $this->belongsTo(CostCode::class);
