@@ -92,7 +92,7 @@ Legend: ✅ done and covered by automated tests · 🟡 done, needs owner or sta
 | B-61 | Owner dashboard: cross-module queues, payables, open POs, stock value by store, budget flags | ✅ | `PageSmokeTest` |
 | B-62 | Query budget: list/dashboard queries do not grow per pending item | ✅ | `test_dashboard_and_approvals_queries_do_not_grow_per_pending_request` |
 | B-63 | MFA: authenticator-app two-step sign-in, required per role | ✅ | `TwoFactorTest` |
-| B-64 | Load test on the production host | ⬜ | Run during UAT on the real server |
+| B-64 | Load test on the production host | ⬜ | Tool ready: `php artisan cms:load-test` (`docs/DEPLOYMENT.md` §12); run during UAT on the real server |
 
 ## Phase 6: UAT, go-live & handover
 | ID | Item | Status | Evidence |

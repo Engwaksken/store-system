@@ -148,3 +148,20 @@ It launches 8 parallel processes that try to (1) take the last 5 units for 8 com
   can reach (same office network or VPN). Enter its address and the company name exactly as in Tally.
 - Then *Load accounts*, map purchases, bank/cash and expenses, set the start date (nothing older is sent) and turn on
   automatic sync. `cms:accounting-sync` runs every 15 minutes from the scheduler; *Sync now* runs it by hand.
+
+## 12. Load test (UAT B-64)
+Run from any PC with PHP and this code (not necessarily the server), outside working hours. It only reads: it signs in
+through the app API and opens the busiest screens (dashboard, approvals, requests, stock, vouchers, notifications,
+reports) like real people, pausing a few seconds on each.
+```bash
+# accounts.csv: one "email,password" per line, real accounts without two-step sign-in (e.g. UAT users)
+php artisan cms:load-test https://store.example.com --accounts=accounts.csv --users=30 --seconds=300 --think=3
+```
+- Size `--users` at about twice the people expected online at the busiest hour.
+- The API allows 120 requests a minute per account, so use one account per ~5 simulated people; the command warns
+  when an account would go over and counts 429 answers apart from real failures.
+- **Pass mark**: 95% of answers under 1.5 s (`--p95=1500`) and under 1% failures. Record the two result tables in
+  `docs/UAT_EVIDENCE.md`. If it fails, look at the per-screen table: the slowest screen is where to tune first.
+- Watch *System health* during the run; any error it lists is a finding even if the run passes.
+- `--think=0` turns it into a stress test (as fast as the server answers) to find the breaking point; do that on
+  staging only.
