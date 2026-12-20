@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BrandingController;
 use App\Http\Controllers\Api\ClaimController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\MaterialRequestController;
@@ -35,6 +36,13 @@ Route::prefix('v1')->name('api.')->group(function () {
         Route::post('auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1')->name('change-password');
 
         Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        // Tools & equipment
+        Route::get('equipment', [EquipmentController::class, 'index'])->name('equipment.index');
+        Route::get('equipment/options', [EquipmentController::class, 'options'])->name('equipment.options');
+        Route::get('equipment/{equipment}', [EquipmentController::class, 'show'])->whereNumber('equipment')->name('equipment.show');
+        Route::post('equipment/{equipment}/{action}', [EquipmentController::class, 'act'])->whereNumber('equipment')
+            ->whereIn('action', ['check-out', 'check-in', 'repair', 'repaired', 'lost', 'found', 'retire'])->middleware('throttle:30,1')->name('equipment.act');
         Route::get('reports', ReportController::class)->middleware('throttle:30,1')->name('reports');
 
         Route::get('approvals', [MaterialRequestController::class, 'approvals'])->name('approvals');

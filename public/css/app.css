@@ -675,3 +675,8 @@ tbody tr.row-selected td, tbody tr.row-selected:hover td { background: var(--inf
 .scan-bar input[type=text] { max-width: 22rem; }
 .scan-bar .scan-msg { font-size: .9em; }
 .scan-video { width: 100%; max-width: 420px; border-radius: 8px; background: #000; }
+
+/* Definition lists (detail panels) */
+dl.details { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.25rem; margin: 0; }
+dl.details dt { color: var(--muted, #667085); }
+dl.details dd { margin: 0; }

@@ -19,6 +19,8 @@ class UserCan {
     this.viewReturns = false,
     this.viewPurchasing = false,
     this.decidePurchasing = false,
+    this.viewEquipment = false,
+    this.registerEquipment = false,
   });
 
   final bool approveRequests;
@@ -49,6 +51,10 @@ class UserCan {
   /// Owner/Admin and Overall Manager approve requisitions (incl. restock) and orders.
   final bool decidePurchasing;
 
+  /// Tools & equipment list (everyone but plain staff) and check-out / return (storekeeper, admin).
+  final bool viewEquipment;
+  final bool registerEquipment;
+
   /// Anything for the Store menu.
   bool get anyStoreOps => issueStock || manageStock || viewReceipts || viewTransfers || viewReturns || viewPurchasing;
 
@@ -70,6 +76,8 @@ class UserCan {
         viewReturns: asBool(json['view_returns']),
         viewPurchasing: asBool(json['view_purchasing']),
         decidePurchasing: asBool(json['decide_purchasing']),
+        viewEquipment: asBool(json['view_equipment']),
+        registerEquipment: asBool(json['register_equipment']),
       );
 
   Json toJson() => {
@@ -90,6 +98,8 @@ class UserCan {
         'view_returns': viewReturns,
         'view_purchasing': viewPurchasing,
         'decide_purchasing': decidePurchasing,
+        'view_equipment': viewEquipment,
+        'register_equipment': registerEquipment,
       };
 }
 

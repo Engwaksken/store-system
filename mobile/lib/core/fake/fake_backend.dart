@@ -169,6 +169,18 @@ class FakeBackend {
           return _itemList(userId, query);
         case ('GET', ['items', final id]):
           return _itemDetail(userId, id);
+        case ('GET', ['equipment']):
+          return _equipmentList(userId, query);
+        case ('GET', ['equipment', 'options']):
+          return FakeResponse(200, {
+            'projects': _projects,
+            'users': [for (final u in _users.values) {'id': u['id'], 'name': u['name']}],
+            'conditions': [for (final c in _eqConditions.entries) {'key': c.key, 'label': c.value}],
+          });
+        case ('GET', ['equipment', final id]):
+          return _withEquipment(id, (e) => FakeResponse(200, {'data': _equipmentJson(e, userId, history: true)}));
+        case ('POST', ['equipment', final id, final action]):
+          return _withEquipment(id, (e) => _equipmentAct(e, userId, action, json));
         case ('GET', ['stores']):
           return FakeResponse(200, {'data': _stores});
         case ('GET', ['claims']):
@@ -334,6 +346,106 @@ class FakeBackend {
   }
 
   bool _can(int userId, String key) => (_users[userId]!['can'] as Map)[key] == true;
+
+  // ---------------------------------------------------------------- tools & equipment
+
+  final _equipment = <Map<String, dynamic>>[];
+  static const _eqConditions = {'good': 'Good', 'fair': 'Fair', 'poor': 'Poor', 'damaged': 'Damaged'};
+  static const _eqStatuses = {
+    'available': 'Available',
+    'checked_out': 'Checked out',
+    'maintenance': 'In maintenance',
+    'lost': 'Lost',
+    'retired': 'Retired',
+  };
+
+  FakeResponse _equipmentList(int userId, Map<String, dynamic> query) {
+    if (!_can(userId, 'view_equipment')) return const FakeResponse(403, {'message': 'This action is unauthorized.'});
+    final code = '${query['code'] ?? ''}'.trim().toLowerCase();
+    final q = '${query['q'] ?? ''}'.trim().toLowerCase();
+    final status = '${query['status'] ?? ''}';
+    final list = _equipment.where((e) {
+      if (code.isNotEmpty && '${e['asset_no']}'.toLowerCase() != code) return false;
+      if (q.isNotEmpty && !'${e['asset_no']} ${e['name']}'.toLowerCase().contains(q)) return false;
+      if (status == 'overdue') return _eqOverdue(e);
+      return status.isEmpty || e['status'] == status;
+    }).map((e) => _equipmentJson(e, userId)).toList();
+    return FakeResponse(200, _paginate(list, query));
+  }
+
+  bool _eqOverdue(Map<String, dynamic> e) =>
+      e['status'] == 'checked_out' && e['due_on'] != null && '${e['due_on']}'.compareTo(_ymd(DateTime.now())) < 0;
+
+  FakeResponse _withEquipment(String id, FakeResponse Function(Map<String, dynamic>) f) {
+    final e = _equipment.where((e) => '${e['id']}' == id).firstOrNull;
+    return e == null ? const FakeResponse(404, {'message': 'Not found.'}) : f(e);
+  }
+
+  Map<String, dynamic> _equipmentJson(Map<String, dynamic> e, int userId, {bool history = false}) => {
+        ...e,
+        'status_label': _eqStatuses[e['status']],
+        'overdue': _eqOverdue(e),
+        'home_store': _stores.first,
+        'project': _projects.where((p) => p['id'] == e['project_id']).firstOrNull,
+        'can_operate': _can(userId, 'register_equipment'),
+        if (history) 'history': (e['history'] as List).reversed.toList(),
+      };
+
+  FakeResponse _equipmentAct(Map<String, dynamic> e, int userId, String action, Map<String, dynamic> json) {
+    if (!_can(userId, 'register_equipment')) return const FakeResponse(403, {'message': 'This action is unauthorized.'});
+    const from = {
+      'check-out': ['available'],
+      'check-in': ['checked_out'],
+      'repair': ['available'],
+      'repaired': ['maintenance'],
+      'lost': ['available', 'checked_out', 'maintenance'],
+      'found': ['lost'],
+      'retire': ['available', 'maintenance', 'lost'],
+    };
+    if (!(from[action]?.contains(e['status']) ?? false)) {
+      return FakeResponse(409, {'message': '${e['asset_no']} is ${_eqStatuses[e['status']]}; it cannot be changed that way now.'});
+    }
+    final condition = json['condition'] as String?;
+    final notes = json['notes'] as String?;
+    String? holder;
+    switch (action) {
+      case 'check-out':
+        final holderId = json['holder_id'] as int?;
+        holder = holderId != null ? (_users[holderId]?['name'] as String?) : (json['holder_name'] as String?);
+        if (json['project_id'] == null) throw _Validation({'project_id': ['Choose an open project.']});
+        if ((holder ?? '').isEmpty) throw _Validation({'holder_name': ['Choose who takes it, or type their name.']});
+        e.addAll({'status': 'checked_out', 'project_id': json['project_id'], 'holder': holder, 'holder_id': holderId, 'due_on': json['due_on']});
+      case 'check-in':
+        if (condition == 'damaged' && (notes ?? '').isEmpty) throw _Validation({'notes': ['Say what is damaged.']});
+        holder = e['holder'] as String?;
+        e.addAll({'status': condition == 'damaged' ? 'maintenance' : 'available', 'condition': condition, 'project_id': null, 'holder': null, 'holder_id': null, 'due_on': null});
+      case 'repair':
+        e['status'] = 'maintenance';
+      case 'repaired' || 'found':
+        e.addAll({'status': condition == 'damaged' ? 'maintenance' : 'available', 'condition': condition});
+      case 'lost':
+        e.addAll({'status': 'lost', 'project_id': null, 'holder': null, 'holder_id': null, 'due_on': null});
+      case 'retire':
+        e['status'] = 'retired';
+    }
+    (e['history'] as List).add({
+      'type_label': const {
+        'check-out': 'Checked out',
+        'check-in': 'Returned',
+        'repair': 'Sent for repair',
+        'repaired': 'Repaired',
+        'lost': 'Reported lost',
+        'found': 'Found',
+        'retire': 'Retired',
+      }[action],
+      'holder': holder,
+      'condition': condition,
+      'notes': notes,
+      'by': _users[userId]!['name'],
+      'at': _iso(DateTime.now()),
+    });
+    return FakeResponse(200, {'data': _equipmentJson(e, userId)});
+  }
 
   // ---------------------------------------------------------------- dashboard
 
@@ -1332,6 +1444,8 @@ class FakeBackend {
       'view_returns': true,
       'view_purchasing': true,
       'decide_purchasing': true,
+      'view_equipment': true,
+      'register_equipment': true,
     };
     _users[3] = user(3, 'Brian Okello', 'brian@kemmy.test', 'project_manager', 'Project Manager', pmCan);
     _users[5] = user(5, 'Jane Akello', 'engineer@kemmy.test', 'site_engineer', 'Site Engineer', const {
@@ -1354,6 +1468,14 @@ class FakeBackend {
       {'id': 1, 'code': 'PRJ-001', 'name': 'Kira Road Apartments'},
       {'id': 2, 'code': 'PRJ-002', 'name': 'Ntinda Office Block'},
       {'id': 3, 'code': 'PRJ-003', 'name': 'Mukono Warehouse'},
+    ]);
+    _equipment.addAll([
+      {'id': 1, 'asset_no': 'EQ-0001', 'name': 'Concrete mixer 350L', 'category': 'Plant', 'serial_no': 'MX-7781', 'status': 'available', 'condition': 'good', 'history': <Map<String, dynamic>>[]},
+      {
+        'id': 2, 'asset_no': 'EQ-0002', 'name': 'Poker vibrator', 'category': 'Plant', 'status': 'checked_out', 'condition': 'good',
+        'project_id': 1, 'holder': 'Okello (subcontractor)', 'due_on': _ymd(DateTime.now().subtract(const Duration(days: 3))),
+        'history': <Map<String, dynamic>>[],
+      },
     ]);
     _stores.addAll([
       {'id': 1, 'code': 'MAIN', 'name': 'Main Store'},

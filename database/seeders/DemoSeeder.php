@@ -3,28 +3,29 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\BoqItem;
+use App\Models\CostCode;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\InventoryCategory;
 use App\Models\InventoryItem;
 use App\Models\InventoryUnit;
 use App\Models\Project;
+use App\Models\ProjectBudget;
+use App\Models\Store;
+use App\Models\Supplier;
 use App\Models\User;
+use App\Services\EquipmentService;
+use App\Services\ExpenseClaimService;
+use App\Services\GoodsReceiptService;
 use App\Services\IssueService;
+use App\Services\PurchaseInvoiceService;
+use App\Services\PurchasingService;
 use App\Services\RequestWorkflow;
 use App\Services\StockCountService;
 use App\Services\StockReturnService;
 use App\Services\StockService;
 use App\Services\StockTransferService;
-use App\Models\Store;
-use App\Models\BoqItem;
-use App\Models\CostCode;
-use App\Models\ProjectBudget;
-use App\Services\ExpenseClaimService;
-use App\Models\Supplier;
-use App\Services\GoodsReceiptService;
-use App\Services\PurchaseInvoiceService;
-use App\Services\PurchasingService;
 use Illuminate\Database\Seeder;
 
 /**
@@ -188,6 +189,16 @@ class DemoSeeder extends Seeder
         $c2 = $claims->submit($s1, ['project_id' => $p1->id, 'category_id' => ExpenseCategory::where('name', 'Casual labour')->value('id'), 'cost_code_id' => $cc('08-LAB'), 'incurred_on' => now()->subDay()->toDateString(), 'amount' => 240000, 'description' => 'Two casuals for 3 days, slab prep']);
         $claims->decide($pm1, $c2, 'approved', null);
         $claims->submit($s2, ['project_id' => $p2->id, 'category_id' => $catId, 'incurred_on' => now()->toDateString(), 'amount' => 60000, 'description' => 'Fuel for water pump']);
+
+        // Tools & equipment: one out on site, one overdue, one in repair, one available.
+        $eqs = app(EquipmentService::class);
+        $mkEq = fn ($no, $name, $cat) => $eqs->register($sk, ['asset_no' => $no, 'name' => $name, 'category' => $cat, 'condition' => 'good', 'home_store_id' => Store::DEFAULT_ID, 'purchase_cost' => 2500000]);
+        $eqs->checkOut($sk, $mkEq('EQ-0001', 'Concrete mixer 350L', 'Plant'), ['project_id' => $p1->id, 'holder_id' => $s1->id, 'due_on' => now()->addDays(10)->toDateString()]);
+        $late = $mkEq('EQ-0002', 'Poker vibrator', 'Plant');
+        $eqs->checkOut($sk, $late, ['project_id' => $p1->id, 'holder_name' => 'Okello (subcontractor)', 'due_on' => now()->toDateString()]);
+        $late->forceFill(['due_on' => now()->subDays(3)->toDateString()])->save(); // overdue for the demo
+        $eqs->sendForRepair($sk, $mkEq('EQ-0003', 'Angle grinder 230mm', 'Power tools'), 'Worn brushes');
+        $mkEq('EQ-0004', 'Laser level', 'Survey');
 
         $this->command?->info('Demo data loaded. All demo accounts use password Demo12345: owner@, overall@, pm1@, pm2@, store@, sitestore@, accounts@, buyer@, auditor@, staff1@, staff2@demo.test');
     }

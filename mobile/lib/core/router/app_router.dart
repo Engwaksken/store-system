@@ -10,6 +10,8 @@ import '../../features/claims/presentation/claim_detail_screen.dart';
 import '../../features/claims/presentation/claims_list_screen.dart';
 import '../../features/claims/presentation/new_claim_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
+import '../../features/equipment/presentation/equipment_detail_screen.dart';
+import '../../features/equipment/presentation/equipment_list_screen.dart';
 import '../../features/feedback/presentation/feedback_detail_screen.dart';
 import '../../features/feedback/presentation/feedback_list_screen.dart';
 import '../../features/feedback/presentation/new_feedback_screen.dart';
@@ -159,6 +161,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'new', builder: (_, _) => const NewFeedbackScreen()),
           GoRoute(path: ':id', builder: (_, s) => FeedbackDetailScreen(id: _intParam(s, 'id'))),
         ],
+      ),
+      GoRoute(
+        path: '/equipment',
+        builder: (_, _) => const EquipmentListScreen(),
+        routes: [GoRoute(path: ':id', builder: (_, s) => EquipmentDetailScreen(id: _intParam(s, 'id')))],
       ),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(

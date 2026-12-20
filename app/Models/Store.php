@@ -44,7 +44,11 @@ class Store extends Model
         return $this->belongsTo(Project::class);
     }
 
-    /** Storekeepers assigned to this store. */
+    /**
+     * Storekeepers assigned to this store.
+     *
+     * @return BelongsToMany<User, $this>
+     */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withTimestamps();

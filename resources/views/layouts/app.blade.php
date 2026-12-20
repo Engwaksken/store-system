@@ -32,7 +32,7 @@
             <a href="{{ route('issues.index') }}" @class(['nav-link', 'active' => $is('issues.*')])><span><i class="fas fa-dolly fa-fw"></i> Issues &amp; vouchers</span>@if($issueQueueCount)<span class="count">{{ $issueQueueCount }}</span>@endif</a>
         </x-nav-group>
 
-        <x-nav-group id="store" icon="fa-warehouse" label="Store" :open="$is('items.*', 'stores.*', 'receipts.*', 'adjustments.*', 'transfers.*', 'returns.*', 'counts.*', 'catalog.*')" :count="$transferInboxCount">
+        <x-nav-group id="store" icon="fa-warehouse" label="Store" :open="$is('items.*', 'stores.*', 'receipts.*', 'adjustments.*', 'transfers.*', 'returns.*', 'counts.*', 'catalog.*', 'equipment.*')" :count="$transferInboxCount">
             <a href="{{ route('items.index', ['out' => 1]) }}" @class(['nav-link', 'active' => $is('items.*')])><span><i class="fas fa-boxes-stacked fa-fw"></i> Stock &amp; items</span>@if($outOfStockCount)<span class="count" title="Out-of-stock items">{{ $outOfStockCount }}</span>@endif</a>
             @can('viewAny', App\Models\Store::class)
                 <a href="{{ route('stores.index') }}" @class(['nav-link', 'active' => $is('stores.*')])><span><i class="fas fa-store fa-fw"></i> Stores</span></a>
@@ -49,6 +49,9 @@
             @can('view-counts')
                 <a href="{{ route('counts.index') }}" @class(['nav-link', 'active' => $is('counts.*')])><span><i class="fas fa-clipboard-check fa-fw"></i> Stock counts</span></a>
             @endcan
+            @if(auth()->user()->role !== \App\Enums\Role::Staff)
+                <a href="{{ route('equipment.index') }}" @class(['nav-link', 'active' => $is('equipment.*')])><span><i class="fas fa-toolbox fa-fw"></i> Tools &amp; equipment</span></a>
+            @endif
             @can('manage-catalog')
                 <a href="{{ route('catalog.setup') }}" @class(['nav-link', 'active' => $is('catalog.*')])><span><i class="fas fa-tags fa-fw"></i> Catalog setup</span></a>
             @endcan

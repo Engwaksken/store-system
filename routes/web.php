@@ -8,6 +8,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CostCodeController;
 use App\Http\Controllers\CustomRoleController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FeedbackController;
@@ -165,6 +166,18 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::get('counts/{count}', [StockCountController::class, 'show'])->name('counts.show');
     Route::put('counts/{count}', [StockCountController::class, 'update'])->name('counts.update');
     Route::post('counts/{count}/decide', [StockCountController::class, 'decide'])->name('counts.decide');
+
+    // Tools & equipment
+    Route::get('equipment', [EquipmentController::class, 'index'])->name('equipment.index');
+    Route::get('equipment/create', [EquipmentController::class, 'create'])->name('equipment.create');
+    Route::get('equipment/labels', [EquipmentController::class, 'labels'])->name('equipment.labels');
+    Route::get('equipment/scan', [EquipmentController::class, 'scan'])->name('equipment.scan');
+    Route::post('equipment', [EquipmentController::class, 'store'])->name('equipment.store');
+    Route::get('equipment/{equipment}', [EquipmentController::class, 'show'])->whereNumber('equipment')->name('equipment.show');
+    Route::get('equipment/{equipment}/edit', [EquipmentController::class, 'edit'])->whereNumber('equipment')->name('equipment.edit');
+    Route::put('equipment/{equipment}', [EquipmentController::class, 'update'])->whereNumber('equipment')->name('equipment.update');
+    Route::post('equipment/{equipment}/{action}', [EquipmentController::class, 'act'])->whereNumber('equipment')
+        ->whereIn('action', ['check-out', 'check-in', 'repair', 'repaired', 'lost', 'found', 'retire'])->middleware('throttle:60,1')->name('equipment.act');
 
     // Stock receipts & adjustments
     Route::get('receipts', [StockController::class, 'index'])->name('receipts.index');

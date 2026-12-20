@@ -5,8 +5,11 @@ namespace App\Providers;
 use App\Enums\RequestStatus;
 use App\Enums\Role;
 use App\Models\AppSetting;
+use App\Models\BoqItem;
+use App\Models\Equipment;
 use App\Models\Expense;
 use App\Models\ExpenseClaim;
+use App\Models\Feedback;
 use App\Models\InventoryItem;
 use App\Models\MaterialIssue;
 use App\Models\MaterialRequest;
@@ -15,11 +18,15 @@ use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
 use App\Models\StockCount;
+use App\Models\StockTransfer;
 use App\Models\Store;
+use App\Models\SupplierQuote;
 use App\Models\User;
+use App\Services\EquipmentService;
 use App\Services\ExpenseClaimService;
 use App\Services\PurchasingService;
 use App\Services\RequestWorkflow;
+use App\Support\Theme;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -41,18 +48,18 @@ class AppServiceProvider extends ServiceProvider
         $this->defineGates();
         Route::model('pr', PurchaseRequisition::class);
         Route::model('po', PurchaseOrder::class);
-        Route::model('quote', \App\Models\SupplierQuote::class);
+        Route::model('quote', SupplierQuote::class);
         Route::model('invoice', PurchaseInvoice::class);
         Route::model('claim', ExpenseClaim::class);
-        Route::model('boq', \App\Models\BoqItem::class);
+        Route::model('boq', BoqItem::class);
 
         View::composer(['layouts.app', 'layouts.guest', 'settings', 'issues.show', 'reports.table', 'pos.show'], function ($view) {
             $view->with('companyName', rescue(fn () => AppSetting::get('company_name'), null, false) ?: config('app.name'));
             $view->with('appSubtitle', rescue(fn () => AppSetting::get('app_subtitle'), null, false) ?: 'Store & Projects');
             $view->with('logoPath', rescue(fn () => AppSetting::get('logo_path'), null, false));
             $view->with('faviconPath', rescue(fn () => AppSetting::get('favicon_path'), null, false));
-            $view->with('themeCss', rescue(fn () => \App\Support\Theme::css(), '', false));
-            $view->with('fontCssUrl', rescue(fn () => \App\Support\Theme::fontCssUrl(), null, false));
+            $view->with('themeCss', rescue(fn () => Theme::css(), '', false));
+            $view->with('fontCssUrl', rescue(fn () => Theme::fontCssUrl(), null, false));
         });
         View::composer('layouts.app', function ($view) {
             $user = auth()->user();
@@ -63,7 +70,7 @@ class AppServiceProvider extends ServiceProvider
             }
             $issueQueueCount = $user && Gate::allows('issue-stock') ? MaterialRequest::readyToIssueBy($user)->count() : 0;
             $transferInboxCount = $user && $user->hasRole(Role::Admin, Role::Storekeeper)
-                ? \App\Models\StockTransfer::where('status', 'in_transit')->where('dispatched_by', '!=', $user->id)
+                ? StockTransfer::where('status', 'in_transit')->where('dispatched_by', '!=', $user->id)
                     ->whereIn('to_store_id', Store::operableBy($user)->select('id'))->count() : 0;
             $purchaseApprovalCount = 0;
             if ($user && $user->hasRole(Role::Admin, Role::OverallManager)) {
@@ -90,7 +97,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('delete-stores', $is(Role::Admin));
         Gate::define('view-activity', $is(Role::Admin, Role::OverallManager, Role::Auditor));
         Gate::define('manage-feedback', $is(Role::Admin));
-        Gate::define('view-feedback', fn (User $u, \App\Models\Feedback $f) => $f->user_id === $u->id || $u->hasRole(Role::Admin));
+        Gate::define('view-feedback', fn (User $u, Feedback $f) => $f->user_id === $u->id || $u->hasRole(Role::Admin));
 
         // Projects
         Gate::define('manage-projects', $is(Role::Admin, Role::OverallManager));
@@ -118,12 +125,18 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('decide-count', fn (User $u, StockCount $c) => $c->status === 'submitted' && $u->id !== $c->counted_by
             && $u->hasRole(Role::Admin, Role::OverallManager));
 
+        // Tools & equipment (tracked one by one; see EquipmentService)
+        Gate::define('view-equipment', fn (User $u) => true); // the list is scoped by Equipment::visibleTo
+        Gate::define('view-equipment-item', fn (User $u, Equipment $e) => Equipment::visibleTo($u)->whereKey($e->id)->exists());
+        Gate::define('register-equipment', fn (User $u) => $u->isAdmin() || ($u->role === Role::Storekeeper && Store::operableBy($u)->exists()));
+        Gate::define('operate-equipment', fn (User $u, Equipment $e) => app(EquipmentService::class)->canOperate($u, $e));
+
         // Material requests
         Gate::define('create-request', fn (User $u) => $u->isAdmin()
             || ($u->hasRole(Role::Staff, Role::ProjectManager) && Project::requestableBy($u)->exists()));
         Gate::define('view-request', fn (User $u, MaterialRequest $r) => MaterialRequest::visibleTo($u)->whereKey($r->id)->exists());
         // The requester may edit until the final decision; editing a pending request sends it back to the PM (RequestWorkflow::editPending).
-        Gate::define('edit-request', fn (User $u, MaterialRequest $r) => $u->id === $r->requester_id && in_array($r->status, \App\Services\RequestWorkflow::EDITABLE, true));
+        Gate::define('edit-request', fn (User $u, MaterialRequest $r) => $u->id === $r->requester_id && in_array($r->status, RequestWorkflow::EDITABLE, true));
         Gate::define('pm-decide', fn (User $u, MaterialRequest $r) => $r->status === RequestStatus::Submitted && app(RequestWorkflow::class)->canActAsPm($u, $r));
         Gate::define('overall-decide', fn (User $u, MaterialRequest $r) => $r->status === RequestStatus::PmApproved && app(RequestWorkflow::class)->canActAsOverall($u, $r));
         Gate::define('approve-any', $is(Role::Admin, Role::OverallManager, Role::ProjectManager));

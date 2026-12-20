@@ -61,6 +61,9 @@ final class Present
                 'view_stock_value' => $as->allows('view-stock-value'),
                 'view_claims' => true,
                 'manage_users' => $as->allows('manage-users'),
+                // Tools & equipment: everyone except plain staff sees the list; storekeepers/admin check items out.
+                'view_equipment' => $u->role !== Role::Staff,
+                'register_equipment' => $as->allows('register-equipment'),
                 'manage_feedback' => $as->allows('manage-feedback'),
                 // Store operations and purchasing (mobile Store menu).
                 'issue_stock' => $as->allows('issue-stock'),

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BoqItem;
 use App\Models\CostCode;
 use App\Models\CustomRole;
+use App\Models\Equipment;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\ExpenseClaim;
@@ -44,7 +45,7 @@ class AuditorAccessTest extends TestCase
     private const BINDINGS = [
         'project' => Project::class, 'store' => Store::class, 'transfer' => StockTransfer::class,
         'issue' => MaterialIssue::class, 'return' => StockReturn::class, 'count' => StockCount::class,
-        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'conversion' => ItemUnitConversion::class, 'receipt' => StockReceipt::class,
+        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'conversion' => ItemUnitConversion::class, 'equipment' => Equipment::class, 'receipt' => StockReceipt::class,
         'user' => User::class, 'expense' => Expense::class, 'pr' => PurchaseRequisition::class, 'quote' => SupplierQuote::class,
         'po' => PurchaseOrder::class, 'invoice' => PurchaseInvoice::class, 'supplier' => Supplier::class,
         'claim' => ExpenseClaim::class, 'boq' => BoqItem::class, 'milestone' => ProjectMilestone::class,
@@ -54,7 +55,7 @@ class AuditorAccessTest extends TestCase
     ];
 
     /** Route parameters that are fixed words rather than records. */
-    private const LITERALS = ['type' => 'categories'];
+    private const LITERALS = ['type' => 'categories', 'action' => 'check-in'];
 
     /** Mutating routes every signed-in user may use on their own account. */
     /** Routes that change only the signed-in user's own account (password, own notifications, own push devices). */
