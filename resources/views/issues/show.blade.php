@@ -61,6 +61,7 @@
             <p class="muted">Not yet acknowledged by the recipient.</p>
         @endif
     </x-tab>
+    @include('partials.photos-tab', ['doc' => $issue, 'action' => route('issues.photos.store', $issue)])
 </x-tabs>
 <div class="signatures"><div>Issued by (storekeeper)</div><div>Received by (name &amp; signature)</div><div>Date</div></div>
 @if($footer = \App\Models\AppSetting::get('voucher_footer'))<p class="muted" style="margin-top:1.5rem;font-size:.8rem">{{ $footer }}</p>@endif

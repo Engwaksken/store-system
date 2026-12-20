@@ -404,11 +404,64 @@ class _FakeStoreOps {
       'returns': [
         for (final r in returns.where((r) => r['issue']['id'] == i['id'])) {'id': r['id'], 'return_no': r['return_no'], 'returned_at': r['returned_at']},
       ],
+      ..._photos(i, userId, issue: true),
       'can': {
         'acknowledge': i['acknowledgment'] == null && (i['requester_id'] == userId || b._can(userId, 'issue_stock')),
         'return': b._can(userId, 'manage_stock') && (i['lines'] as List).any((l) => _d(l['qty']) > _d(l['returned_qty'])),
       },
     };
+  }
+
+  // ---------------------------------------------------------------- photo proof
+
+  static const _photoKinds = {
+    'delivery_note': 'Delivery note',
+    'goods': 'Goods on arrival',
+    'handover': 'Handover',
+    'damage': 'Damage',
+    'other': 'Other',
+  };
+  int _photoSeq = 1;
+
+  Map<String, dynamic> _photos(Map<String, dynamic> doc, int userId, {required bool issue}) {
+    final kinds = issue ? const ['handover', 'damage', 'other'] : const ['delivery_note', 'goods', 'damage', 'other'];
+    return {
+      'photos': [...(doc['photos'] as List?) ?? const []],
+      'can_add_photo': b._can(userId, 'manage_stock') || (issue && doc['requester_id'] == userId),
+      'photo_kinds': [for (final k in kinds) {'key': k, 'label': _photoKinds[k]}],
+    };
+  }
+
+  Map<String, dynamic> photosOf(Map<String, dynamic> doc, int userId) => _photos(doc, userId, issue: false);
+
+  /// Records an uploaded photo on a receipt / issue (the bytes are not kept; every photo shows the same image).
+  void addPhoto(Map<String, dynamic> doc, int userId, String kind, String filename) {
+    final id = _photoSeq++;
+    ((doc['photos'] ??= <Map<String, dynamic>>[]) as List).add({
+      'id': id,
+      'kind': kind,
+      'kind_label': _photoKinds[kind] ?? kind,
+      'caption': null,
+      'mime': filename.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png',
+      'url': '${b.baseUrl}/photos/$id',
+      'by': b._users[userId]!['name'],
+      'at': FakeBackend._iso(DateTime.now()),
+    });
+  }
+
+  FakeResponse photoUpload(List<Map<String, dynamic>> docs, String id, int userId, Map<String, String> fields, Map<String, FakeUpload> files,
+      {required bool issue}) {
+    final doc = _find(docs, id);
+    if (doc == null) return _notFound;
+    if (_photos(doc, userId, issue: issue)['can_add_photo'] != true) return _forbidden;
+    final upload = files['photo'];
+    if (upload == null) throw _Validation({'photo': ['Choose a photo.']});
+    final kind = fields['kind'] ?? '';
+    if (!(issue ? const ['handover', 'damage', 'other'] : const ['delivery_note', 'goods', 'damage', 'other']).contains(kind)) {
+      throw _Validation({'kind': ['Choose what the photo shows.']});
+    }
+    addPhoto(doc, userId, kind, upload.filename);
+    return FakeResponse(201, {'data': _photos(doc, userId, issue: issue)});
   }
 
   // ---------------------------------------------------------------- receipts, transfers, returns
@@ -425,6 +478,7 @@ class _FakeStoreOps {
     if (summary) return head;
     return {
       ...head,
+      if (!d.containsKey('return_no')) ..._photos(d, userId, issue: false),
       'lines': [
         for (final l in (d['lines'] as List).cast<Map<String, dynamic>>())
           {

@@ -8,6 +8,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CostCodeController;
 use App\Http\Controllers\CustomRoleController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentPhotoController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
@@ -187,6 +188,7 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::post('receipts/opening-import', [StockController::class, 'importOpening'])->name('receipts.opening-import');
     Route::get('receipts/{receipt}', [StockController::class, 'show'])->name('receipts.show');
     Route::get('receipts/{receipt}/pdf', [StockController::class, 'pdf'])->name('receipts.pdf');
+    Route::post('receipts/{receipt}/photos', [DocumentPhotoController::class, 'storeForReceipt'])->middleware('throttle:30,1')->name('receipts.photos.store');
     Route::get('adjustments/create', [StockController::class, 'createAdjustment'])->name('adjustments.create');
     Route::post('adjustments', [StockController::class, 'storeAdjustment'])->name('adjustments.store');
 
@@ -221,6 +223,8 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::post('requests/{materialRequest}/restock', [IssueController::class, 'restock'])->middleware('throttle:30,1')->name('issues.restock');
     Route::get('issues/{issue}', [IssueController::class, 'show'])->name('issues.show');
     Route::get('issues/{issue}/pdf', [IssueController::class, 'pdf'])->name('issues.pdf');
+    Route::post('issues/{issue}/photos', [DocumentPhotoController::class, 'storeForIssue'])->middleware('throttle:30,1')->name('issues.photos.store');
+    Route::get('photos/{photo}', [DocumentPhotoController::class, 'show'])->name('photos.show');
     Route::post('issues/{issue}/acknowledge', [IssueController::class, 'acknowledge'])->name('issues.acknowledge');
 
     // Procurement

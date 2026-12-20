@@ -14,6 +14,7 @@ import '../../requests/presentation/request_card.dart';
 import '../data/ops_repository.dart';
 import '../domain/ops_models.dart';
 import 'ops_widgets.dart';
+import 'photo_proof.dart';
 
 // ====================================================================== list: to issue + vouchers
 
@@ -551,6 +552,13 @@ class _IssueDetailScreenState extends ConsumerState<IssueDetailScreen> {
                     ),
                   ),
                 ],
+                ResponsiveCenter(
+                  child: PhotoProofSection(
+                    proof: d.proof,
+                    docPath: '/issues/${widget.id}',
+                    onChanged: () => ref.invalidate(issueDetailProvider(widget.id)),
+                  ),
+                ),
               ],
             ),
           );

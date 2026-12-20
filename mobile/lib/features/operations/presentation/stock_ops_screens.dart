@@ -15,6 +15,7 @@ import '../../stock/presentation/item_picker.dart';
 import '../data/ops_repository.dart';
 import '../domain/ops_models.dart';
 import 'ops_widgets.dart';
+import 'photo_proof.dart';
 
 // ====================================================================== receipts
 
@@ -131,6 +132,13 @@ class ReceiptDetailScreen extends ConsumerWidget {
                         ],
                       ),
                   ],
+                ),
+              ),
+              ResponsiveCenter(
+                child: PhotoProofSection(
+                  proof: d.proof,
+                  docPath: '/receipts/$id',
+                  onChanged: () => ref.invalidate(receiptDetailProvider(id)),
                 ),
               ),
             ],
@@ -292,6 +300,7 @@ class _NewReceiptScreenState extends ConsumerState<NewReceiptScreen> {
   DateTime _date = DateTime.now();
   int? _storeId;
   bool _busy = false;
+  PickedPhoto? _deliveryNote;
 
   @override
   void dispose() {
@@ -322,6 +331,7 @@ class _NewReceiptScreenState extends ConsumerState<NewReceiptScreen> {
             notes: _notes.text,
             lines: _lines,
             idempotencyKey: _key,
+            deliveryNote: _deliveryNote,
           );
       if (!mounted) return;
       ref.read(dataRevisionProvider.notifier).bump();
@@ -384,6 +394,29 @@ class _NewReceiptScreenState extends ConsumerState<NewReceiptScreen> {
                 controller: _notes,
                 enabled: !_busy,
                 decoration: const InputDecoration(labelText: 'Notes (optional)'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ResponsiveCenter(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _deliveryNote == null
+                    ? OutlinedButton.icon(
+                        key: const Key('receipt-photo'),
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                final p = await pickPhoto(context, ref);
+                                if (p != null && mounted) setState(() => _deliveryNote = p);
+                              },
+                        icon: const Icon(Icons.add_a_photo_outlined),
+                        label: const Text('Photo of the delivery note'),
+                      )
+                    : InputChip(
+                        avatar: const Icon(Icons.photo_outlined),
+                        label: Text('Delivery note: ${_deliveryNote!.name}'),
+                        onDeleted: _busy ? null : () => setState(() => _deliveryNote = null),
+                      ),
               ),
             ),
             const ResponsiveCenter(child: SectionTitle('Items received')),

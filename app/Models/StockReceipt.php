@@ -7,9 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property string $receipt_no
+ * @property string $type
+ * @property int $store_id
+ * @property int $received_by
+ */
 class StockReceipt extends Model
 {
-    use Immutable;
+    use \App\Models\Concerns\HasPhotos, Immutable;
 
     protected $fillable = ['receipt_no', 'type', 'supplier_name', 'reference', 'received_on', 'notes', 'total_value', 'received_by', 'store_id', 'idempotency_key', 'supplier_id', 'purchase_order_id'];
 

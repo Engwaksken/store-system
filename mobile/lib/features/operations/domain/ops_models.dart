@@ -124,6 +124,7 @@ class IssueDetail {
     required this.returns,
     required this.canAcknowledge,
     required this.canReturn,
+    this.proof = PhotoProof.none,
   });
 
   final IssueSummary summary;
@@ -136,6 +137,7 @@ class IssueDetail {
   final List<DocRef> returns;
   final bool canAcknowledge;
   final bool canReturn;
+  final PhotoProof proof;
 
   factory IssueDetail.fromJson(Json j) {
     final ack = asMapOrNull(j['acknowledgment']);
@@ -154,6 +156,7 @@ class IssueDetail {
       ],
       canAcknowledge: asBool(can['acknowledge']),
       canReturn: asBool(can['return']),
+      proof: PhotoProof.fromJson(j),
     );
   }
 }
@@ -314,13 +317,64 @@ class ValuedLine {
 }
 
 class ReceiptDetail {
-  const ReceiptDetail({required this.summary, this.notes, required this.lines});
+  const ReceiptDetail({required this.summary, this.notes, required this.lines, this.proof = PhotoProof.none});
   final ReceiptSummary summary;
   final String? notes;
   final List<ValuedLine> lines;
+  final PhotoProof proof;
 
-  factory ReceiptDetail.fromJson(Json j) =>
-      ReceiptDetail(summary: ReceiptSummary.fromJson(j), notes: asStringOrNull(j['notes']), lines: asList(j['lines'], ValuedLine.fromJson));
+  factory ReceiptDetail.fromJson(Json j) => ReceiptDetail(
+        summary: ReceiptSummary.fromJson(j),
+        notes: asStringOrNull(j['notes']),
+        lines: asList(j['lines'], ValuedLine.fromJson),
+        proof: PhotoProof.fromJson(j),
+      );
+}
+
+/// A photo (or scanned PDF) proving a delivery or handover.
+class DocPhoto {
+  const DocPhoto({required this.id, required this.kindLabel, this.caption, required this.url, required this.mime, this.by, this.at});
+  final int id;
+  final String kindLabel;
+  final String? caption;
+  final String url;
+  final String mime;
+  final String? by;
+  final String? at;
+
+  bool get isImage => mime.startsWith('image/');
+
+  factory DocPhoto.fromJson(Json j) => DocPhoto(
+        id: asInt(j['id']),
+        kindLabel: asString(j['kind_label']),
+        caption: asStringOrNull(j['caption']),
+        url: asString(j['url']),
+        mime: asString(j['mime'], 'image/jpeg'),
+        by: asStringOrNull(j['by']),
+        at: asStringOrNull(j['at']),
+      );
+}
+
+/// Photo proof on a receipt / issue voucher: the photos, whether the user may add one, and the kinds offered.
+class PhotoProof {
+  const PhotoProof({this.photos = const [], this.canAdd = false, this.kinds = const {}});
+  static const none = PhotoProof();
+
+  final List<DocPhoto> photos;
+  final bool canAdd;
+
+  /// key → label, e.g. delivery_note → Delivery note
+  final Map<String, String> kinds;
+
+  factory PhotoProof.fromJson(Json j) => PhotoProof(
+        photos: asList(j['photos'], DocPhoto.fromJson),
+        canAdd: asBool(j['can_add_photo']),
+        kinds: {
+          if (j['photo_kinds'] is List)
+            for (final k in j['photo_kinds'] as List)
+              if (k is Map) asString(k['key']): asString(k['label']),
+        },
+      );
 }
 
 /// One line typed on the new-receipt / new-transfer forms.

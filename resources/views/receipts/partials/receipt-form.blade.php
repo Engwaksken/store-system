@@ -1,5 +1,5 @@
 {{-- Stock receipt / opening balance entry form (used on its own, or as the first tab for opening balances). --}}
-<form method="POST" action="{{ route('receipts.store') }}" @class(['card' => ! ($inTabs ?? false)])>
+<form method="POST" action="{{ route('receipts.store') }}" enctype="multipart/form-data" @class(['card' => ! ($inTabs ?? false)])>
     @csrf <input type="hidden" name="type" value="{{ $type }}"> @include('partials.idem')
     <div class="form-grid">
         <div class="field"><label for="store_id">Store</label><select id="store_id" name="store_id" required>@foreach($stores as $s)<option value="{{ $s->id }}" @selected(old('store_id', request('store_id')) == $s->id)>{{ $s->label() }}</option>@endforeach</select></div>
@@ -9,6 +9,9 @@
             <div class="field"><label>Reference (invoice / delivery note)</label><input type="text" name="reference" value="{{ old('reference') }}"></div>
         @endif
         <div class="field"><label>Notes</label><input type="text" name="notes" value="{{ old('notes') }}"></div>
+        @if($type === 'purchase')
+            @include('partials.photo-input', ['label' => 'Photo of the signed delivery note', 'required' => \App\Services\PhotoProof::deliveryPhotoRequired()])
+        @endif
     </div>
     @include('partials.scan-bar', ['mode' => 'lines', 'target' => '#lines'])
     <div class="table-wrap"><table id="lines" class="line-table">

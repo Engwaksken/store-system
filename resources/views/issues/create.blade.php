@@ -4,7 +4,7 @@
 <div class="page-head"><div><h1>Issue materials · {{ $req->request_no }}</h1><p>{{ $req->project->code }} · requested by {{ $req->requester->name }}. You can issue up to the outstanding approved quantity, limited by stock on hand.</p></div></div>
 <form method="GET" class="card filters"><div class="grid grid-4"><div><label for="store_pick">Issue from store</label>
     <select id="store_pick" name="store_id" data-autosubmit>@foreach($stores as $s)<option value="{{ $s->id }}" @selected($storeId === $s->id)>{{ $s->label() }}</option>@endforeach</select></div></div></form>
-<form method="POST" action="{{ route('issues.store', $req) }}" class="card">
+<form method="POST" action="{{ route('issues.store', $req) }}" class="card" enctype="multipart/form-data">
     @csrf @include('partials.idem') <input type="hidden" name="store_id" value="{{ $storeId }}">
     <div class="table-wrap"><table>
         <thead><tr><th>Item</th><th class="num">Final approved</th><th class="num">Already issued</th><th class="num">Outstanding</th><th class="num">On hand (this store)</th><th class="num">Issue now</th></tr></thead>
@@ -29,6 +29,7 @@
     <div class="form-grid">
         <div class="field"><label>Recipient name (person collecting)</label><input type="text" name="recipient_name" value="{{ old('recipient_name', $req->requester->name) }}" required></div>
         <div class="field"><label>Notes</label><input type="text" name="notes" value="{{ old('notes') }}"></div>
+        @include('partials.photo-input', ['label' => 'Handover photo', 'required' => false, 'hint' => 'The materials and the person collecting them, or the signed voucher.'])
     </div>
     <button class="btn">Confirm issue &amp; create voucher</button>
 </form>

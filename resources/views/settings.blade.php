@@ -119,6 +119,11 @@
                     <label class="check"><input type="checkbox" name="two_factor_roles[]" value="{{ $r->value }}" @checked(in_array($r->value, old('two_factor_roles', $twoFactorRoles), true))> {{ $r->label() }}@if(in_array($r, \App\Support\TwoFactor::RECOMMENDED, true)) <span class="muted">(recommended)</span>@endif</label>
                 @endforeach
             </fieldset>
+            <input type="hidden" name="proof_settings_sent" value="1">
+            <fieldset><legend>Photo proof</legend>
+                <label class="check"><input type="checkbox" name="require_delivery_photo" value="1" @checked(old('require_delivery_photo', \App\Services\PhotoProof::deliveryPhotoRequired()))> Purchases cannot be received without a photo of the signed delivery note</label>
+                <p class="hint">Applies to goods receipts and GRNs against purchase orders, on the web and in the mobile app. Photos can always be added later from the receipt's Photos tab.</p>
+            </fieldset>
         </div>
     </x-tab>
 

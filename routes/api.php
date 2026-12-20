@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\FeedbackController;
 use App\Http\Controllers\Api\IssueController;
 use App\Http\Controllers\Api\MaterialRequestController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PurchasingController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\StockController;
@@ -62,6 +63,7 @@ Route::prefix('v1')->name('api.')->group(function () {
         Route::get('issues/queue', [IssueController::class, 'queue'])->name('issues.queue');
         Route::get('issues', [IssueController::class, 'index'])->name('issues.index');
         Route::get('issues/{issue}', [IssueController::class, 'show'])->whereNumber('issue')->name('issues.show');
+        Route::post('issues/{issue}/photos', [PhotoController::class, 'storeForIssue'])->whereNumber('issue')->middleware('throttle:30,1')->name('issues.photos.store');
         Route::post('issues/{issue}/acknowledge', [IssueController::class, 'acknowledge'])->whereNumber('issue')->middleware('throttle:30,1')->name('issues.acknowledge');
         Route::post('issues/{issue}/return', [StoreOpsController::class, 'storeReturn'])->whereNumber('issue')->middleware('throttle:30,1')->name('returns.store');
         Route::get('requests/{materialRequest}/issue', [IssueController::class, 'form'])->whereNumber('materialRequest')->name('issues.form');
@@ -72,6 +74,8 @@ Route::prefix('v1')->name('api.')->group(function () {
         Route::get('receipts', [StoreOpsController::class, 'receipts'])->name('receipts.index');
         Route::post('receipts', [StoreOpsController::class, 'storeReceipt'])->middleware('throttle:30,1')->name('receipts.store');
         Route::get('receipts/{receipt}', [StoreOpsController::class, 'receipt'])->whereNumber('receipt')->name('receipts.show');
+        Route::post('receipts/{receipt}/photos', [PhotoController::class, 'storeForReceipt'])->whereNumber('receipt')->middleware('throttle:30,1')->name('receipts.photos.store');
+        Route::get('photos/{photo}', [PhotoController::class, 'show'])->whereNumber('photo')->name('photos.show');
         Route::post('adjustments', [StoreOpsController::class, 'storeAdjustment'])->middleware('throttle:30,1')->name('adjustments.store');
         Route::get('transfers', [StoreOpsController::class, 'transfers'])->name('transfers.index');
         Route::post('transfers', [StoreOpsController::class, 'storeTransfer'])->middleware('throttle:30,1')->name('transfers.store');

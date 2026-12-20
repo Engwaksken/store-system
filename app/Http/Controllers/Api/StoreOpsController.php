@@ -9,6 +9,7 @@ use App\Models\StockReceipt;
 use App\Models\StockReturn;
 use App\Models\StockTransfer;
 use App\Models\Store;
+use App\Services\PhotoProof;
 use App\Services\StockReturnService;
 use App\Services\StockService;
 use App\Services\StockTransferService;
@@ -70,7 +71,9 @@ class StoreOpsController extends ApiController
             'lines.*.unit_cost' => 'required|numeric|min:0',
             'lines.*.unit_id' => 'nullable|integer|exists:inventory_units,id',
         ]);
+        $photos = PhotoProof::validateNew($request, PhotoProof::deliveryPhotoRequired());
         $receipt = $stock->receive($request->user(), ['type' => 'purchase'] + $data, Uom::toBase($data['lines'], 'qty', 'unit_cost'));
+        app(PhotoProof::class)->attachNew($request->user(), $receipt, $photos, 'delivery_note');
 
         return response()->json(['data' => PresentOps::receiptDetail($receipt->fresh(), $request->user()), 'replayed' => ! $receipt->wasRecentlyCreated],
             $receipt->wasRecentlyCreated ? 201 : 200);

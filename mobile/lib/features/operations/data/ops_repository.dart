@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -10,6 +11,7 @@ import '../../../core/util/data_revision.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../requests/domain/request_models.dart';
 import '../domain/ops_models.dart';
+import '../presentation/photo_proof.dart';
 
 /// One-time key so a repeated tap (or a retry after a timeout) never posts the same document twice.
 String newIdempotencyKey() {
@@ -90,23 +92,38 @@ class OpsRepository {
     String? notes,
     required List<DraftLine> lines,
     required String idempotencyKey,
+    PickedPhoto? deliveryNote,
   }) async {
-    final json = await _api.post(
-      '/receipts',
-      body: {
-        'store_id': storeId,
-        'received_on': receivedOn,
-        'supplier_name': supplierName.trim(),
-        if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
-        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
-        'idempotency_key': idempotencyKey,
-        'lines': [
-          for (final l in lines) {'item_id': l.item.id, 'qty': l.qty.trim(), 'unit_cost': l.unitCost.trim()},
-        ],
-      },
-    );
-    return ReceiptDetail.fromJson(asMap(json['data']));
+    final body = <String, dynamic>{
+      'store_id': storeId,
+      'received_on': receivedOn,
+      'supplier_name': supplierName.trim(),
+      if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      'idempotency_key': idempotencyKey,
+      'lines': [
+        for (final l in lines) {'item_id': l.item.id, 'qty': l.qty.trim(), 'unit_cost': l.unitCost.trim()},
+      ],
+    };
+    if (deliveryNote == null) {
+      return ReceiptDetail.fromJson(asMap((await _api.post('/receipts', body: body))['data']));
+    }
+    // With a photo the same fields go as a form (lines[0][item_id] ...), which the server reads the same way.
+    final form = FormData.fromMap({...body, 'photos': [await deliveryNote.toMultipart()]}, ListFormat.multiCompatible);
+    return ReceiptDetail.fromJson(asMap((await _api.postMultipart('/receipts', form))['data']));
   }
+
+  /// Adds a photo to `/receipts/{id}` or `/issues/{id}` ([docPath]); returns the document's photo proof.
+  Future<PhotoProof> addPhoto(String docPath, PickedPhoto photo, {required String kind, String? caption}) async {
+    final form = FormData.fromMap({
+      'kind': kind,
+      if (caption != null && caption.trim().isNotEmpty) 'caption': caption.trim(),
+      'photo': await photo.toMultipart(),
+    });
+    return PhotoProof.fromJson(asMap((await _api.postMultipart('$docPath/photos', form))['data']));
+  }
+
+  Future<DownloadedFile> photo(String url) => _api.download(url);
 
   /// Returns the new on-hand quantity in that store.
   Future<String> adjust({required int storeId, required int itemId, required String qtyDelta, required String reason}) async {
@@ -256,3 +273,6 @@ final poDetailProvider = FutureProvider.autoDispose.family<PoDetail, int>((ref, 
   ref.watch(dataRevisionProvider);
   return ref.watch(opsRepositoryProvider).order(id);
 });
+
+/// Photo bytes by URL (authenticated download), cached while shown.
+final photoBytesProvider = FutureProvider.autoDispose.family<DownloadedFile, String>((ref, url) => ref.watch(opsRepositoryProvider).photo(url));

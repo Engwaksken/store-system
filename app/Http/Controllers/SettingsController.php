@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\ActivityLog;
 use App\Models\AppSetting;
 use App\Models\ExpenseCategory;
+use App\Services\PhotoProof;
 use App\Support\Currency;
 use App\Support\CustomFont;
 use App\Support\Theme;
@@ -86,6 +87,9 @@ class SettingsController extends Controller
             AppSetting::put(TwoFactor::SETTING, implode(',', array_unique($data['two_factor_roles'] ?? [])) ?: null);
         }
         $twoFactorAfter = TwoFactor::requiredRoles();
+        if ($request->boolean('proof_settings_sent')) {
+            AppSetting::put(PhotoProof::SETTING_REQUIRE_DELIVERY, $request->boolean('require_delivery_photo') ? '1' : null);
+        }
         foreach (['logo', 'favicon'] as $asset) {
             if ($request->hasFile($asset)) {
                 // A new file name on every upload, so browsers do not keep showing the old cached image.

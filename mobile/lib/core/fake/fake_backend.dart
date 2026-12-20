@@ -232,6 +232,24 @@ class FakeBackend {
           if (!_can(userId, 'manage_feedback')) return const FakeResponse(403, {'message': 'This action is unauthorized.'});
           return _withFeedback(id, userId, (f) => _respondFeedback(f, userId, json));
       }
+      switch ((method, segs)) {
+        case ('POST', ['receipts', final id, 'photos']):
+          return _ops.photoUpload(_ops.receipts, id, userId, fields, files, issue: false);
+        case ('POST', ['issues', final id, 'photos']):
+          return _ops.photoUpload(_ops.issues, id, userId, fields, files, issue: true);
+        case ('GET', ['photos', _]):
+          return const FakeResponse(200, null, 'image/png', _tinyPng);
+        case ('POST', ['receipts']) when fields.isNotEmpty:
+          // A receipt sent with a delivery-note photo arrives as a form.
+          final res = _ops.handle(method, segs, userId, query, _unflatten(fields))!;
+          final photo = files.entries.where((e) => e.key.startsWith('photos')).firstOrNull;
+          if (photo != null && res.status == 201) {
+            final r = _ops.receipts.last;
+            _ops.addPhoto(r, userId, 'delivery_note', photo.value.filename);
+            return FakeResponse(201, {'data': {...((res.body as Map)['data'] as Map), ..._ops.photosOf(r, userId)}, 'replayed': false});
+          }
+          return res;
+      }
       final ops = _ops.handle(method, segs, userId, query, json);
       if (ops != null) return ops;
     } on _Validation catch (v) {
@@ -346,6 +364,46 @@ class FakeBackend {
   }
 
   bool _can(int userId, String key) => (_users[userId]!['can'] as Map)[key] == true;
+
+  /// 1×1 PNG served for every fake photo.
+  static const _tinyPng = <int>[
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, //
+    0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41,
+    0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0, 0x1F, 0x00, 0x05, 0x00, 0x01, 0xFF, 0x89, 0x99, 0x3D, 0x1D, 0x00, 0x00,
+    0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+  ];
+
+  /// Form fields such as `lines[0][item_id]` back into JSON; whole numbers become ints (ids).
+  static Map<String, dynamic> _unflatten(Map<String, String> fields) {
+    final out = <String, dynamic>{};
+    for (final e in fields.entries) {
+      final parts = e.key.replaceAll(']', '').split('[');
+      Object? node = out;
+      for (var i = 0; i < parts.length; i++) {
+        final last = i == parts.length - 1;
+        final key = parts[i];
+        final idx = int.tryParse(key);
+        final value = last ? (RegExp(r'^\d+$').hasMatch(e.value) ? int.parse(e.value) : e.value) : null;
+        if (node is Map<String, dynamic>) {
+          if (last) {
+            node[key] = value;
+          } else {
+            node = node.putIfAbsent(key, () => int.tryParse(parts[i + 1]) != null ? <dynamic>[] : <String, dynamic>{});
+          }
+        } else if (node is List && idx != null) {
+          while (node.length <= idx) {
+            node.add(int.tryParse(last ? '' : parts[i + 1]) != null ? <dynamic>[] : <String, dynamic>{});
+          }
+          if (last) {
+            node[idx] = value;
+          } else {
+            node = node[idx];
+          }
+        }
+      }
+    }
+    return out;
+  }
 
   // ---------------------------------------------------------------- tools & equipment
 

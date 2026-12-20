@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\RequestStatus;
-use App\Enums\Role;
 use App\Models\AppSetting;
 use App\Models\MaterialIssue;
 use App\Models\MaterialRequest;
 use App\Models\Store;
 use App\Services\IssueService;
+use App\Services\PhotoProof;
 use App\Services\RestockService;
 use App\Support\ListPage;
+use App\Support\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -82,8 +82,10 @@ class IssueController extends Controller
             'store_id' => 'nullable|integer|exists:stores,id',
             'idempotency_key' => 'nullable|string|max:64',
         ]);
+        $photos = PhotoProof::validateNew($request, false);
         $issue = $service->issue($request->user(), $materialRequest, $data['qty'], $data['recipient_name'], $data['notes'] ?? null,
-            (int) ($data['store_id'] ?? \App\Models\Store::DEFAULT_ID), $data['idempotency_key'] ?? null);
+            (int) ($data['store_id'] ?? Store::DEFAULT_ID), $data['idempotency_key'] ?? null);
+        app(PhotoProof::class)->attachNew($request->user(), $issue, $photos, 'handover');
 
         $restock = $issue->relationLoaded('restock') ? $issue->getRelation('restock') : null;
         $remaining = $materialRequest->fresh()->remainingSummary();
@@ -113,7 +115,7 @@ class IssueController extends Controller
         Gate::authorize('view-issue', $issue);
 
         return view('issues.show', [
-            'issue' => $issue->load('project', 'store', 'request.requester', 'request.approvals.approver', 'issuer', 'lines.item.unit', 'lines.returnLines', 'acknowledgment.user', 'returns'),
+            'issue' => $issue->load('project', 'store', 'request.requester', 'request.approvals.approver', 'issuer', 'lines.item.unit', 'lines.returnLines', 'acknowledgment.user', 'returns', 'photos.uploader'),
             'company' => AppSetting::get('company_name', config('app.name')),
         ]);
     }
@@ -122,7 +124,7 @@ class IssueController extends Controller
     {
         Gate::authorize('view-issue', $issue);
 
-        return \App\Support\Pdf::download('pdf.issue', [
+        return Pdf::download('pdf.issue', [
             'issue' => $issue->load('project', 'store', 'request.requester', 'request.approvals.approver', 'issuer', 'lines.item.unit', 'acknowledgment'),
             'showValue' => Gate::allows('view-stock-value'),
         ], $issue->issue_no.'.pdf');

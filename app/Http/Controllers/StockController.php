@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InventoryItem;
 use App\Models\StockReceipt;
 use App\Models\Store;
+use App\Services\PhotoProof;
 use App\Services\StockService;
 use App\Support\ListPage;
 use App\Support\Pdf;
@@ -76,9 +77,11 @@ class StockController extends Controller
             'lines.*.unit_cost' => 'nullable|required_with:lines.*.item_id|numeric|min:0',
             'lines.*.unit_id' => 'nullable|integer|exists:inventory_units,id',
         ]);
+        $photos = PhotoProof::validateNew($request, $data['type'] === 'purchase' && PhotoProof::deliveryPhotoRequired());
         $lines = Uom::toBase(array_values(array_filter($data['lines'], fn ($l) => ! empty($l['item_id']))), 'qty', 'unit_cost');
         $data['store_id'] ??= Store::DEFAULT_ID;
         $receipt = $stock->receive($request->user(), $data, $lines);
+        app(PhotoProof::class)->attachNew($request->user(), $receipt, $photos, 'delivery_note');
 
         return redirect()->route('receipts.show', $receipt)->with('status', $receipt->wasRecentlyCreated
             ? "Stock recorded: {$receipt->receipt_no}." : "{$receipt->receipt_no} was already recorded; it was not posted twice.");
@@ -156,7 +159,7 @@ class StockController extends Controller
     {
         Gate::authorize('view-stock-ledger');
 
-        return view('receipts.show', ['receipt' => $receipt->load('lines.item.unit', 'lines.enteredUnit', 'receiver', 'store')]);
+        return view('receipts.show', ['receipt' => $receipt->load('lines.item.unit', 'lines.enteredUnit', 'receiver', 'store', 'photos.uploader')]);
     }
 
     public function pdf(StockReceipt $receipt)

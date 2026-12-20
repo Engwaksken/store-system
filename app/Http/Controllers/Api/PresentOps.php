@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\DocumentPhoto;
 use App\Models\MaterialIssue;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
@@ -10,6 +11,7 @@ use App\Models\StockReturn;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\PhotoProof;
 use App\Services\PurchasingService;
 use Illuminate\Support\Facades\Gate;
 
@@ -41,7 +43,7 @@ final class PresentOps
     {
         $row = [
             'id' => $i->id, 'issue_no' => $i->issue_no,
-            'request' => $i->request ? ['id' => $i->request->id, 'request_no' => $i->request->request_no] : null,
+            'request' => ['id' => $i->request->id, 'request_no' => $i->request->request_no],
             'project' => Present::project($i->project), 'store' => self::store($i->store),
             'issued_at' => Present::time($i->issued_at), 'issuer' => Present::person($i->issuer),
             'recipient_name' => $i->recipient_name, 'acknowledged' => $i->acknowledgment !== null,
@@ -62,6 +64,7 @@ final class PresentOps
 
         return self::issueSummary($i, $viewer) + [
             'notes' => $i->notes,
+            ...self::photos($i, $viewer),
             'lines' => $i->lines->map(fn ($l) => array_filter([
                 'id' => $l->id, 'item' => self::item($l->item), 'qty' => Present::qty($l->qty), 'returned_qty' => Present::qty($l->returnedQty()),
                 // Partial issue: approved on the request line and still to issue after this voucher.
@@ -105,6 +108,7 @@ final class PresentOps
 
         return self::receiptSummary($r, $viewer) + [
             'notes' => $r->notes,
+            ...self::photos($r, $viewer),
             'lines' => $r->lines->map(fn ($l) => array_filter([
                 'id' => $l->id, 'item' => self::item($l->item), 'qty' => Present::qty($l->qty),
                 'unit_cost' => $values ? Present::money($l->unit_cost) : null, 'line_total' => $values ? Present::money($l->line_total) : null,
@@ -233,6 +237,21 @@ final class PresentOps
                 'unit_price' => Present::money($l->unit_price), 'line_total' => Present::money($l->line_total),
             ])->values()->all(),
             'can' => ['decide' => Gate::forUser($viewer)->allows('decide-po', $po)],
+        ];
+    }
+
+    /** Photo proof on a receipt / issue, and whether the viewer may add more. */
+    public static function photos(StockReceipt|MaterialIssue $doc, User $viewer): array
+    {
+        $doc->loadMissing('photos.uploader');
+
+        return [
+            'photos' => $doc->photos->map(fn ($p) => [
+                'id' => $p->id, 'kind' => $p->kind, 'kind_label' => $p->kindLabel(), 'caption' => $p->caption, 'mime' => $p->mime,
+                'url' => route('api.photos.show', $p), 'by' => $p->uploader->name, 'at' => Present::time($p->created_at),
+            ])->values()->all(),
+            'can_add_photo' => app(PhotoProof::class)->canAttach($viewer, $doc),
+            'photo_kinds' => collect(DocumentPhoto::KINDS_FOR[$doc::class])->map(fn ($k) => ['key' => $k, 'label' => DocumentPhoto::KINDS[$k]])->values()->all(),
         ];
     }
 }

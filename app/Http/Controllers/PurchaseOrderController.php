@@ -12,6 +12,7 @@ use App\Models\PurchaseRequisition;
 use App\Models\Store;
 use App\Models\Supplier;
 use App\Services\GoodsReceiptService;
+use App\Services\PhotoProof;
 use App\Services\PurchasingService;
 use App\Support\ListPage;
 use App\Support\Pdf;
@@ -187,7 +188,9 @@ class PurchaseOrderController extends Controller
             'notes' => 'nullable|string|max:1000',
             'idempotency_key' => 'nullable|string|max:64',
         ]);
+        $photos = PhotoProof::validateNew($request, PhotoProof::deliveryPhotoRequired());
         $receipt = $service->receive($request->user(), $po, $data['qty'], $data);
+        app(PhotoProof::class)->attachNew($request->user(), $receipt, $photos, 'delivery_note');
 
         return redirect()->route('receipts.show', $receipt)->with('status', $receipt->wasRecentlyCreated
             ? "GRN {$receipt->receipt_no} posted against {$po->po_no}." : "{$receipt->receipt_no} was already posted; nothing was received twice.");
