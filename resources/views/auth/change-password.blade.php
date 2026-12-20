@@ -51,6 +51,59 @@
         </div>
     </x-tab>
 
+    <x-tab title="Two-step sign-in" icon="fa-shield-halved" name="two-factor">
+        @if(session('recoveryCodes'))
+            <div class="alert ok" role="status">
+                <strong>Save these recovery codes now.</strong> Each works once if you lose your phone. They are shown only this time.
+                <pre style="margin:.5rem 0 0;font-size:1rem;line-height:1.6">{{ implode("\n", session('recoveryCodes')) }}</pre>
+            </div>
+        @endif
+        <p class="muted">After your password, also enter a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy and others). Someone who learns your password still cannot sign in.</p>
+        @if($twoFactorRequired && ! $twoFactorOn)
+            <div class="alert bad" role="alert"><i class="fas fa-triangle-exclamation"></i> Your role must use two-step sign-in. Set it up to continue using the system.</div>
+        @endif
+
+        @if($twoFactorOn)
+            <p><span class="badge approved"><i class="fas fa-check"></i> On</span> &nbsp;{{ $recoveryLeft }} recovery code(s) left.</p>
+            <div class="form-grid" style="max-width:720px;align-items:start">
+                <form method="POST" action="{{ route('two-factor.recovery-codes') }}">
+                    @csrf
+                    <h3>New recovery codes</h3>
+                    <div class="field"><label for="rc-password">Current password</label><input id="rc-password" type="password" name="current_password" required autocomplete="current-password"></div>
+                    <button class="btn secondary">Make new codes</button>
+                </form>
+                @unless($twoFactorRequired)
+                <form method="POST" action="{{ route('two-factor.disable') }}">
+                    @csrf @method('DELETE')
+                    <h3>Turn off</h3>
+                    <div class="field"><label for="off-password">Current password</label><input id="off-password" type="password" name="current_password" required autocomplete="current-password"></div>
+                    <div class="field"><label for="off-code">Code from the app</label><input id="off-code" type="text" name="code" required autocomplete="one-time-code" maxlength="20"></div>
+                    <button class="btn danger">Turn off two-step sign-in</button>
+                </form>
+                @endunless
+            </div>
+        @elseif($twoFactorSecret)
+            <ol style="max-width:560px">
+                <li>In your authenticator app, add an account and scan this code.
+                    <div style="background:#fff;display:inline-block;padding:8px;margin:.5rem 0;border-radius:8px" aria-label="QR code for the authenticator app">{!! $twoFactorQr !!}</div>
+                    <div class="hint">Cannot scan? Enter this key by hand: <code style="user-select:all">{{ trim(chunk_split($twoFactorSecret, 4, ' ')) }}</code></div>
+                </li>
+                <li>Enter the 6-digit code the app shows.</li>
+            </ol>
+            <form method="POST" action="{{ route('two-factor.confirm') }}" style="max-width:320px">
+                @csrf
+                <div class="field"><label for="tf-code">Code</label><input id="tf-code" type="text" name="code" required autofocus autocomplete="one-time-code" inputmode="numeric" maxlength="10" placeholder="123456"></div>
+                <button class="btn">Turn on</button>
+            </form>
+        @else
+            <form method="POST" action="{{ route('two-factor.start') }}" style="max-width:480px">
+                @csrf
+                <div class="field"><label for="tf-password">Current password</label><input id="tf-password" type="password" name="current_password" required autocomplete="current-password"></div>
+                <button class="btn"><i class="fas fa-shield-halved"></i> Set up two-step sign-in</button>
+            </form>
+        @endif
+    </x-tab>
+
     <x-tab title="Phones" icon="fa-mobile-screen" name="phones" :count="$devices->count()">
         <p class="muted">Phones with fingerprint sign-in turned on in the mobile app (Profile &rarr; Edit profile). Remove a phone you no longer have.</p>
         @if($devices->isEmpty())

@@ -19,10 +19,15 @@ class AuthRepository {
 
   Future<String?> storedToken() => _tokens.read();
 
-  Future<User> login({required String email, required String password, required String deviceName}) async {
+  Future<User> login({required String email, required String password, required String deviceName, String? code}) async {
     final json = await _api.post(
       '/auth/login',
-      body: {'email': email.trim(), 'password': password, 'device_name': deviceName},
+      body: {
+        'email': email.trim(),
+        'password': password,
+        'device_name': deviceName,
+        if ((code ?? '').trim().isNotEmpty) 'code': code!.trim(),
+      },
       skipSession: true,
     );
     final token = asString(json['token']);

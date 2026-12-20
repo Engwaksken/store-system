@@ -2,6 +2,30 @@
 
 namespace Tests\Feature;
 
+use App\Models\BoqItem;
+use App\Models\CostCode;
+use App\Models\CustomRole;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
+use App\Models\ExpenseClaim;
+use App\Models\Feedback;
+use App\Models\InventoryCategory;
+use App\Models\InventoryItem;
+use App\Models\InventoryUnit;
+use App\Models\MaterialIssue;
+use App\Models\MaterialRequest;
+use App\Models\Project;
+use App\Models\ProjectMilestone;
+use App\Models\PurchaseInvoice;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseRequisition;
+use App\Models\StockCount;
+use App\Models\StockReceipt;
+use App\Models\StockReturn;
+use App\Models\StockTransfer;
+use App\Models\Store;
+use App\Models\Supplier;
+use App\Models\SupplierQuote;
 use App\Models\User;
 use Database\Seeders\BaseSeeder;
 use Database\Seeders\DemoSeeder;
@@ -17,15 +41,15 @@ class AuditorAccessTest extends TestCase
 
     /** Route parameter name => model class used to fill it from the demo data. */
     private const BINDINGS = [
-        'project' => \App\Models\Project::class, 'store' => \App\Models\Store::class, 'transfer' => \App\Models\StockTransfer::class,
-        'issue' => \App\Models\MaterialIssue::class, 'return' => \App\Models\StockReturn::class, 'count' => \App\Models\StockCount::class,
-        'materialRequest' => \App\Models\MaterialRequest::class, 'item' => \App\Models\InventoryItem::class, 'receipt' => \App\Models\StockReceipt::class,
-        'user' => User::class, 'expense' => \App\Models\Expense::class, 'pr' => \App\Models\PurchaseRequisition::class, 'quote' => \App\Models\SupplierQuote::class,
-        'po' => \App\Models\PurchaseOrder::class, 'invoice' => \App\Models\PurchaseInvoice::class, 'supplier' => \App\Models\Supplier::class,
-        'claim' => \App\Models\ExpenseClaim::class, 'boq' => \App\Models\BoqItem::class, 'milestone' => \App\Models\ProjectMilestone::class,
-        'costCode' => \App\Models\CostCode::class, 'category' => \App\Models\InventoryCategory::class, 'unit' => \App\Models\InventoryUnit::class,
-        'expenseCategory' => \App\Models\ExpenseCategory::class, 'id' => \App\Models\InventoryCategory::class,
-        'customRole' => \App\Models\CustomRole::class, 'feedback' => \App\Models\Feedback::class,
+        'project' => Project::class, 'store' => Store::class, 'transfer' => StockTransfer::class,
+        'issue' => MaterialIssue::class, 'return' => StockReturn::class, 'count' => StockCount::class,
+        'materialRequest' => MaterialRequest::class, 'item' => InventoryItem::class, 'receipt' => StockReceipt::class,
+        'user' => User::class, 'expense' => Expense::class, 'pr' => PurchaseRequisition::class, 'quote' => SupplierQuote::class,
+        'po' => PurchaseOrder::class, 'invoice' => PurchaseInvoice::class, 'supplier' => Supplier::class,
+        'claim' => ExpenseClaim::class, 'boq' => BoqItem::class, 'milestone' => ProjectMilestone::class,
+        'costCode' => CostCode::class, 'category' => InventoryCategory::class, 'unit' => InventoryUnit::class,
+        'expenseCategory' => ExpenseCategory::class, 'id' => InventoryCategory::class,
+        'customRole' => CustomRole::class, 'feedback' => Feedback::class,
     ];
 
     /** Route parameters that are fixed words rather than records. */
@@ -37,6 +61,7 @@ class AuditorAccessTest extends TestCase
         'notifications.settings.update', 'notifications.test', 'push.subscribe', 'push.unsubscribe',
         'feedback.store', // sending feedback is a personal action, open to read-only users too
         'passkeys.options', 'passkeys.store', 'passkeys.destroy', 'devices.destroy', // own sign-in methods
+        'two-factor.start', 'two-factor.confirm', 'two-factor.recovery-codes', 'two-factor.disable', // own two-step sign-in
         'notifications.bulk-delete']; // own notifications
 
     public function test_auditor_reads_everything_and_writes_nothing(): void
@@ -44,8 +69,8 @@ class AuditorAccessTest extends TestCase
         $this->withoutMiddleware(ThrottleRequests::class);
         $this->seed([BaseSeeder::class, DemoSeeder::class]);
         $auditor = User::where('email', 'auditor@demo.test')->sole();
-        \App\Models\CustomRole::create(['name' => 'Test Role', 'permission_profile' => 'staff']);
-        \App\Models\Feedback::create(['user_id' => $auditor->id, 'category' => 'other', 'subject' => 'Test', 'message' => 'Test']);
+        CustomRole::create(['name' => 'Test Role', 'permission_profile' => 'staff']);
+        Feedback::create(['user_id' => $auditor->id, 'category' => 'other', 'subject' => 'Test', 'message' => 'Test']);
 
         foreach (['dashboard', 'projects.index', 'requests.index', 'issues.index', 'items.index', 'receipts.index', 'stores.index', 'transfers.index',
             'returns.index', 'counts.index', 'prs.index', 'pos.index', 'suppliers.index', 'invoices.index', 'claims.index', 'expenses.index',
@@ -53,9 +78,9 @@ class AuditorAccessTest extends TestCase
             'reports.project-cost', 'reports.cost-codes', 'reports.boq', 'reports.commitments'] as $page) {
             $this->actingAs($auditor)->get(route($page))->assertOk();
         }
-        $this->actingAs($auditor)->get(route('projects.controls', \App\Models\Project::first()))->assertOk()->assertDontSee('Save budgets');
+        $this->actingAs($auditor)->get(route('projects.controls', Project::first()))->assertOk()->assertDontSee('Save budgets');
         $this->actingAs($auditor)->get(route('activity.index', ['format' => 'xlsx']))->assertOk();
-        $this->actingAs($auditor)->get(route('pos.show', \App\Models\PurchaseOrder::first()))->assertOk()->assertDontSee('Approve PO');
+        $this->actingAs($auditor)->get(route('pos.show', PurchaseOrder::first()))->assertOk()->assertDontSee('Approve PO');
 
         $checked = 0;
         foreach (Route::getRoutes() as $route) {

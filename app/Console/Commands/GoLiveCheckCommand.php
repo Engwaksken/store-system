@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\CostCode;
 use App\Models\Store;
 use App\Models\User;
+use App\Support\TwoFactor;
 use Illuminate\Console\Command;
 
 /** Go-live / health checklist: configuration, data readiness, books reconciliation and audit-chain integrity. Read-only. */
@@ -43,6 +44,8 @@ class GoLiveCheckCommand extends Command
         $unstaffed = Store::where('is_active', true)->whereDoesntHave('users')->pluck('code');
         $add($unstaffed->isEmpty() ? 'PASS' : 'WARN', 'Every active store has a storekeeper', $unstaffed->implode(', '));
         $add(CostCode::where('is_active', true)->exists() ? 'PASS' : 'WARN', 'Cost codes exist');
+        $uncovered = array_diff(array_map(fn ($r) => $r->value, TwoFactor::RECOMMENDED), TwoFactor::requiredRoles());
+        $add($uncovered ? 'WARN' : 'PASS', 'Two-step sign-in required for those who approve or pay money (Settings > Security)', implode(', ', $uncovered));
 
         $reconcile = $this->callSilently('cms:reconcile');
         $add($reconcile === 0 ? 'PASS' : 'FAIL', 'Books reconcile (cms:reconcile)');

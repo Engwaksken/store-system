@@ -10,7 +10,7 @@ import 'token_storage.dart';
 
 /// Session-level events raised by the HTTP layer. The auth controller listens
 /// and updates the app state (which the router reacts to).
-enum SessionEvent { unauthorized, passwordChangeRequired, deactivated }
+enum SessionEvent { unauthorized, passwordChangeRequired, deactivated, twoFactorSetupRequired }
 
 class SessionEvents {
   final _controller = StreamController<SessionEvent>.broadcast();
@@ -56,6 +56,8 @@ class AuthInterceptor extends Interceptor {
           events.emit(SessionEvent.passwordChangeRequired);
         case ApiErrorKind.deactivated:
           events.emit(SessionEvent.deactivated);
+        case ApiErrorKind.twoFactorSetupRequired:
+          events.emit(SessionEvent.twoFactorSetupRequired);
         default:
           break;
       }

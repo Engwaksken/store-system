@@ -23,6 +23,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _code = TextEditingController();
+
+  /// The server asked for the authenticator code (two-step sign-in is on for this account).
+  bool _needCode = false;
   bool _obscure = true;
   bool _busy = false;
   bool _bioBusy = false;
@@ -33,6 +37,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -46,14 +51,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _busy = true);
     try {
       final device = await ref.read(deviceNameProvider.future);
-      await ref.read(authControllerProvider.notifier).login(_email.text, _password.text, device);
+      await ref
+          .read(authControllerProvider.notifier)
+          .login(_email.text, _password.text, device, code: _needCode ? _code.text : null);
       // The router redirects on success.
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
-        if (e.isValidation && e.fieldErrors.isNotEmpty) {
+        if (e.kind == ApiErrorKind.twoFactorRequired) {
+          _needCode = true;
+          _error = null;
+        } else if (e.isValidation && e.fieldErrors.isNotEmpty) {
           _fieldErrors = {
-            for (final k in ['email', 'password'])
+            for (final k in ['email', 'password', 'code'])
               if (e.fieldError(k) != null) k: e.fieldError(k)!,
           };
           if (_fieldErrors.isEmpty) _error = e.message;
@@ -181,6 +191,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                               validator: (v) => (v ?? '').isEmpty ? 'Enter your password' : null,
                             ),
+                            if (_needCode) ...[
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                key: const Key('login-code'),
+                                controller: _code,
+                                autofocus: true,
+                                keyboardType: TextInputType.visiblePassword,
+                                textInputAction: TextInputAction.done,
+                                autofillHints: const [AutofillHints.oneTimeCode],
+                                enabled: !_busy,
+                                onFieldSubmitted: (_) => _submit(),
+                                decoration: InputDecoration(
+                                  labelText: 'Authenticator code',
+                                  helperText: 'The 6-digit code from your authenticator app, or a recovery code.',
+                                  prefixIcon: const Icon(Icons.shield_outlined),
+                                  errorText: _fieldErrors['code'],
+                                ),
+                                validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the code' : null,
+                              ),
+                            ],
                             const SizedBox(height: 20),
                             FilledButton(
                               key: const Key('login-submit'),

@@ -54,6 +54,14 @@
 
     <button class="btn">Save</button> <a class="btn secondary" href="{{ route('users.index') }}">Cancel</a>
 </form>
+@if($user->exists && $user->hasTwoFactor() && $user->id !== auth()->id())
+    <form method="POST" action="{{ route('users.two-factor.reset', $user) }}" class="card" style="margin-top:1rem">
+        @csrf @method('DELETE')
+        <h3><i class="fas fa-shield-halved"></i> Two-step sign-in is on</h3>
+        <p class="muted">If {{ $user->name }} lost the phone with the authenticator app, reset it. They will set it up again at their next sign-in (if their role requires it) and are signed out of the mobile app.</p>
+        <button class="btn danger small" data-confirm="Reset two-step sign-in for {{ $user->name }}?">Reset two-step sign-in</button>
+    </form>
+@endif
 </div>
 <script>
 document.addEventListener('DOMContentLoaded', () => {

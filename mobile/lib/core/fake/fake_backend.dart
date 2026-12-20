@@ -28,8 +28,12 @@ class FakeUpload {
 /// * an address containing `engineer` -> Site Engineer (no approvals, no stock value);
 /// * containing `new` -> must change password first;
 /// * containing `deactivated` -> 403 deactivated;
+/// * containing `twostep` -> asks for an authenticator code; [twoFactorCode] is accepted;
 /// * anything else -> Project Manager with every permission.
 class FakeBackend {
+  /// Authenticator code the fake server accepts for `twostep` accounts.
+  static const twoFactorCode = '123456';
+
   FakeBackend({DateTime? now, this.baseUrl = 'https://store.kemmytech.com/api/v1'})
       : _now = now ?? DateTime.now() {
     _seed();
@@ -259,6 +263,20 @@ class FakeBackend {
           'email': ['These credentials do not match our records.'],
         },
       });
+    }
+    if (email.contains('twostep')) {
+      final code = '${json['code'] ?? ''}'.trim();
+      if (code.isEmpty) {
+        return const FakeResponse(401, {'message': 'Enter the 6-digit code from your authenticator app.', 'code': 'two_factor_required'});
+      }
+      if (code != twoFactorCode) {
+        return const FakeResponse(422, {
+          'message': 'That code is not right.',
+          'errors': {
+            'code': ['That code is not right.'],
+          },
+        });
+      }
     }
     final token = '${_tokenSeq++}|fake${Random().nextInt(1 << 30)}';
     _tokens[token] = userId;

@@ -89,4 +89,29 @@ void main() {
 
     expect(find.text('Set a new password'), findsOneWidget);
   });
+
+  testWidgets('two-step sign-in asks for the authenticator code, then signs in', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.enterText(find.byKey(const Key('login-email')), 'twostep@kemmy.test');
+    await tester.enterText(find.byKey(const Key('login-password')), FakeBackend.password);
+    await tester.ensureVisible(find.byKey(const Key('login-submit')));
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('login-code')), findsOneWidget);
+    expect(find.text('Hello, Brian'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('login-code')), '000000');
+    await tester.ensureVisible(find.byKey(const Key('login-submit')));
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('That code is not right.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('login-code')), FakeBackend.twoFactorCode);
+    await tester.ensureVisible(find.byKey(const Key('login-submit')));
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello, Brian'), findsOneWidget);
+  });
 }

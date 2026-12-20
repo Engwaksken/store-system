@@ -110,6 +110,18 @@
         </div>
     </x-tab>
 
+    <x-tab title="Security" icon="fa-shield-halved" name="security">
+        <div class="settings-pane">
+            <input type="hidden" name="two_factor_roles_sent" value="1">
+            <fieldset><legend>Roles that must use two-step sign-in</legend>
+                <p class="hint">People in these roles enter a code from an authenticator app after their password. Those who have not set it up are asked to at their next sign-in, before they can do anything else. Passkey (fingerprint / face) sign-in counts as two-step already. Recommended: the people who approve or pay money.</p>
+                @foreach(\App\Enums\Role::cases() as $r)
+                    <label class="check"><input type="checkbox" name="two_factor_roles[]" value="{{ $r->value }}" @checked(in_array($r->value, old('two_factor_roles', $twoFactorRoles), true))> {{ $r->label() }}@if(in_array($r, \App\Support\TwoFactor::RECOMMENDED, true)) <span class="muted">(recommended)</span>@endif</label>
+                @endforeach
+            </fieldset>
+        </div>
+    </x-tab>
+
     <x-tab title="Expense categories" icon="fa-tags" name="categories" :count="$expenseCategories->count()">
         <p>Expense categories are now managed with item categories and units under <strong>Catalog setup</strong>, where you can add, edit, deactivate and delete them.</p>
         <a class="btn small" href="{{ route('catalog.setup') }}#expense-categories"><i class="fas fa-arrow-right"></i> Open Catalog setup</a>

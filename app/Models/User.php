@@ -4,19 +4,38 @@ namespace App\Models;
 
 use App\Enums\Role;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $email
+ * @property Role $role
+ * @property int|null $custom_role_id
+ * @property string|null $phone
+ * @property string|null $avatar_path
+ * @property bool $is_active
+ * @property bool $must_change_password
+ * @property bool $notify_email
+ * @property bool $notify_push
+ * @property string|null $two_factor_secret
+ * @property list<string>|null $two_factor_recovery_codes
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property int|null $two_factor_last_step
+ */
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = ['name', 'email', 'password', 'role', 'custom_role_id', 'phone', 'avatar_path', 'is_active', 'must_change_password', 'notify_email', 'notify_push'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
     protected $attributes = ['role' => 'staff', 'is_active' => true, 'must_change_password' => false, 'notify_email' => true, 'notify_push' => true];
 
@@ -30,12 +49,21 @@ class User extends Authenticatable
             'notify_email' => 'boolean',
             'notify_push' => 'boolean',
             'must_change_password' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
     public function hasRole(Role ...$roles): bool
     {
         return in_array($this->role, $roles, true);
+    }
+
+    /** Two-step sign-in with an authenticator app is set up and confirmed. */
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && ! empty($this->two_factor_secret);
     }
 
     public function isAdmin(): bool
@@ -72,7 +100,7 @@ class User extends Authenticatable
         return $this->hasMany(Project::class, 'manager_id');
     }
 
-    public function customRole(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function customRole(): BelongsTo
     {
         return $this->belongsTo(CustomRole::class);
     }
@@ -90,12 +118,12 @@ class User extends Authenticatable
     }
 
     /** Projects this user is a team member of (project_user). Managing a project is projects.manager_id. */
-    public function projects(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function projects(): BelongsToMany
     {
         return $this->belongsToMany(Project::class)->withTimestamps();
     }
 
-    public function pushSubscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function pushSubscriptions(): HasMany
     {
         return $this->hasMany(PushSubscription::class);
     }

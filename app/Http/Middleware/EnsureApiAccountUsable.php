@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\TwoFactor;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +25,10 @@ class EnsureApiAccountUsable
         }
         if ($user && $user->must_change_password && ! $request->routeIs(...self::ALLOWED_BEFORE_PASSWORD_CHANGE)) {
             return response()->json(['message' => 'Please set a new password to continue.', 'code' => 'password_change_required'], 403);
+        }
+
+        if ($user && TwoFactor::setupPending($user) && ! $request->routeIs(...self::ALLOWED_BEFORE_PASSWORD_CHANGE)) {
+            return response()->json(['message' => 'Your role must use two-step sign-in. Set it up on the website under Sign-in & security, then sign in again.', 'code' => 'two_factor_setup_required'], 403);
         }
 
         return $next($request);

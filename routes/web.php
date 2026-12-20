@@ -3,11 +3,12 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasskeyController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\CatalogController;
-use App\Http\Controllers\CustomRoleController;
 use App\Http\Controllers\CostCodeController;
-use App\Http\Controllers\ExpenseClaimController;
+use App\Http\Controllers\CustomRoleController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\IssueController;
@@ -16,9 +17,9 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectControlsController;
 use App\Http\Controllers\PurchaseInvoiceController;
-use App\Http\Controllers\PwaController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\PurchaseRequisitionController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StockController;
@@ -47,6 +48,9 @@ Route::middleware('guest')->group(function () {
     Route::post('forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
     Route::get('reset-password/{token}', [AuthController::class, 'showReset'])->name('password.reset');
     Route::post('reset-password', [AuthController::class, 'reset'])->name('password.update');
+    // Second step after the password when two-step sign-in is on
+    Route::get('two-factor-challenge', [TwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('two-factor-challenge', [TwoFactorController::class, 'verify'])->middleware('throttle:20,1')->name('two-factor.verify');
 });
 
 // Per-user ceiling on requests; individual posting routes have tighter limits.
@@ -58,6 +62,10 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::post('account/passkeys', [PasskeyController::class, 'store'])->middleware('throttle:10,1')->name('passkeys.store');
     Route::delete('account/passkeys/{passkey}', [PasskeyController::class, 'destroy'])->whereNumber('passkey')->name('passkeys.destroy');
     Route::delete('account/devices/{key}', [PasskeyController::class, 'destroyDevice'])->whereNumber('key')->name('devices.destroy');
+    Route::post('account/two-factor', [TwoFactorController::class, 'start'])->middleware('throttle:10,1')->name('two-factor.start');
+    Route::post('account/two-factor/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:10,1')->name('two-factor.confirm');
+    Route::post('account/two-factor/recovery-codes', [TwoFactorController::class, 'recoveryCodes'])->middleware('throttle:5,1')->name('two-factor.recovery-codes');
+    Route::delete('account/two-factor', [TwoFactorController::class, 'disable'])->middleware('throttle:10,1')->name('two-factor.disable');
 
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -79,6 +87,7 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
 
     // Administration
     Route::resource('users', UserController::class)->except(['show', 'destroy']);
+    Route::delete('users/{user}/two-factor', [TwoFactorController::class, 'reset'])->name('users.two-factor.reset');
     Route::get('users/roles', [CustomRoleController::class, 'index'])->name('users.roles');
     Route::post('users/roles', [CustomRoleController::class, 'store'])->name('users.roles.store');
     Route::put('users/roles/{customRole}', [CustomRoleController::class, 'update'])->name('users.roles.update');

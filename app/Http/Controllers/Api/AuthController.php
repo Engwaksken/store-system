@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Models\ActivityLog;
 use App\Models\DeviceSignInKey;
 use App\Models\User;
+use App\Support\TwoFactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -19,7 +21,7 @@ class AuthController extends ApiController
     /** Issues a Sanctum token for the device. 10 attempts per minute per e-mail + IP. */
     public function login(Request $request): JsonResponse
     {
-        $data = $request->validate(['email' => 'required|email', 'password' => 'required|string', 'device_name' => 'required|string|max:100']);
+        $data = $request->validate(['email' => 'required|email', 'password' => 'required|string', 'device_name' => 'required|string|max:100', 'code' => 'nullable|string|max:20']);
         $key = 'api-login:'.Str::lower($data['email']).'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($key, 10)) {
             return response()->json(['message' => 'Too many sign-in attempts. Try again in '.RateLimiter::availableIn($key).' seconds.'], 429);
@@ -33,8 +35,23 @@ class AuthController extends ApiController
         if (! $user->is_active) {
             return response()->json(['message' => 'Your account is deactivated.', 'code' => 'deactivated'], 403);
         }
+        // Two-step sign-in: the app asks for the authenticator code and sends the password again with it.
+        if ($user->hasTwoFactor()) {
+            if (blank($data['code'] ?? null)) {
+                return response()->json(['message' => 'Enter the 6-digit code from your authenticator app.', 'code' => 'two_factor_required'], 401);
+            }
+            $codeKey = 'api-two-factor:'.$user->id;
+            if (RateLimiter::tooManyAttempts($codeKey, 5)) {
+                return response()->json(['message' => 'Too many wrong codes. Try again in '.RateLimiter::availableIn($codeKey).' seconds.'], 429);
+            }
+            if (! TwoFactor::attempt($user, $data['code'])) {
+                RateLimiter::hit($codeKey, 60);
+                throw ValidationException::withMessages(['code' => 'That code is not right. Use the current code from your authenticator app, or a recovery code.']);
+            }
+            RateLimiter::clear($codeKey);
+        }
         $token = $user->createToken($data['device_name'])->plainTextToken;
-        ActivityLog::record('auth.api_login', "{$user->name} signed in on the mobile app ({$data['device_name']})", $user);
+        ActivityLog::record('auth.api_login', "{$user->name} signed in on the mobile app ({$data['device_name']})".($user->hasTwoFactor() ? ' with two-step sign-in' : ''), $user);
 
         return response()->json(['token' => $token, 'user' => Present::user($user)]);
     }
@@ -139,7 +156,7 @@ class AuthController extends ApiController
         $old = $user->avatar_path;
         $user->forceFill(['avatar_path' => $request->file('avatar')->store('avatars', 'public')])->save();
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+            Storage::disk('public')->delete($old);
         }
         ActivityLog::record('auth.avatar_updated', "{$user->name} changed their profile photo", $user);
 
@@ -150,7 +167,7 @@ class AuthController extends ApiController
     {
         $user = $request->user();
         if ($user->avatar_path) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar_path);
+            Storage::disk('public')->delete($user->avatar_path);
             $user->forceFill(['avatar_path' => null])->save();
         }
 

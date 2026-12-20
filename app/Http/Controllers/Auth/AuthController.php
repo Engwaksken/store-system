@@ -37,8 +37,17 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($key);
+        $user = Auth::user();
+        if ($user->hasTwoFactor()) {
+            // Password was right; the session is not signed in until the authenticator code is checked too.
+            Auth::logout();
+            $request->session()->regenerate();
+            $request->session()->put('two_factor.login', ['id' => $user->id, 'remember' => $request->boolean('remember'), 'expires' => now()->addMinutes(5)->timestamp]);
+
+            return redirect()->route('two-factor.challenge');
+        }
         $request->session()->regenerate();
-        ActivityLog::record('auth.login', Auth::user()->name.' logged in', Auth::user());
+        ActivityLog::record('auth.login', $user->name.' logged in', $user);
 
         return redirect()->intended(route('dashboard'));
     }
@@ -101,6 +110,7 @@ class AuthController extends Controller
         return view('auth.change-password', [
             'passkeys' => $user->passkeys()->latest()->get(),
             'devices' => $user->deviceSignInKeys()->latest()->get(),
+            ...TwoFactorController::viewData($request),
         ]);
     }
 

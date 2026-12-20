@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use App\Models\ActivityLog;
 use App\Models\AppSetting;
 use App\Models\ExpenseCategory;
 use App\Support\Currency;
 use App\Support\CustomFont;
 use App\Support\Theme;
+use App\Support\TwoFactor;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +30,7 @@ class SettingsController extends Controller
             'currentCurrency' => Currency::code(),
             'theme' => Theme::values(),
             'customFont' => CustomFont::current(),
+            'twoFactorRoles' => TwoFactor::requiredRoles(),
         ]);
     }
 
@@ -56,6 +60,8 @@ class SettingsController extends Controller
             'reset_theme' => 'nullable|boolean',
             // Where installed mobile apps should send API calls. Empty = leave the apps where they are.
             'mobile_api_url' => ['nullable', 'url:http,https', 'max:255'],
+            'two_factor_roles' => 'nullable|array',
+            'two_factor_roles.*' => [Rule::enum(Role::class)],
         ]);
         if (! empty($data['mobile_api_url'])) {
             $data['mobile_api_url'] = rtrim(trim($data['mobile_api_url']), '/');
@@ -75,6 +81,11 @@ class SettingsController extends Controller
             }
         }
         $themeChanged = $themeBefore !== Theme::values();
+        $twoFactorBefore = TwoFactor::requiredRoles();
+        if ($request->boolean('two_factor_roles_sent')) {
+            AppSetting::put(TwoFactor::SETTING, implode(',', array_unique($data['two_factor_roles'] ?? [])) ?: null);
+        }
+        $twoFactorAfter = TwoFactor::requiredRoles();
         foreach (['logo', 'favicon'] as $asset) {
             if ($request->hasFile($asset)) {
                 // A new file name on every upload, so browsers do not keep showing the old cached image.
@@ -89,7 +100,8 @@ class SettingsController extends Controller
         ActivityLog::record('settings.updated', 'Company settings updated'
             .($before !== $data['currency'] ? " (currency {$before} -> {$data['currency']})" : '')
             .($themeChanged ? ($request->boolean('reset_theme') ? ' (appearance reset to default)' : ' (appearance changed)') : '')
-            .($apiBefore !== AppSetting::get('mobile_api_url') ? ' (mobile app API: '.(AppSetting::get('mobile_api_url') ?: 'not set').')' : ''));
+            .($apiBefore !== AppSetting::get('mobile_api_url') ? ' (mobile app API: '.(AppSetting::get('mobile_api_url') ?: 'not set').')' : '')
+            .($twoFactorBefore !== $twoFactorAfter ? ' (two-step sign-in required for: '.($twoFactorAfter ? implode(', ', $twoFactorAfter) : 'nobody').')' : ''));
 
         return back()->with('status', 'Settings saved.');
     }
@@ -112,7 +124,7 @@ class SettingsController extends Controller
                 : CustomFont::installFromUpload($data['family'], $request->file('regular'), $request->file('bold'));
         } catch (\RuntimeException $e) {
             return back()->withInput()->withErrors(['family' => $e->getMessage()]);
-        } catch (\Illuminate\Http\Client\ConnectionException) {
+        } catch (ConnectionException) {
             return back()->withInput()->withErrors(['family' => 'The server could not reach Google Fonts. Upload the font files instead.']);
         }
         if ($request->boolean('use_now', true)) {

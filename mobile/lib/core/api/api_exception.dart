@@ -21,6 +21,12 @@ enum ApiErrorKind {
   /// 403 with `code: deactivated`.
   deactivated,
 
+  /// 401 on sign-in with `code: two_factor_required`: ask for the authenticator code.
+  twoFactorRequired,
+
+  /// 403 with `code: two_factor_setup_required`: the role must use two-step sign-in, set up on the website.
+  twoFactorSetupRequired,
+
   /// 404.
   notFound,
 
@@ -88,6 +94,14 @@ class ApiException implements Exception {
 
     switch (status) {
       case 401:
+        if (code == 'two_factor_required') {
+          return ApiException(
+            kind: ApiErrorKind.twoFactorRequired,
+            statusCode: 401,
+            code: code,
+            message: serverMessage ?? 'Enter the 6-digit code from your authenticator app.',
+          );
+        }
         return ApiException(
           kind: ApiErrorKind.unauthorized,
           statusCode: 401,
@@ -97,11 +111,14 @@ class ApiException implements Exception {
         final kind = switch (code) {
           'password_change_required' => ApiErrorKind.passwordChangeRequired,
           'deactivated' => ApiErrorKind.deactivated,
+          'two_factor_setup_required' => ApiErrorKind.twoFactorSetupRequired,
           _ => ApiErrorKind.forbidden,
         };
         final fallback = switch (kind) {
           ApiErrorKind.passwordChangeRequired => 'You must change your password before continuing.',
           ApiErrorKind.deactivated => 'Your account has been deactivated. Contact your administrator.',
+          ApiErrorKind.twoFactorSetupRequired =>
+            'Your role must use two-step sign-in. Set it up on the website under Sign-in & security, then sign in again.',
           _ => 'You are not allowed to do that.',
         };
         return ApiException(

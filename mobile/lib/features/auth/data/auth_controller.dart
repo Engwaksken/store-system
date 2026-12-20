@@ -73,8 +73,9 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Throws [ApiException] on failure (the login screen shows it).
-  Future<void> login(String email, String password, String deviceName) async {
-    final user = await _repo.login(email: email, password: password, deviceName: deviceName);
+  /// [code] is the authenticator code, sent when the server asked for it (two-step sign-in).
+  Future<void> login(String email, String password, String deviceName, {String? code}) async {
+    final user = await _repo.login(email: email, password: password, deviceName: deviceName, code: code);
     state = AuthSignedIn(user);
   }
 
@@ -138,6 +139,10 @@ class AuthController extends Notifier<AuthState> {
         }
       case SessionEvent.deactivated:
         _signOutLocally(message: 'Your account has been deactivated. Contact your administrator.');
+      case SessionEvent.twoFactorSetupRequired:
+        _signOutLocally(
+          message: 'Your role must use two-step sign-in. Set it up on the website under Sign-in & security, then sign in again.',
+        );
     }
   }
 }

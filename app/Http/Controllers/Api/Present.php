@@ -2,18 +2,24 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\RequestStatus;
 use App\Enums\Role;
 use App\Models\AppSetting;
 use App\Models\ExpenseClaim;
 use App\Models\Feedback;
 use App\Models\InventoryItem;
 use App\Models\MaterialRequest;
+use App\Models\StockTransfer;
+use App\Models\Store;
 use App\Models\User;
 use App\Services\ExpenseClaimService;
+use App\Services\RestockService;
 use App\Support\Currency;
+use App\Support\TwoFactor;
 use Carbon\CarbonInterface;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 /** JSON shapes of the mobile API (docs/API.md). Money and quantities are strings; timestamps ISO 8601. */
 final class Present
@@ -40,8 +46,10 @@ final class Present
         return [
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'phone' => $u->phone,
             'role' => $u->role->value, 'role_label' => $u->roleLabel(),
-            'avatar_url' => $u->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($u->avatar_path) : null,
+            'avatar_url' => $u->avatar_path ? Storage::disk('public')->url($u->avatar_path) : null,
             'must_change_password' => (bool) $u->must_change_password,
+            'two_factor_enabled' => $u->hasTwoFactor(),
+            'two_factor_setup_required' => TwoFactor::setupPending($u),
             'currency' => Currency::code(), 'currency_decimals' => Currency::decimals(),
             'company_name' => AppSetting::get('company_name') ?: config('app.name'),
             'app_subtitle' => AppSetting::get('app_subtitle') ?: 'Store & Projects',
@@ -57,10 +65,10 @@ final class Present
                 // Store operations and purchasing (mobile Store menu).
                 'issue_stock' => $as->allows('issue-stock'),
                 'view_issues' => true,
-                'manage_stock' => $as->allows('manage-stock') && \App\Models\Store::operableBy($u)->exists(),
+                'manage_stock' => $as->allows('manage-stock') && Store::operableBy($u)->exists(),
                 'view_receipts' => $as->allows('view-stock-ledger'),
-                'view_transfers' => $as->allows('viewAny', \App\Models\StockTransfer::class),
-                'create_transfer' => $as->allows('create', \App\Models\StockTransfer::class),
+                'view_transfers' => $as->allows('viewAny', StockTransfer::class),
+                'create_transfer' => $as->allows('create', StockTransfer::class),
                 'view_returns' => $as->allows('view-returns'),
                 'view_purchasing' => $as->allows('view-purchasing'),
                 'decide_purchasing' => $u->hasRole(Role::Admin, Role::OverallManager),
@@ -105,7 +113,7 @@ final class Present
                 'final_approved_qty' => self::qty($l->final_approved_qty), 'issued_qty' => self::qty($l->issued_qty),
                 'on_hand' => self::qty($l->item->onHand()), 'notes' => $l->notes,
             ])->values()->all(),
-            'restock' => app(\App\Services\RestockService::class)->tracking($r),
+            'restock' => app(RestockService::class)->tracking($r),
             'approvals' => $r->approvals->sortBy('id')->map(fn ($a) => [
                 'step' => $a->step, 'version' => $a->version, 'decision' => $a->decision, 'reason' => $a->reason,
                 'approver' => self::person($a->approver), 'was_substitute' => (bool) $a->was_substitute, 'decided_at' => self::time($a->decided_at),
@@ -116,7 +124,7 @@ final class Present
                 'max_qty_field' => $step === 'pm' ? 'requested_qty' : ($step === 'overall' ? 'pm_approved_qty' : null),
                 'issue' => $as->allows('issue-request', $r),
                 'cancel' => ($viewer->id === $r->requester_id || $viewer->isAdmin())
-                    && in_array($r->status, [\App\Enums\RequestStatus::Draft, \App\Enums\RequestStatus::Submitted], true),
+                    && in_array($r->status, [RequestStatus::Draft, RequestStatus::Submitted], true),
             ],
         ];
     }
@@ -180,6 +188,7 @@ final class Present
             'read' => $n->read_at !== null, 'created_at' => self::time($n->created_at), 'target' => $target,
         ];
     }
+
     /** A user account as the admin sees it (Users screens). */
     public static function account(User $u, bool $withProjects = false): array
     {

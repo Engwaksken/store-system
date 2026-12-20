@@ -79,12 +79,6 @@ parameters:
 			path: app/Console/Commands/RemindersCommand.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\Role\:\:Admin will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Console/Commands/RemindersCommand.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$action\.$#'
 			identifier: property.notFound
 			count: 1
@@ -167,12 +161,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Api/AuthController.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Http/Controllers/Api/DashboardController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$final_approved_qty\.$#'
@@ -351,13 +339,13 @@ parameters:
 		-
 			message: '#^Cannot access property \$value on string\.$#'
 			identifier: property.nonObject
-			count: 3
+			count: 1
 			path: app/Http/Controllers/Api/Present.php
 
 		-
 			message: '#^Cannot call method label\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/Present.php
 
 		-
@@ -643,12 +631,6 @@ parameters:
 			path: app/Http/Controllers/DashboardController.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Http/Controllers/DashboardController.php
-
-		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'
 			identifier: match.unhandled
 			count: 1
@@ -765,12 +747,6 @@ parameters:
 		-
 			message: '#^Match expression does not handle remaining value\: mixed$#'
 			identifier: match.unhandled
-			count: 1
-			path: app/Http/Controllers/PurchaseRequisitionController.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Http/Controllers/PurchaseRequisitionController.php
 
@@ -985,12 +961,6 @@ parameters:
 			path: app/Http/Controllers/ReportController.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:ProjectManager will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 2
-			path: app/Http/Controllers/ReportController.php
-
-		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -1051,76 +1021,10 @@ parameters:
 			path: app/Models/ActivityLog.php
 
 		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Accountant is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/Expense.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Admin is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/Expense.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Auditor is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/Expense.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:OverallManager is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/Expense.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:ProjectManager is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/Expense.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Accountant is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/ExpenseClaim.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Admin is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/ExpenseClaim.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Auditor is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/ExpenseClaim.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:OverallManager is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/ExpenseClaim.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:ProjectManager is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/ExpenseClaim.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$on_hand\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Models/InventoryItem.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/MaterialIssue.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$final_approved_qty\.$#'
@@ -1165,70 +1069,10 @@ parameters:
 			path: app/Models/MaterialRequest.php
 
 		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Accountant is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Admin is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Auditor is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:OverallManager is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:ProjectManager is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Match arm comparison between string and App\\Enums\\Role\:\:Storekeeper is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
 			message: '#^Method App\\Models\\MaterialRequest\:\:currentApproval\(\) should return App\\Models\\MaterialApproval\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Result of \|\| is always true\.$#'
-			identifier: booleanOr.alwaysTrue
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
-			count: 1
-			path: app/Models/MaterialRequest.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/Project.php
 
 		-
 			message: '#^Cannot call method isPast\(\) on string\.$#'
@@ -1255,62 +1099,8 @@ parameters:
 			path: app/Models/PurchaseOrder.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:ProjectManager will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/PurchaseOrder.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/PurchaseOrder.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:ProjectManager will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/PurchaseRequisition.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/PurchaseRequisition.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Models/Store.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
-			count: 1
-			path: app/Models/Store.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Call to function in_array\(\) with arguments string, array\<int\<0, max\>\|string, App\\Enums\\Role\> and true will always evaluate to false\.$#'
-			identifier: function.impossibleType
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Cannot call method label\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/User.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Admin will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Models/User.php
 
@@ -1319,30 +1109,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Models/User.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Policies/StockTransferPolicy.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Policies/StockTransferPolicy.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Policies/StorePolicy.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Policies/StorePolicy.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$qty\.$#'
@@ -1375,12 +1141,6 @@ parameters:
 			path: app/Providers/AppServiceProvider.php
 
 		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Providers/AppServiceProvider.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\RequestStatus\:\:PmApproved will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
@@ -1393,18 +1153,6 @@ parameters:
 			path: app/Providers/AppServiceProvider.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:ProjectManager will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 2
-			path: app/Providers/AppServiceProvider.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 2
-			path: app/Providers/AppServiceProvider.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$manager_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1413,18 +1161,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Services/ExpenseClaimService.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Services/ExpenseClaimService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:ProjectManager will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Services/ExpenseClaimService.php
 
@@ -1471,32 +1207,50 @@ parameters:
 			path: app/Services/GoodsReceiptService.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/IssueService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/IssueService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$issued_qty\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/IssueService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/IssueService.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$requester_id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/IssueService.php
 
 		-
-			message: '#^Property App\\Services\\IssueService\:\:\$restock is never read, only written\.$#'
-			identifier: property.onlyWritten
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:outstanding\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/IssueService.php
+
+		-
+			message: '#^Cannot call method isIssuable\(\) on string\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Services/IssueService.php
 
 		-
-			message: '#^Result of \|\| is always true\.$#'
-			identifier: booleanOr.alwaysTrue
-			count: 2
-			path: app/Services/IssueService.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 2
-			path: app/Services/IssueService.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
+			message: '#^Cannot call method label\(\) on string\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Services/IssueService.php
 
@@ -1603,22 +1357,10 @@ parameters:
 			path: app/Services/PurchasingService.php
 
 		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 2
-			path: app/Services/PurchasingService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:ProjectManager will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$approver_id\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Services/PurchasingService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Services/PurchasingService.php
+			path: app/Services/RequestWorkflow.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
@@ -1634,6 +1376,18 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$item_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/RequestWorkflow.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$step\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/RequestWorkflow.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/RequestWorkflow.php
@@ -1663,12 +1417,6 @@ parameters:
 			path: app/Services/RequestWorkflow.php
 
 		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Services/RequestWorkflow.php
-
-		-
 			message: '#^Result of \|\| is always true\.$#'
 			identifier: booleanOr.alwaysTrue
 			count: 2
@@ -1676,12 +1424,6 @@ parameters:
 
 		-
 			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\RequestStatus\:\:Draft will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Services/RequestWorkflow.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between string and App\\Enums\\Role\:\:OverallManager will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Services/RequestWorkflow.php
@@ -1699,12 +1441,6 @@ parameters:
 			path: app/Services/RequestWorkflow.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:ProjectManager will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Services/RequestWorkflow.php
-
-		-
 			message: '#^Ternary operator condition is always false\.$#'
 			identifier: ternary.alwaysFalse
 			count: 1
@@ -1713,7 +1449,7 @@ parameters:
 		-
 			message: '#^Unreachable statement \- code above always terminates\.$#'
 			identifier: deadCode.unreachable
-			count: 2
+			count: 1
 			path: app/Services/RequestWorkflow.php
 
 		-
@@ -1779,18 +1515,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, pr_no\: string, status\: string, status_label\: string, status_tone\: string, stage\: string, orders\: array\<int, array\{po_no\: mixed, status\: mixed, status_label\: mixed\}\>, updated_at\: string\|null\}, Closure\(App\\Models\\PurchaseRequisition\)\: array\{id\: int\<0, max\>, pr_no\: string, status\: string, status_label\: string, status_tone\: string, stage\: string, orders\: array\<int, array\{po_no\: mixed, status\: mixed, status_label\: mixed\}\>, updated_at\: string\|null\} given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Services/RestockService.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 3
-			path: app/Services/RestockService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:Storekeeper will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Services/RestockService.php
 
@@ -1936,12 +1660,6 @@ parameters:
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:users\(\)\.$#'
 			identifier: method.notFound
 			count: 3
-			path: app/Services/WorkflowNotifier.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\Role\:\:ProjectManager will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
 			path: app/Services/WorkflowNotifier.php
 
 		-
