@@ -13,6 +13,7 @@ use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\ExpenseClaimController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\IssueController;
 use App\Http\Controllers\ItemUnitController;
 use App\Http\Controllers\MaterialRequestController;
@@ -96,6 +97,9 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::post('users/roles', [CustomRoleController::class, 'store'])->name('users.roles.store');
     Route::put('users/roles/{customRole}', [CustomRoleController::class, 'update'])->name('users.roles.update');
     Route::delete('users/roles/{customRole}', [CustomRoleController::class, 'destroy'])->name('users.roles.destroy');
+    Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
+    Route::put('integrations/messaging', [IntegrationController::class, 'updateMessaging'])->name('integrations.messaging.update');
+    Route::post('integrations/messaging/test', [IntegrationController::class, 'testMessage'])->middleware('throttle:10,1')->name('integrations.messaging.test');
     Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
     Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('settings/font', [SettingsController::class, 'storeFont'])->middleware('throttle:10,1')->name('settings.font.store');

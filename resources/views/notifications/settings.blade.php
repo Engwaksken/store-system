@@ -22,6 +22,17 @@
                 @unless($mailGlobal)<p class="hint">E-mail alerts are switched off for everyone by the administrator (CMS_MAIL_ALERTS).</p>@endunless</div>
             <div class="field"><input type="hidden" name="notify_push" value="0">
                 <label class="check"><input type="checkbox" name="notify_push" value="1" @checked($user->notify_push) @disabled(! $pushReady)> <span><strong>Push</strong> to the devices listed under <em>Devices</em>, even when the site is closed</span></label></div>
+            @if($smsReady || $whatsappReady)
+                <div class="field"><label for="notify_phone">Mobile number for SMS / WhatsApp</label><input id="notify_phone" type="tel" name="phone" value="{{ old('phone', $user->phone) }}" maxlength="30" placeholder="e.g. 0772 123456"></div>
+            @endif
+            @if($smsReady)
+                <div class="field"><input type="hidden" name="notify_sms" value="0">
+                    <label class="check"><input type="checkbox" name="notify_sms" value="1" @checked($user->notify_sms)> <span><strong>SMS</strong> for {{ $messagingScope === 'all' ? 'every alert' : 'work waiting for you and problems' }}</span></label></div>
+            @endif
+            @if($whatsappReady)
+                <div class="field"><input type="hidden" name="notify_whatsapp" value="0">
+                    <label class="check"><input type="checkbox" name="notify_whatsapp" value="1" @checked($user->notify_whatsapp)> <span><strong>WhatsApp</strong> for {{ $messagingScope === 'all' ? 'every alert' : 'work waiting for you and problems' }}</span></label></div>
+            @endif
             <button class="btn"><i class="fas fa-floppy-disk"></i> Save</button>
         </form>
     </x-tab>

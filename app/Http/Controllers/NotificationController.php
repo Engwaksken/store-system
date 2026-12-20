@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\PushSubscription;
 use App\Notifications\WorkflowAlert;
 use App\Support\ListPage;
+use App\Support\Messaging\Messaging;
 use App\Support\PushSender;
 use Illuminate\Http\Request;
 
@@ -79,13 +80,34 @@ class NotificationController extends Controller
             'pushReady' => PushSender::configured(),
             'vapidKey' => config('cms.push.public_key'),
             'mailGlobal' => (bool) config('cms.mail_alerts', true),
+            'smsReady' => Messaging::smsReady(),
+            'whatsappReady' => Messaging::whatsappReady(),
+            'messagingScope' => Messaging::setting('scope', 'action'),
         ]);
     }
 
     public function updateSettings(Request $request)
     {
-        $data = $request->validate(['notify_email' => 'nullable|boolean', 'notify_push' => 'nullable|boolean']);
-        $request->user()->forceFill(['notify_email' => (bool) ($data['notify_email'] ?? false), 'notify_push' => (bool) ($data['notify_push'] ?? false)])->save();
+        $data = $request->validate([
+            'notify_email' => 'nullable|boolean', 'notify_push' => 'nullable|boolean', 'notify_sms' => 'nullable|boolean', 'notify_whatsapp' => 'nullable|boolean',
+            'phone' => 'nullable|string|max:30',
+        ]);
+        $user = $request->user();
+        $fill = ['notify_email' => (bool) ($data['notify_email'] ?? false), 'notify_push' => (bool) ($data['notify_push'] ?? false)];
+        if ($request->has('phone')) {
+            $fill['phone'] = filled($data['phone'] ?? null) ? trim($data['phone']) : null;
+        }
+        foreach (['notify_sms', 'notify_whatsapp'] as $k) {
+            if ($request->has($k)) {
+                $fill[$k] = (bool) $data[$k];
+            }
+        }
+        if (($fill['notify_sms'] ?? false) || ($fill['notify_whatsapp'] ?? false)) {
+            if (! Messaging::normalise($fill['phone'] ?? $user->phone)) {
+                return back()->withErrors(['phone' => 'Enter a valid mobile number to receive SMS or WhatsApp alerts.'])->withInput();
+            }
+        }
+        $user->forceFill($fill)->save();
 
         return back()->with('status', 'Notification settings saved.');
     }

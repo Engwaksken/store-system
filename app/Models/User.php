@@ -24,6 +24,8 @@ use Laravel\Sanctum\HasApiTokens;
  * @property bool $must_change_password
  * @property bool $notify_email
  * @property bool $notify_push
+ * @property bool $notify_sms
+ * @property bool $notify_whatsapp
  * @property string|null $two_factor_secret
  * @property list<string>|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -33,11 +35,11 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'custom_role_id', 'phone', 'avatar_path', 'is_active', 'must_change_password', 'notify_email', 'notify_push'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'custom_role_id', 'phone', 'avatar_path', 'is_active', 'must_change_password', 'notify_email', 'notify_push', 'notify_sms', 'notify_whatsapp'];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
-    protected $attributes = ['role' => 'staff', 'is_active' => true, 'must_change_password' => false, 'notify_email' => true, 'notify_push' => true];
+    protected $attributes = ['role' => 'staff', 'is_active' => true, 'must_change_password' => false, 'notify_email' => true, 'notify_push' => true, 'notify_sms' => false, 'notify_whatsapp' => false];
 
     protected function casts(): array
     {
@@ -48,6 +50,8 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'notify_email' => 'boolean',
             'notify_push' => 'boolean',
+            'notify_sms' => 'boolean',
+            'notify_whatsapp' => 'boolean',
             'must_change_password' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',

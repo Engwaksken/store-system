@@ -2,7 +2,10 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Channels\SmsChannel;
 use App\Notifications\Channels\WebPushChannel;
+use App\Notifications\Channels\WhatsAppChannel;
+use App\Support\Messaging\Messaging;
 use App\Support\PushSender;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -12,15 +15,14 @@ use Illuminate\Notifications\Notification;
  * One generic alert for "something is waiting for you / happened to your document".
  *  - in-app (bell + pop-up in the top bar): always;
  *  - e-mail: unless CMS_MAIL_ALERTS=false for everyone, or the user switched e-mail off;
- *  - browser push: on every device where the user turned push on (Notification settings), when VAPID keys are set.
+ *  - browser push: on every device where the user turned push on (Notification settings), when VAPID keys are set;
+ *  - SMS / WhatsApp: when the admin set them up (Integrations) and the user opted in with a phone number.
  */
 class WorkflowAlert extends Notification
 {
     use Queueable;
 
-    public function __construct(public string $subject, public string $body, public string $url, public string $action = 'Open', public string $kind = 'info')
-    {
-    }
+    public function __construct(public string $subject, public string $body, public string $url, public string $action = 'Open', public string $kind = 'info') {}
 
     public function via(object $notifiable): array
     {
@@ -30,6 +32,15 @@ class WorkflowAlert extends Notification
         }
         if (PushSender::configured() && ($notifiable->notify_push ?? true) && $notifiable->pushSubscriptions()->exists()) {
             $channels[] = WebPushChannel::class;
+        }
+        // SMS / WhatsApp cost money per message: only for people who opted in, with a phone, and the alert kinds the admin chose.
+        if (Messaging::allowsKind($this->kind) && Messaging::normalise($notifiable->phone ?? null)) {
+            if (($notifiable->notify_sms ?? false) && Messaging::smsReady()) {
+                $channels[] = SmsChannel::class;
+            }
+            if (($notifiable->notify_whatsapp ?? false) && Messaging::whatsappReady()) {
+                $channels[] = WhatsAppChannel::class;
+            }
         }
 
         return $channels;

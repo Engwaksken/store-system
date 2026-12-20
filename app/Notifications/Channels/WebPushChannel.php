@@ -8,9 +8,7 @@ use Illuminate\Notifications\Notification;
 /** Notification channel: delivers toWebPush() to every device on which the user turned push on. */
 class WebPushChannel
 {
-    public function __construct(private PushSender $sender)
-    {
-    }
+    public function __construct(private PushSender $sender) {}
 
     public function send(object $notifiable, Notification $notification): void
     {

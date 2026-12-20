@@ -90,6 +90,7 @@
                 @can('manage-users')<a href="{{ route('users.index') }}" @class(['nav-link', 'active' => $is('users.*')])><span><i class="fas fa-users fa-fw"></i> Users</span></a>@endcan
                 @can('view-activity')<a href="{{ route('activity.index') }}" @class(['nav-link', 'active' => $is('activity.*')])><span><i class="fas fa-clock-rotate-left fa-fw"></i> Activity log</span></a>@endcan
                 @can('manage-settings')<a href="{{ route('settings.edit') }}" @class(['nav-link', 'active' => $is('settings.*')])><span><i class="fas fa-gear fa-fw"></i> Settings</span></a>@endcan
+                @can('manage-settings')<a href="{{ route('integrations.index') }}" @class(['nav-link', 'active' => $is('integrations.*')])><span><i class="fas fa-plug fa-fw"></i> Integrations</span></a>@endcan
             </x-nav-group>
         @endif
     </nav>
