@@ -39,6 +39,10 @@ Body: `{"email": "...", "password": "...", "device_name": "Pixel 8"}` → `200`
 { "token": "1|abc...", "user": { ...User } }
 ```
 Wrong credentials → 422 on `email`. Deactivated → 403 `deactivated`. Rate-limited (10/min per email+IP).
+Two-step sign-in on: without `code` → 401 `two_factor_required`; send the request again with `"code": "123456"` (or a
+recovery code); a wrong code → 422 on `code`. A role that must use it but has not set it up gets a token, and every other
+call answers 403 `two_factor_setup_required` until it is set up on the website. `User` has `two_factor_enabled` and
+`two_factor_setup_required`.
 
 ### `POST /auth/biometric-login`
 Fingerprint / face sign-in. Body: `{"key": "12|...", "device_name": "Pixel 8"}` → `200 { "token", "user" }` (same as
@@ -329,3 +333,38 @@ status_label}], updated_at}]`, where `stage` is a plain-language step for the re
 
 A native app does not need CORS. Signing in from the app is logged in the activity log (`auth.api_login`);
 deactivating a user revokes their app tokens on their next request; changing the password in the app signs out the user's other devices.
+
+## Barcodes and units
+- `GET /items?code=<scanned>`: exact match on the product barcode or SKU. Items carry `barcode` and `units`
+  (`[ { "id", "abbr", "factor" } ]`, base unit first with factor `"1"`; `factor` = base units in one).
+- Request, receipt and purchase-order lines may send `unit_id` (any of the item's units); `qty` is then in that unit and
+  the server stores the base quantity. Lines entered in another unit carry `entered` (e.g. `"2 truck"`), else null.
+
+## Photo proof
+- `POST /receipts/{id}/photos`, `POST /issues/{id}/photos` (throttle 30/min): `multipart/form-data` `photo`
+  (jpg, png, webp or pdf, max 8 MB), `kind` (one of the document's `photo_kinds`), `caption?`.
+  Kinds: `delivery_note`, `goods`, `damage`, `other` on receipts; `handover`, `damage`, `other` on issues
+  (`photo_kinds` lists them for each document).
+- Receipt and issue details carry `photos` (`[ { "id", "kind", "kind_label", "caption", "mime", "url", "by", "at" } ]`),
+  `can_add_photo` and `photo_kinds`; the upload answers with the same three fields in `data`.
+- `POST /receipts` also accepts up to 6 `photos[]` as multipart form data; at least one is required when *Settings >
+  Security > require delivery-note photo* is on.
+- `GET /photos/{id}`: the file (auth; only for people who can see the document).
+
+## Tools and equipment
+- `GET /equipment`: paginated; filters `q` (asset number or name), `code` (scanned label), `status`
+  (`available`, `checked_out`, `maintenance`, `lost`, `retired`, or `overdue`), `project_id`.
+- `GET /equipment/options` → projects, people and conditions for the check-out sheet.
+- `GET /equipment/{id}` → the item with its `movements` and what this user may do.
+- `POST /equipment/{id}/{action}` (throttle 30/min) → `{ "data": Equipment }`:
+  - `check-out`: `project_id`, `holder_id` or `holder_name`, `due_on?`, `notes?`;
+  - `check-in`, `repaired`, `found`: `condition` (`good`, `fair`, `poor`, `damaged`), `notes?`;
+  - `repair`, `lost`, `retire`: `notes` (required, at least 3 characters).
+  An action the item's current state does not allow → 409.
+
+## Offline use (app behaviour)
+- The app keeps the last answer of each `GET` it made and shows it with no signal (it marks it `_offline: true` itself;
+  the server never sends that field). Saved answers are wiped at sign-out.
+- `POST /requests/{id}/issue`, `/issues/{id}/return`, `/receipts` and `/transfers` made with no signal are queued on the
+  phone and sent later with the same `idempotency_key`. The server keeps every key with its document, so a repeat
+  returns the first document (`replayed: true`, status 200) instead of creating another.

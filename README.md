@@ -33,9 +33,10 @@ php artisan cms:go-live-check                            # production readiness
 | `docs/UAT_TEST_CASES.md` | Required scenarios → tests, manual scripts, sign-off |
 | `docs/UAT_EVIDENCE.md` | MariaDB race test, full suite on MariaDB, backup/restore drill |
 | `docs/BACKLOG.md` | Prioritised backlog, done vs pending vs deferred |
-| `docs/DEPLOYMENT.md` | Shared-hosting deploy, cron, backup & restore |
+| `docs/DEPLOYMENT.md` | Shared-hosting deploy, cron, backup & restore, monitoring, integrations (SMS, WhatsApp, QuickBooks / Sage / Tally) |
 | `docs/PROCUREMENT.md` | Purchasing flow, approval policy, three-way match |
-| `docs/SECURITY.md` | Every security/integrity control and its test |
+| `docs/SECURITY.md` | Every security/integrity control and its test, two-step sign-in, integration secrets |
+| `docs/API.md` | Mobile app API, including offline behaviour |
 | `docs/USER_MANUAL.md` | Quick manual per role |
 | `docs/TRAINING.md` | Training sessions per role |
 | `docs/HANDOVER.md` | Go-live runbook, data migration, secure handover, warranty |

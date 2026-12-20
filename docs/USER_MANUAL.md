@@ -78,9 +78,36 @@ Stock is only deducted when the storekeeper issues. Approval reserves nothing.
 - **Imports**: *Stock & items → Import items* (CSV of new catalogue items) and *project → Budget, BOQ & milestones → Import BOQ*. Download the template first; if any row is wrong nothing is imported.
 - **Stores**: add site stores (linked to their project) and tick which storekeepers may operate each store.
 - **Activity log**: who did what and when.
+- **Settings > Security**: which roles must use two-step sign-in, and whether a delivery-note photo is required on receipts.
+- **Integrations**: SMS / WhatsApp alerts and the accounting package (QuickBooks, Sage or Tally). See `docs/DEPLOYMENT.md` §11.
+  The accounting tab shows every document sent, with the package's own error if one failed, and a *Retry* button.
+- **System health**: whether backups, scheduled jobs and the server are working, and any unexpected errors.
+  *Mark fixed* once dealt with; it comes back only if it happens again.
 - The dashboard shows work waiting, low stock, and each project's budget against cost.
 
+## Tools and equipment
+- *Equipment* lists every tool and machine with its status (available, checked out, in maintenance, lost, retired).
+- **Check out** to a person and project with a due date; **check in** with its condition (good, fair, poor, damaged). Overdue items are reminded
+  every morning. Scan the label (or the app's *Scan*) to open an item straight away. Print labels from the list.
+
+## Photo proof, barcodes and units
+- Add the delivery-note photo when recording a receipt, and a handover photo on an issue voucher. Photos cannot be
+  deleted; they are part of the record.
+- Scan an item's barcode or label to find it, on the web (camera) or in the app.
+- Items can have extra units (truck, bundle...). Enter the quantity in the unit on the delivery note; the system converts
+  it to the stock unit and shows both.
+
+## Using the app with no signal
+- Issues, returns, receipts and transfers made with no signal are saved on the phone ("saved on this phone") and sent
+  automatically when the signal is back. A strip at the top shows how many are waiting; tap it to see them or *Send now*.
+- If the server refuses one (for example the stock was issued by someone else meanwhile), it shows the reason: send it
+  again after fixing, or discard it and record it again. Do not sign out with documents waiting: they are sent only
+  when the same person signs in again.
+- Screens you opened before still show their last data, marked "No connection: showing saved data".
+
 ## Notifications
+- Besides e-mail, push and in-app alerts, you can get **SMS** or **WhatsApp** messages if the Owner/Admin has set them
+  up: add your phone number and tick them under *Notification settings*.
 - The bell (🔔) at the top shows alerts for you: approvals waiting, goods to receive, claims to pay, rejections, reminders and budget alerts. Click one to open the document; it is then marked read. The same alerts are e-mailed if the company enabled e-mail.
 - Anything waiting more than 2 days is reminded every weekday morning; after 5 days the Owner/Admin is told as well.
 
@@ -96,6 +123,9 @@ The website can be installed like an app. It opens full screen with the company 
 - **Activity log → Excel** exports the full trail with each row's hash. The system checks the trail every night; ask the Owner/Admin for the latest `cms:verify-audit` result.
 
 ## Reports (print, Excel, PDF or CSV)
+- **Insights**: *Material wastage* (used against the BOQ, flagged when over), *Stock losses* (adjustments and count
+  differences by item and store), *Supplier scorecard* (on-time and complete deliveries, price changes) and
+  *Reorder suggestions* (from recent usage and lead time).
 | Report | Shows |
 |---|---|
 | Stock summary | On hand, minimum level, average cost and value per item |

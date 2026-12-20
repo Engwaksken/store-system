@@ -1,5 +1,31 @@
 # Changelog
 
+## Improvements: two-step sign-in, equipment, photo proof, offline app, accounting and more (20 Dec 2026)
+Run `php artisan migrate --force` (seven new migrations, `2026_12_20_000100` to `_000800`) and deploy the server
+before releasing the new app. Every change below is written to the activity log.
+- **Two-step sign-in**: authenticator-app codes (with recovery codes) on the web and in the app. The Owner/Admin chooses
+  under *Settings > Security* which roles must use it.
+- **Units of measure**: give an item extra units (truck = 10 tonnes, bundle = 50 pieces). Requests, receipts and purchase
+  orders can be entered in any of them; stock is always kept in the base unit, and the entered unit is shown on the line.
+- **Barcodes**: scan a product barcode or the SKU (web camera or the app) to find an item; print Code 128 / QR labels.
+- **Tools and equipment**: register tools and machines, check them out to a person and project, check in with condition,
+  send for repair, report lost / found, retire. Overdue returns are reminded daily (07:15). Labels and scanning, web and app.
+- **Photo proof**: delivery-note photos on receipts and handover photos on issue vouchers. *Settings > Security* can make
+  the delivery-note photo required.
+- **Insights reports** (*Reports > Insights*): material wastage against the BOQ, stock losses, a supplier scorecard
+  (on-time, short deliveries, price changes) and reorder suggestions.
+- **SMS and WhatsApp alerts** (*Integrations*): Africa's Talking for SMS and the WhatsApp Cloud API. Each person opts in
+  under their notification settings; every message is logged.
+- **Accounting** (*Integrations > Accounting*): send matched supplier invoices, supplier payments and cash expenses to
+  QuickBooks Online, Sage Accounting or TallyPrime, every 15 minutes or on demand, with a sync log and retry.
+- **System health** (*Owner/Admin*): database, storage, cache, scheduler, backup age and disk space; unexpected errors
+  are listed and e-mailed (at most hourly per error). `GET /health` for an uptime monitor.
+- **Backups** now include every uploaded file (claim receipts, invoice scans, photos, logo), not only expense proofs.
+- **Offline app**: issues, returns, receipts and transfers made with no signal are saved on the phone and sent when the
+  signal is back, never twice. Screens opened before still show with no signal.
+- **CI**: tests, static analysis (Larastan), code style and `composer audit` run on every push.
+- Tests: 310 server, 140 app.
+
 ## Admins can change the mobile app's API address (13 Dec 2026)
 - **Settings > Mobile app** has a new field, "App API address". Use it to move the app to a new server without
   releasing a new build. Leave it empty to keep apps on the address they already use.

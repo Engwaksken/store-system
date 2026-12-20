@@ -34,9 +34,25 @@ Requester ≠ PM approver ≠ Overall approver; storekeeper issues but never app
 - PDF rendering (dompdf) has remote resources and PHP disabled.
 
 ## Not built (by agreement)
-- **MFA** is optional in the brief and not built. If required, add TOTP for Owner/Admin and approvers as a change order.
-- No SMS/WhatsApp, no bank integration, no public API.
+- No bank integration and no public API (the mobile API needs a signed-in token).
+
+## Two-step sign-in
+- TOTP (RFC 6238) with an authenticator app, plus one-time recovery codes; secrets are encrypted with `APP_KEY`.
+  *Settings > Security* chooses which roles must use it; they set it up at their next sign-in (web and app).
+
+## Integrations
+- SMS (Africa's Talking), WhatsApp Cloud API and accounting (QuickBooks Online, Sage, Tally) keys and OAuth tokens are
+  stored encrypted and never shown again after saving. Only the Owner/Admin can see or change *Integrations*.
+- QuickBooks and Sage sign-in uses OAuth 2.0 with a one-time `state` checked on return. Data flows one way, out of the
+  store system; nothing is read back except the chart of accounts. Tally is reached on the office network only.
+- Messages carry no amounts or personal data beyond the alert text; every send is logged (`message_logs`).
+
+## Mobile offline data
+- Documents recorded with no signal and the last data of screens already opened are kept in the app's private folder.
+  Saved screens are wiped at sign-out; unsent documents stay for the same account and are sent once (idempotency key).
 
 ## Operations
 - Daily encrypted-at-rest backups depend on the host; `cms:backup` produces the dump (see `docs/DEPLOYMENT.md` §5–6 for the restore drill).
+- `GET /health` is public but shows only pass/fail per check; details are on *System health* (Owner/Admin).
+- Unexpected errors are grouped on *System health* and e-mailed at most hourly per error (`CMS_ERROR_ALERT_EMAIL`).
 - Never commit `.env`; rotate `APP_KEY` only with a plan (it invalidates sessions and the audit-chain verification of older rows).

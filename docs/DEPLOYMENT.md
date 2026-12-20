@@ -128,3 +128,23 @@ It launches 8 parallel processes that try to (1) take the last 5 units for 8 com
 - Served by Laravel: `/manifest.webmanifest`, `/pwa/icon-{192|512}.png`, `/pwa/maskable-{192|512}.png`, `/apple-touch-icon.png`. If the web server serves `*.png` directly, make sure missing files fall through to `index.php` (the default Laravel nginx `try_files $uri $uri/ /index.php?$query_string;` does this).
 - Icons are built (PHP GD) from the PNG favicon in Settings → Branding, the same way the Flutter app builds its launcher icon; with no PNG favicon `public/icons/app-icon.png` is used. They are cached; `php artisan cache:clear` regenerates them.
 - `public/sw.js` never caches pages (business data); it only shows `public/offline.html` when the device is offline and keeps CSS/JS/icons as a fallback. Serve `sw.js` with `Cache-Control: no-cache` so updates reach devices.
+
+## 10. Monitoring
+- Point an uptime monitor (UptimeRobot, Better Stack, the host's own) at `https://<site>/health`. It answers `200` when
+  the database, storage and cache work and `503` when not. *System health* (Owner/Admin menu) shows the details,
+  including whether the cron entry runs, the age of the newest backup and free disk space.
+- Unexpected errors are e-mailed to every active Owner/Admin, at most once an hour per error. Set
+  `CMS_ERROR_ALERT_EMAIL=it@company.com,owner@company.com` to send them elsewhere. Mail must be configured (§2).
+
+## 11. Integrations (optional, *Integrations* page)
+- **SMS (Africa's Talking)**: username and API key from the Africa's Talking dashboard; a sender ID if one is approved.
+  Use the username `sandbox` to try it without sending real messages.
+- **WhatsApp (Cloud API)**: phone number ID and a permanent access token from Meta Business, and an approved message
+  template with two body variables (subject, link). People opt in under *Notification settings* and need a phone number.
+- **QuickBooks Online**: create an app at developer.intuit.com, add the redirect URI
+  `https://<site>/integrations/accounting/callback`, and paste the client ID and secret. Choose *Sandbox* until tested.
+- **Sage Accounting**: create an app at developerselfservice.sageone.com with the same redirect URI.
+- **TallyPrime**: in Tally enable *F1 > Settings > Connectivity > Client/Server: Both*, port 9000, on a PC this server
+  can reach (same office network or VPN). Enter its address and the company name exactly as in Tally.
+- Then *Load accounts*, map purchases, bank/cash and expenses, set the start date (nothing older is sent) and turn on
+  automatic sync. `cms:accounting-sync` runs every 15 minutes from the scheduler; *Sync now* runs it by hand.

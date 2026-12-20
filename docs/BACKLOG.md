@@ -1,4 +1,4 @@
-# Prioritised Backlog & Status (13 Nov 2026)
+# Prioritised Backlog & Status (updated 20 Dec 2026)
 
 Legend: ✅ done and covered by automated tests · 🟡 done, needs owner or staging verification · ⬜ open · ⛔ deferred to Phase 2 (not started, not promised).
 
@@ -91,7 +91,7 @@ Legend: ✅ done and covered by automated tests · 🟡 done, needs owner or sta
 | B-60 | Security headers, no-store caching, per-user throttle | ✅ | `test_security_headers_and_no_store_on_authenticated_pages` |
 | B-61 | Owner dashboard: cross-module queues, payables, open POs, stock value by store, budget flags | ✅ | `PageSmokeTest` |
 | B-62 | Query budget: list/dashboard queries do not grow per pending item | ✅ | `test_dashboard_and_approvals_queries_do_not_grow_per_pending_request` |
-| B-63 | MFA | ⛔ | Optional in the brief; not built (change order) |
+| B-63 | MFA: authenticator-app two-step sign-in, required per role | ✅ | `TwoFactorTest` |
 | B-64 | Load test on the production host | ⬜ | Run during UAT on the real server |
 
 ## Phase 6: UAT, go-live & handover
@@ -105,10 +105,26 @@ Legend: ✅ done and covered by automated tests · 🟡 done, needs owner or sta
 | B-70 | Training plan, go-live runbook, data migration, secure handover, warranty | ✅ | `docs/TRAINING.md`, `docs/HANDOVER.md` |
 | B-71 | Production deployment, training sessions, owner UAT sign-off, production restore drill | ⬜ | Needs the owner, hosting and users (`docs/HANDOVER.md`) |
 
+## Phase 7: improvements (Dec 2026, branch `system-improvements`)
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| B-72 | CI: tests, Larastan, Pint, `composer audit` on every push | ✅ | `.github/workflows/ci.yml` |
+| B-73 | Units of measure with conversions on request, receipt and PO lines | ✅ | `UnitConversionTest` |
+| B-74 | Barcode / QR scanning and printable labels (web and app) | ✅ | `BarcodeScanningTest`, `barcode_scan_test` |
+| B-75 | Tools and equipment: check-out / in, repair, loss, overdue reminders | ✅ | `EquipmentTest`, `equipment_test` |
+| B-76 | Photo proof on receipts and issue vouchers; optional required delivery-note photo | ✅ | `PhotoProofTest`, `photo_proof_test` |
+| B-77 | Insights: wastage vs BOQ, stock losses, supplier scorecard, reorder suggestions | ✅ | `InsightsReportsTest` |
+| B-78 | SMS (Africa's Talking) and WhatsApp Cloud API alerts, opt-in per person | 🟡 | `MessagingTest`; needs live keys |
+| B-79 | Accounting: QuickBooks Online, Sage Accounting, TallyPrime (one-way, sync log, retry) | 🟡 | `AccountingIntegrationTest`; needs a sandbox company of the chosen package |
+| B-80 | System health, `/health`, error alerts; backups include every upload | ✅ | `SystemHealthTest` |
+| B-81 | Mobile offline mode: outbox for issues, returns, receipts, transfers; saved screens | ✅ | `offline_test` |
+| B-82 | Multi-company | ⛔ | Deferred by the owner (Dec 2026) |
+| B-83 | Demand forecasting beyond reorder suggestions | ⬜ | After a few months of real usage data |
+
 ## Owner decisions still open (defaults in effect, see MVP_SCOPE §5)
 1. Name the Overall Manager and the primary Storekeeper (D1).
 2. Confirm the substitute PM-step reviewer when a PM requests on their own project (default: Owner/Admin, D2).
 3. Provide the hosting account and domain, project list, and opening stock count.
 
 ## Deferred: Phase 2, explicitly excluded
-supplier portal · payroll · equipment · native mobile app · offline sync · barcode/RFID · SMS/WhatsApp · accounting integration · multi-company · advanced analytics · bulk legacy migration.
+supplier portal · payroll · RFID · multi-company · bulk legacy migration. (Equipment, the mobile app, offline sync, barcodes, SMS/WhatsApp, accounting integration and analytics were built later: see Phase 7.)
