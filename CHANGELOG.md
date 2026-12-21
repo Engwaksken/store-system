@@ -1,5 +1,12 @@
 # Changelog
 
+## App: branded report PDFs open inside the app, with Save and Share (21 Dec 2026)
+No server change. App: new package `pdfx` (rebuild the app).
+- *View PDF* on a report shows the server's branded PDF (logo, company details, footer) in the app's own viewer:
+  pinch to zoom, scroll the pages, page count at the bottom.
+- *Save* opens Android's save dialog (Downloads, Drive...), so no storage permission is needed; *Share* sends it to
+  WhatsApp, email and so on. Excel still opens in the phone's spreadsheet app.
+
 ## Every report on the phone, with filters and Share PDF (21 Dec 2026)
 No migration. App: new package `share_plus` (rebuild the app).
 - All 13 reports are now defined once in `App\Reports` (stock summary, movement ledger, pending approvals, open

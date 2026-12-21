@@ -11,6 +11,7 @@ import 'package:store_system/core/util/share.dart';
 import 'package:store_system/core/util/website.dart';
 import 'package:store_system/core/widgets/charts.dart';
 import 'package:store_system/core/widgets/common.dart';
+import 'package:store_system/core/widgets/pdf_viewer_screen.dart';
 import 'package:store_system/features/reports/domain/report_models.dart';
 import 'package:store_system/features/stock/presentation/item_detail_screen.dart';
 
@@ -21,6 +22,7 @@ Future<void> _signIn(
   String email = 'brian@kemmy.test',
   List<Uri>? opened,
   List<(String, String, String)>? shared,
+  List<(String, int, String)>? saved,
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -33,6 +35,16 @@ Future<void> _signIn(
         if (opened != null) openLinkProvider.overrideWithValue((uri) async => (opened..add(uri)).isNotEmpty),
         if (shared != null)
           shareFileProvider.overrideWithValue((path, mime, subject) async => shared.add((path, mime, subject))),
+        if (saved != null) ...[
+          saveFileProvider.overrideWithValue(
+            (name, bytes, mime) async => (saved..add((name, bytes.length, mime))).isNotEmpty,
+          ),
+          // No PDF renderer in tests: show the size instead of the pages, and say there are two pages.
+          pdfPagesProvider.overrideWithValue((bytes, onPage) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => onPage(1, 2));
+            return Text('PDF of ${bytes.length} bytes');
+          }),
+        ],
       ],
       child: const StoreSystemApp(),
     ),
@@ -168,5 +180,48 @@ void main() {
     await tester.tap(find.text('Cement 42.5R'));
     await tester.pumpAndSettle();
     expect(find.byType(ItemDetailScreen), findsOneWidget);
+  });
+
+  testWidgets('the branded PDF opens inside the app, with Save and Share', (tester) async {
+    final temp = Directory.systemTemp.createTempSync('report_pdf');
+    addTearDown(() {
+      try {
+        temp.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows may still hold the file; the system cleans its temp folder.
+      }
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => temp.path,
+    );
+    final shared = <(String, String, String)>[];
+    final saved = <(String, int, String)>[];
+    await _signIn(tester, shared: shared, saved: saved);
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/reports/stock');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('View PDF'));
+    // The fake server's delay runs on test time, the file write on real time: let both move on.
+    for (var i = 0; i < 40 && find.byType(PdfViewerScreen).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(PdfViewerScreen), findsOneWidget);
+    expect(find.textContaining('PDF of '), findsOneWidget);
+    expect(find.text('Page 1 of 2'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Save'));
+    await tester.pumpAndSettle();
+    expect(saved.single.$1, endsWith('.pdf'));
+    expect(saved.single.$2, greaterThan(0));
+    expect(saved.single.$3, 'application/pdf');
+    expect(find.textContaining('Saved '), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Share'));
+    await tester.pumpAndSettle();
+    expect(shared.single.$2, 'application/pdf');
+    expect(shared.single.$3, 'Stock summary');
   });
 }

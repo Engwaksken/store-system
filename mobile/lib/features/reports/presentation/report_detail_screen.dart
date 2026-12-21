@@ -14,6 +14,7 @@ import '../../../core/util/share.dart';
 import '../../../core/util/website.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/pdf_viewer_screen.dart';
 import '../../auth/data/auth_controller.dart';
 import '../data/reports_repository.dart';
 import '../domain/report_models.dart';
@@ -46,7 +47,8 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
     _showAll = false;
   });
 
-  /// Downloads the file with the chosen filters, then opens it, or hands it to the share sheet.
+  /// Downloads the file with the chosen filters, then shows it (a PDF opens in the app's own viewer, with Save and
+  /// Share; Excel in the phone's spreadsheet app), or hands it to the share sheet.
   Future<void> _export(ReportTable report, String format, {bool share = false}) async {
     setState(() => _downloading = format);
     try {
@@ -58,6 +60,15 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
       final mime = file.contentType.split(';').first;
       if (share) {
         await ref.read(shareFileProvider)(path, mime, report.title);
+        return;
+      }
+      if (file.isPdf) {
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PdfViewerScreen(title: report.title, fileName: name, bytes: file.bytes, path: path),
+          ),
+        );
         return;
       }
       final result = await OpenFilex.open(path, type: mime);
@@ -89,7 +100,7 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
         actions: [
           if (report != null) ...[
             IconButton(
-              tooltip: 'Open as PDF',
+              tooltip: 'View PDF',
               onPressed: _downloading == null ? () => _export(report, 'pdf') : null,
               icon: _downloading == 'pdf'
                   ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
