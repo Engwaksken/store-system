@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
  * Every row carries prev_hash (the previous row's hash) and hash = HMAC-SHA256(prev_hash | canonical content, APP_KEY).
  * Writers serialize on the single audit_chain_heads row, so the chain is linear even under concurrent requests.
  * `php artisan cms:verify-audit` recomputes the chain and reports the first broken link (edited or deleted rows).
+ *
+ * @property array<string, mixed>|null $properties cast to an array (see casts())
  */
 class ActivityLog extends Model
 {

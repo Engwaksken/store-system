@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\WorkflowException;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\AuditPrune;
 use App\Support\ListPage;
 use App\Support\XlsxWriter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class ActivityLogController extends Controller
 {
@@ -55,7 +58,21 @@ class ActivityLogController extends Controller
         ];
 
         return $list->respond(fn ($logs, $list) => view('activity', [
-            'logs' => $logs, 'list' => $list, 'stats' => $stats, 'users' => User::orderBy('name')->get(['id', 'name']),
+            'oldest' => ActivityLog::min('created_at'), 'logs' => $logs, 'list' => $list, 'stats' => $stats, 'users' => User::orderBy('name')->get(['id', 'name']),
         ]));
+    }
+
+    /** Owner/Admin: clear entries older than a cut-off, oldest first; the hash chain stays verifiable (AuditPrune). */
+    public function prune(Request $request, AuditPrune $prune)
+    {
+        Gate::authorize('delete-records');
+        $months = (int) $request->validate(['months' => ['required', 'integer', Rule::in(AuditPrune::MONTHS)]])['months'];
+        try {
+            $done = $prune->olderThan($request->user(), $months);
+        } catch (WorkflowException $e) {
+            return back()->withErrors(['months' => $e->getMessage()]);
+        }
+
+        return back()->with('status', number_format($done['count']).' old log entries cleared. The integrity check still covers the rest.');
     }
 }

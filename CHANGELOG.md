@@ -1,5 +1,12 @@
 # Changelog
 
+## Clear old activity log entries; mark several errors fixed (21 Dec 2026)
+No migration.
+- *Activity log → Clear old entries* (Owner/Admin): removes every entry older than 1, 3, 6, 12 or 24 months, oldest
+  first. The hash of the last removed entry becomes the chain's starting point and is recorded in a chained
+  `audit.pruned` entry, so `cms:verify-audit` keeps passing and still reports entries removed any other way.
+- *System health → Unexpected errors*: tick several and *Mark fixed* together.
+
 ## Owner/Admin: delete several records at once (21 Dec 2026)
 No migration.
 - Tick-and-delete added to *Expenses*, *Supplier invoices* and *Equipment*, and a *Delete* button on *Purchase orders*

@@ -83,7 +83,9 @@ Stock is only deducted when the storekeeper issues. Approval reserves nothing.
 - **Settings**: company details and logo shown on vouchers and PDFs, the purchase-order owner threshold, and expense categories.
 - **Imports**: *Stock & items → Import items* (CSV of new catalogue items) and *project → Budget, BOQ & milestones → Import BOQ*. Download the template first; if any row is wrong nothing is imported.
 - **Stores**: add site stores (linked to their project) and tick which storekeepers may operate each store.
-- **Activity log**: who did what and when.
+- **Activity log**: who did what and when. *Clear old entries* removes everything older than 1, 3, 6, 12 or 24 months
+  (download it to Excel first if you need a copy); the integrity check keeps working and the clearing is itself logged.
+  Single entries cannot be picked out and deleted: that would break the integrity check.
 - **Delete several at once**: tick rows (or the box in the heading for the whole page) on a list and press *Delete*
   in the bar that appears. Each record is checked on its own: what can be deleted is deleted, and the rest are listed
   with the reason. Only records nothing depends on can go: drafts and cancelled requests or requisitions, rejected or
@@ -97,7 +99,7 @@ Stock is only deducted when the storekeeper issues. Approval reserves nothing.
   The accounting tab starts with a setup checklist and step-by-step instructions for the chosen package.
   The accounting tab shows every document sent, with the package's own error if one failed, and a *Retry* button.
 - **System health**: whether backups, scheduled jobs and the server are working, and any unexpected errors.
-  *Mark fixed* once dealt with; it comes back only if it happens again.
+  *Mark fixed* once dealt with (tick several to mark them fixed together); it comes back only if it happens again.
 - The dashboard shows work waiting, low stock, and each project's budget against cost.
   *Budget vs cost* starts with a chart of how much of each project's budget is used or committed, and *Monthly
   spending* charts the last 12 months. Point at (or tab to) a bar for its figures; *Show figures* lists them all.

@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\ErrorReport;
 use App\Support\HealthChecks;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class SystemHealthController extends Controller
@@ -50,5 +51,19 @@ class SystemHealthController extends Controller
         ActivityLog::record('system.error_resolved', "{$n} error(s) cleared from System health");
 
         return back()->with('status', 'Error list cleared.');
+    }
+
+    /** Mark several errors fixed at once (removes them; each comes back if it happens again). */
+    public function bulk(Request $request)
+    {
+        Gate::authorize('manage-settings');
+        $request->validate(['action' => 'required|in:resolve']);
+        $reports = ErrorReport::whereIn('id', $this->bulkIds($request))->get();
+        foreach ($reports as $report) {
+            $report->delete();
+        }
+        ActivityLog::record('system.error_resolved', $reports->count().' error(s) marked fixed: '.$reports->map(fn ($r) => class_basename($r->class))->unique()->implode(', '));
+
+        return back()->with('status', $reports->count().' error(s) removed from the list. Each comes back if it happens again.');
     }
 }

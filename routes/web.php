@@ -104,6 +104,7 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::get('system/health', [SystemHealthController::class, 'show'])->name('system.health');
     Route::delete('system/errors/{report}', [SystemHealthController::class, 'resolve'])->name('system.errors.resolve');
     Route::delete('system/errors', [SystemHealthController::class, 'resolveAll'])->name('system.errors.resolve-all');
+    Route::post('system/errors/bulk', [SystemHealthController::class, 'bulk'])->middleware('throttle:30,1')->name('system.errors.bulk');
     Route::get('integrations', [IntegrationController::class, 'index'])->name('integrations.index');
     Route::put('integrations/messaging', [IntegrationController::class, 'updateMessaging'])->name('integrations.messaging.update');
     Route::post('integrations/messaging/test', [IntegrationController::class, 'testMessage'])->middleware('throttle:10,1')->name('integrations.messaging.test');
@@ -122,6 +123,7 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::delete('settings/font', [SettingsController::class, 'destroyFont'])->name('settings.font.destroy');
     Route::post('settings/expense-categories', [SettingsController::class, 'storeExpenseCategory'])->name('settings.expense-categories.store');
     Route::get('activity', [ActivityLogController::class, 'index'])->name('activity.index');
+    Route::post('activity/prune', [ActivityLogController::class, 'prune'])->middleware('throttle:10,1')->name('activity.prune');
 
     // Projects
     Route::resource('projects', ProjectController::class)->except(['destroy']);
