@@ -1,5 +1,11 @@
 # Changelog
 
+## Web: Reports page in tabs (21 Dec 2026)
+No migration.
+- /reports shows one tab per group (Stock, Procurement & approvals, Project finance, Insights) with the number of
+  reports in each, instead of one long page. The last tab opened is remembered, and a link such as /reports#finance
+  opens that tab. Groups the person cannot open have no tab.
+
 ## App: branded report PDFs open inside the app, with Save and Share (21 Dec 2026)
 No server change. App: new package `pdfx` (rebuild the app).
 - *View PDF* on a report shows the server's branded PDF (logo, company details, footer) in the app's own viewer:

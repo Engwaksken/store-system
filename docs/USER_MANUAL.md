@@ -142,6 +142,8 @@ The website can be installed like an app. It opens full screen with the company 
 - **Activity log → Excel** exports the full trail with each row's hash. The system checks the trail every night; ask the Owner/Admin for the latest `cms:verify-audit` result.
 
 ## Reports (print, Excel, PDF or CSV)
+The Reports page has a tab for each group: *Stock*, *Procurement & approvals*, *Project finance* and *Insights*. It
+reopens on the tab you used last.
 Most reports start with a chart of the biggest figures (point at or tab to a bar for its details); every figure is
 also in the table. Select a name in the table to open that item, request, order, claim or supplier. On a phone the
 rows show as cards; *Show as table* switches to the full table, and the choice is remembered.

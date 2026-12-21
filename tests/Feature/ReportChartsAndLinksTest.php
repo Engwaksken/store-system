@@ -85,4 +85,18 @@ class ReportChartsAndLinksTest extends TestCase
         $this->assertSame(['A', 'B'], array_column($low['web']['data']['chart']['rows'], 'label'), 'a real 0% is kept and comes first');
         $this->assertNull(RankedChart::make('k', 't', 's', [['label' => 'A', 'value' => '0']], 'money'));
     }
+
+    public function test_reports_page_shows_one_tab_per_group(): void
+    {
+        $html = $this->actingAs($this->admin)->get(route('reports.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-tabs="reports"', $html);
+        foreach (['stock' => 2, 'procurement' => 2, 'finance' => 5, 'insights' => 4] as $tab => $count) {
+            $this->assertMatchesRegularExpression('/data-tab="'.$tab.'"[^>]*data-tab-count="'.$count.'"/', $html);
+        }
+
+        // A storekeeper has no finance access: no finance tab at all.
+        $store = $this->actingAs($this->store)->get(route('reports.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-tab="stock"', $store);
+        $this->assertStringNotContainsString('data-tab="finance"', $store);
+    }
 }

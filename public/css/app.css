@@ -435,11 +435,7 @@ tbody tr.row-selected td, tbody tr.row-selected:hover td { background: var(--inf
 
 /* ---------------------------------------------------------------- Reports (resources/views/reports) */
 /* Landing page: grouped report cards */
-.report-group { margin-bottom: 1.75rem; }
-.report-group-head { display: flex; align-items: center; gap: .75rem; margin-bottom: .8rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
-.report-group-head h2 { margin: 0; font-size: 1.05rem; }
-.report-group-head p { margin: .1rem 0 0; color: var(--muted); font-size: .85rem; }
-.report-group-icon { flex: 0 0 auto; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--navy); color: var(--on-navy); font-size: .9rem; }
+.report-group-intro { margin: 0 0 .9rem; color: var(--muted); font-size: .9rem; }
 .report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: .9rem; }
 .report-card { display: flex; align-items: flex-start; gap: .85rem; padding: 1rem 1.05rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-1); color: var(--text);
   transition: border-color .15s, box-shadow .15s, transform .15s; }
