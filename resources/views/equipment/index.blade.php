@@ -23,14 +23,18 @@
     <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">Any status</option>@foreach(\App\Models\Equipment::STATUSES as $k => $v)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $v }}</option>@endforeach<option value="overdue" @selected(request('status') === 'overdue')>Overdue</option></select></div>
     @if($categories->isNotEmpty())<div><label for="f_cat">Category</label><select id="f_cat" name="category"><option value="">All categories</option>@foreach($categories as $c)<option @selected(request('category') === $c)>{{ $c }}</option>@endforeach</select></div>@endif
 </x-list-filters>
+@php($bulk = auth()->user()->can('delete-records'))
+<div data-bulk-scope="equipment">
+@if($bulk)<x-bulk-bar :action="route('equipment.bulk')" scope="equipment"><button class="btn small danger" name="action" value="delete" data-confirm="Delete the selected equipment? Items with check-out or repair history, or photos, are skipped and listed (retire those instead)." data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete</button></x-bulk-bar>@endif
 <div class="card table-wrap"><table>
-    <thead><tr><th>Asset no</th><th data-cell="title">Name</th><th>Category</th><th>Status</th><th>Condition</th><th>Home store</th><th>Project</th><th>Holder</th><th>Due back</th></tr></thead>
+    <thead><tr>@if($bulk)<th class="check-col"><input type="checkbox" data-check-all aria-label="Select all on this page"></th>@endif<th>Asset no</th><th data-cell="title">Name</th><th>Category</th><th>Status</th><th>Condition</th><th>Home store</th><th>Project</th><th>Holder</th><th>Due back</th></tr></thead>
     <tbody>@forelse($rows as $e)
-        <tr @class(['low' => $e->isOverdue()])><td><a href="{{ route('equipment.show', $e) }}">{{ $e->asset_no }}</a></td><td>{{ $e->name }}</td><td>{{ $e->category }}</td>
+        <tr @class(['low' => $e->isOverdue()])>@if($bulk)<td class="check-col"><input type="checkbox" value="{{ $e->id }}" data-row-check aria-label="Select {{ $e->asset_no }}"></td>@endif<td><a href="{{ route('equipment.show', $e) }}">{{ $e->asset_no }}</a></td><td>{{ $e->name }}</td><td>{{ $e->category }}</td>
             <td><span class="badge {{ $e->tone() }}">{{ $e->statusLabel() }}@if($e->isOverdue()) · overdue @endif</span></td>
             <td>{{ \App\Models\Equipment::CONDITIONS[$e->condition] ?? $e->condition }}</td><td>{{ $e->homeStore?->code }}</td><td>{{ $e->project?->code }}</td>
             <td>{{ $e->holderLabel() }}</td><td class="nowrap">{{ $e->due_on?->format('d M Y') }}</td></tr>
-    @empty <tr><td colspan="9" class="empty">No equipment{{ $list->isFiltered() ? ' matches these filters' : ' yet' }}.</td></tr> @endforelse</tbody>
+    @empty <tr><td colspan="{{ $bulk ? 10 : 9 }}" class="empty">No equipment{{ $list->isFiltered() ? ' matches these filters' : ' yet' }}.</td></tr> @endforelse</tbody>
 </table></div>
+</div>
 <div class="pagination">{{ $rows->links() }}</div>
 @endsection

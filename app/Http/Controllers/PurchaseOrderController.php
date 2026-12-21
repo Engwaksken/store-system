@@ -14,6 +14,7 @@ use App\Models\Supplier;
 use App\Services\GoodsReceiptService;
 use App\Services\PhotoProof;
 use App\Services\PurchasingService;
+use App\Services\RecordDeletion;
 use App\Support\ListPage;
 use App\Support\Pdf;
 use App\Support\Uom;
@@ -135,7 +136,7 @@ class PurchaseOrderController extends Controller
         // Refuse read-only roles up front; each order is still checked on its own.
         abort_unless($request->user()->hasRole(Role::Admin, Role::OverallManager) || Gate::allows('buy'), 403);
         $data = $request->validate([
-            'action' => 'required|in:approve,reject,cancel',
+            'action' => 'required|in:approve,reject,cancel,delete',
             'ids' => 'required|array|min:1|max:200',
             'ids.*' => 'integer',
             'versions' => 'array',
@@ -151,7 +152,8 @@ class PurchaseOrderController extends Controller
                     isset($data['versions'][$po->id]) ? (int) $data['versions'][$po->id] : null)
                 : throw new WorkflowException('it is not waiting for your approval (or is above your approval limit)'),
             'cancel' => Gate::allows('buy') ? $service->cancelOrder($user, $po, $data['reason']) : throw new WorkflowException('only procurement can cancel'),
-        }, 'purchase order', ['approve' => 'approved', 'reject' => 'rejected', 'cancel' => 'cancelled'][$data['action']]);
+            'delete' => app(RecordDeletion::class)->purchaseOrder($user, $po),
+        }, 'purchase order', ['approve' => 'approved', 'reject' => 'rejected', 'cancel' => 'cancelled', 'delete' => 'deleted'][$data['action']]);
     }
 
     public function cancel(Request $request, PurchaseOrder $po, PurchasingService $service)

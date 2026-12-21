@@ -19,7 +19,7 @@
             <button type="button" class="btn small danger" data-modal-target="#requests-bulk-reject"><i class="fas fa-ban"></i> Reject</button>
         @endif
         <button class="btn small secondary" name="action" value="cancel" data-confirm="Cancel the selected requests? Only drafts and requests still with the PM can be cancelled, by the requester or admin." data-confirm-ok="Yes, cancel"><i class="fas fa-xmark"></i> Cancel</button>
-        <button class="btn small secondary" name="action" value="delete" data-confirm="Delete the selected drafts? Only drafts with no approval history are deleted; the rest are skipped (cancel them instead)." data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete</button>
+        <button class="btn small secondary" name="action" value="delete" data-confirm="Delete the selected requests? Only drafts, and cancelled requests with no approval history, are deleted; the rest are skipped and listed." data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete</button>
     </x-bulk-bar>
     <table class="data-table">
         <thead><tr><th class="check-col"><input type="checkbox" data-check-all aria-label="Select all requests on this page"></th><th>Request</th><th>Project</th><th>Requester</th><th>Purpose</th><th>Raised</th><th>Needed</th><th>Status</th><th class="right">Actions</th></tr></thead>

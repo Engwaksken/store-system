@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property RequestStatus $status cast to the enum (see casts()) */
 class MaterialRequest extends Model
 {
     /** Status filters that cover several statuses: key => [label, statuses]. Used by the list's cards and Status list. */

@@ -7,6 +7,7 @@ use App\Models\CostCode;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Project;
+use App\Services\RecordDeletion;
 use App\Support\ListPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -119,5 +120,15 @@ class ExpenseController extends Controller
             'description' => 'required|string|max:1000',
             'proof' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:4096',
         ]);
+    }
+
+    /** Owner/Admin select-and-delete: each ticked record is checked on its own (RecordDeletion) and skipped with the reason. */
+    public function bulk(Request $request, RecordDeletion $deletion)
+    {
+        Gate::authorize('delete-records');
+        $request->validate(['action' => 'required|in:delete']);
+        $expenses = Expense::whereIn('id', $this->bulkIds($request))->orderBy('id')->get();
+
+        return $this->bulkApply($expenses, fn ($e) => 'Expense #'.$e->id, fn ($r) => $deletion->expense($request->user(), $r), 'expense', 'deleted');
     }
 }

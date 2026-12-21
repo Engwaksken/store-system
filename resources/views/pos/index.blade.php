@@ -22,6 +22,7 @@
             <button type="button" class="btn small danger" data-modal-target="#pos-bulk-reason"><i class="fas fa-ban"></i> Reject</button>
         @endif
         @can('buy')<button type="button" class="btn small secondary" data-modal-target="#pos-bulk-cancel"><i class="fas fa-xmark"></i> Cancel</button>@endcan
+        @can('delete-records')<button class="btn small danger" name="action" value="delete" data-confirm="Delete the selected purchase orders? Only rejected or cancelled orders with nothing received or invoiced are deleted; the rest are skipped and listed." data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete</button>@endcan
     </x-bulk-bar>
     <table class="data-table">
     <thead><tr><th class="check-col"><input type="checkbox" data-check-all aria-label="Select all purchase orders on this page"></th><th>PO</th><th>Date</th><th>Supplier</th><th>Project</th><th>Deliver to</th><th class="num">Total ({{ currency() }})</th><th>Status</th><th class="right">Actions</th></tr></thead>

@@ -6,6 +6,7 @@ use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
 use App\Models\SupplierPayment;
 use App\Services\PurchaseInvoiceService;
+use App\Services\RecordDeletion;
 use App\Support\ListPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -124,5 +125,15 @@ class PurchaseInvoiceController extends Controller
         abort_unless($invoice->attachment_path && Storage::disk('local')->exists($invoice->attachment_path), 404);
 
         return Storage::disk('local')->response($invoice->attachment_path);
+    }
+
+    /** Owner/Admin select-and-delete: each ticked record is checked on its own (RecordDeletion) and skipped with the reason. */
+    public function bulk(Request $request, RecordDeletion $deletion)
+    {
+        Gate::authorize('delete-records');
+        $request->validate(['action' => 'required|in:delete']);
+        $invoices = PurchaseInvoice::whereIn('id', $this->bulkIds($request))->orderBy('id')->get();
+
+        return $this->bulkApply($invoices, fn ($i) => $i->pi_no, fn ($r) => $deletion->invoice($request->user(), $r), 'invoice', 'deleted');
     }
 }

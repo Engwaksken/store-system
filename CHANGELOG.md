@@ -1,5 +1,17 @@
 # Changelog
 
+## Owner/Admin: delete several records at once (21 Dec 2026)
+No migration.
+- Tick-and-delete added to *Expenses*, *Supplier invoices* and *Equipment*, and a *Delete* button on *Purchase orders*
+  and *Users* (alongside the lists that had it: requests, requisitions, claims, counts, projects, stores, suppliers,
+  items, cost codes, feedback, notifications). Owner/Admin only (`delete-records`).
+- Each ticked record is checked on its own and skipped with the reason when something still depends on it
+  (`App\Services\RecordDeletion`). Deleting an unpaid invoice puts its quantities back as not invoiced on the order.
+  A user is deleted only if they have no activity in the audit log, so the tamper-evident chain stays intact.
+- Cancelled material requests with no approval history can now be deleted, like drafts.
+- Posted stock documents, approvals, payments and the activity log stay append-only.
+- Request status is typed as the `RequestStatus` enum for static analysis (29 stale PHPStan baseline entries removed).
+
 ## Clickable statistics cards (21 Dec 2026)
 No migration.
 - On list pages each card filters the list to what it counts (e.g. *Awaiting approval*, *Overdue*, *Without proof*); the

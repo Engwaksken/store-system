@@ -7,6 +7,7 @@ use App\Exceptions\WorkflowException;
 use App\Models\ActivityLog;
 use App\Models\CustomRole;
 use App\Models\User;
+use App\Services\RecordDeletion;
 use App\Services\UserAccounts;
 use App\Support\ListPage;
 use Illuminate\Http\Request;
@@ -100,9 +101,12 @@ class UserController extends Controller
     public function bulk(Request $request)
     {
         Gate::authorize('manage-users');
-        $action = $request->validate(['action' => 'required|in:activate,deactivate'])['action'];
+        $action = $request->validate(['action' => 'required|in:activate,deactivate,delete'])['action'];
         $users = User::whereIn('id', $this->bulkIds($request))->orderBy('name')->get();
         $me = $request->user();
+        if ($action === 'delete') {
+            return $this->bulkApply($users, fn ($u) => $u->name, fn (User $u) => app(RecordDeletion::class)->user($me, $u), 'user', 'deleted');
+        }
 
         return $this->bulkApply($users, fn ($u) => $u->name, function (User $u) use ($action, $me) {
             $active = $action === 'activate';

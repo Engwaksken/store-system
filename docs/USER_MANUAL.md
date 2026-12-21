@@ -84,6 +84,14 @@ Stock is only deducted when the storekeeper issues. Approval reserves nothing.
 - **Imports**: *Stock & items → Import items* (CSV of new catalogue items) and *project → Budget, BOQ & milestones → Import BOQ*. Download the template first; if any row is wrong nothing is imported.
 - **Stores**: add site stores (linked to their project) and tick which storekeepers may operate each store.
 - **Activity log**: who did what and when.
+- **Delete several at once**: tick rows (or the box in the heading for the whole page) on a list and press *Delete*
+  in the bar that appears. Each record is checked on its own: what can be deleted is deleted, and the rest are listed
+  with the reason. Only records nothing depends on can go: drafts and cancelled requests or requisitions, rejected or
+  cancelled orders with nothing received or invoiced, unpaid supplier invoices (the order goes back to not invoiced),
+  expenses not from a paid claim, equipment never checked out, unused projects, stores, suppliers, items and cost codes,
+  and user accounts that never did anything. Anything with photos or already sent to the accounting package is kept.
+  Issued vouchers, receipts, returns, transfers, adjustments, payments and the activity log are never deleted:
+  correct them with a new document (a return, an adjustment) and deactivate people or items you no longer use.
 - **Settings > Security**: which roles must use two-step sign-in, and whether a delivery-note photo is required on receipts.
 - **Integrations**: SMS / WhatsApp alerts and the accounting package (QuickBooks, Sage or Tally). See `docs/DEPLOYMENT.md` §11.
   The accounting tab starts with a setup checklist and step-by-step instructions for the chosen package.

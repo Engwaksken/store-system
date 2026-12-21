@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\EquipmentService;
+use App\Services\RecordDeletion;
 use App\Support\ListPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -177,5 +178,15 @@ class EquipmentController extends Controller
             'home_store_id' => 'required|integer|exists:stores,id',
             'notes' => 'nullable|string|max:1000',
         ]);
+    }
+
+    /** Owner/Admin select-and-delete: each ticked record is checked on its own (RecordDeletion) and skipped with the reason. */
+    public function bulk(Request $request, RecordDeletion $deletion)
+    {
+        Gate::authorize('delete-records');
+        $request->validate(['action' => 'required|in:delete']);
+        $items = Equipment::whereIn('id', $this->bulkIds($request))->orderBy('id')->get();
+
+        return $this->bulkApply($items, fn ($e) => $e->asset_no, fn ($r) => $deletion->equipment($request->user(), $r), 'equipment item', 'deleted');
     }
 }

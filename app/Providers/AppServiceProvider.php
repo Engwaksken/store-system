@@ -95,6 +95,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-users', $is(Role::Admin));
         Gate::define('manage-settings', $is(Role::Admin));
         Gate::define('delete-stores', $is(Role::Admin));
+        // Owner/Admin: select-and-delete on every list. Only records nothing depends on (RecordDeletion); posted
+        // ledger documents and the audit log are never deleted.
+        Gate::define('delete-records', $is(Role::Admin));
         Gate::define('view-activity', $is(Role::Admin, Role::OverallManager, Role::Auditor));
         Gate::define('manage-feedback', $is(Role::Admin));
         Gate::define('view-feedback', fn (User $u, Feedback $f) => $f->user_id === $u->id || $u->hasRole(Role::Admin));

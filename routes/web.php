@@ -226,6 +226,10 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::post('feedback/bulk', [FeedbackController::class, 'bulk'])->middleware('throttle:30,1')->name('feedback.bulk');
     Route::post('notifications/bulk-delete', [NotificationController::class, 'bulkDestroy'])->middleware('throttle:30,1')->name('notifications.bulk-delete');
     Route::post('users/bulk', [UserController::class, 'bulk'])->middleware('throttle:30,1')->name('users.bulk');
+    // Owner/Admin select-and-delete (App\Services\RecordDeletion): only records nothing depends on.
+    Route::post('expenses/bulk', [ExpenseController::class, 'bulk'])->middleware('throttle:30,1')->name('expenses.bulk');
+    Route::post('supplier-invoices/bulk', [PurchaseInvoiceController::class, 'bulk'])->middleware('throttle:30,1')->name('invoices.bulk');
+    Route::post('equipment/bulk', [EquipmentController::class, 'bulk'])->middleware('throttle:30,1')->name('equipment.bulk');
     Route::get('requests/{materialRequest}', [MaterialRequestController::class, 'show'])->name('requests.show');
     Route::get('requests/{materialRequest}/edit', [MaterialRequestController::class, 'edit'])->name('requests.edit');
     Route::put('requests/{materialRequest}', [MaterialRequestController::class, 'update'])->name('requests.update');

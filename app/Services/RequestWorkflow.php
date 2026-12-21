@@ -227,13 +227,14 @@ class RequestWorkflow
             if ($user->id !== $req->requester_id && ! $user->isAdmin()) {
                 throw new AuthorizationException('Only the requester or admin can delete a draft.');
             }
-            if ($req->status !== RequestStatus::Draft || $req->approvals()->exists() || $req->issues()->exists()) {
-                throw new WorkflowException('only drafts with no approval history can be deleted; cancel it instead');
+            if (! in_array($req->status, [RequestStatus::Draft, RequestStatus::Cancelled], true) || $req->approvals()->exists() || $req->issues()->exists()) {
+                throw new WorkflowException('only drafts, or cancelled requests with no approval history, can be deleted');
             }
             $no = $req->request_no;
+            $was = $req->status === RequestStatus::Draft ? 'Draft' : 'Cancelled';
             $req->lines()->delete();
             $req->delete();
-            ActivityLog::record('request.deleted', "Draft request {$no} deleted", null, ['request_no' => $no]);
+            ActivityLog::record('request.deleted', "{$was} request {$no} deleted", null, ['request_no' => $no]);
         });
     }
 
