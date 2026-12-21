@@ -18,10 +18,10 @@
 </style></head>
 <body>
 <table class="head"><tr>
-    <td>@if($logoData)<img src="{{ $logoData }}" alt="" style="height:38px"><br>@endif<h2>{{ $company['name'] }}</h2>
+    <td>@if($logoData)<img src="{{ $logoData }}" alt="" style="height:60px; max-width:220px"><br>@endif<h2>{{ $company['name'] }}</h2>
         <span class="muted">{{ $company['address'] }} {{ $company['phone'] }} {{ $company['email'] }}</span></td>
     <td class="right">@yield('doc-head')</td>
 </tr></table>
 @yield('body')
-<div class="foot">{{ $company['footer'] }} · Generated {{ now()->format('d M Y H:i') }}@auth by {{ auth()->user()->name }}@endauth</div>
+<div class="foot">{{ $company['footer'] }} · Generated {{ local_time(now()) }}@auth by {{ auth()->user()->name }}@endauth</div>
 </body></html>

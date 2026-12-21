@@ -31,7 +31,7 @@ class NotificationController extends Controller
             ->perPage(30)
             ->columns([
                 'Subject' => fn ($n) => $n->data['subject'] ?? '', 'Details' => fn ($n) => $n->data['body'] ?? '',
-                'Date' => fn ($n) => $n->created_at->format('Y-m-d H:i'), 'Read' => fn ($n) => $n->read_at ? 'Yes' : 'No',
+                'Date' => fn ($n) => local_time($n->created_at, 'Y-m-d H:i'), 'Read' => fn ($n) => $n->read_at ? 'Yes' : 'No',
             ])
             ->respond(fn ($notifications, $list) => view('notifications.index', ['notifications' => $notifications, 'list' => $list, 'stats' => $stats]));
     }

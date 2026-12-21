@@ -24,7 +24,7 @@ class ActivityLogController extends Controller
         $list = ListPage::make($request, $query, 'Activity log')
             ->period('created_at', 'When')->search(['description', 'ip_address'], 'Description or IP address')->perPage(50)
             ->columns([
-                '#' => fn ($l) => $l->id, 'When' => fn ($l) => $l->created_at->format('Y-m-d H:i:s'), 'User' => fn ($l) => $l->user?->name ?? 'system',
+                '#' => fn ($l) => $l->id, 'When' => fn ($l) => local_time($l->created_at, 'Y-m-d H:i:s'), 'User' => fn ($l) => $l->user?->name ?? 'system',
                 'Action' => fn ($l) => $l->action, 'Description' => fn ($l) => $l->description, 'IP' => fn ($l) => $l->ip_address,
             ]);
 
@@ -33,7 +33,7 @@ class ActivityLogController extends Controller
         if (in_array($format, ['csv', 'xlsx'], true)) {
             $headers = ['#', 'When', 'User', 'Action', 'Subject', 'Description', 'IP', 'Hash'];
             $rows = (clone $list->query())->orderBy('id')->limit(50000)->get()->map(fn ($l) => [
-                $l->id, $l->created_at->format('Y-m-d H:i:s'), $l->user?->name ?? 'system', $l->action,
+                $l->id, local_time($l->created_at, 'Y-m-d H:i:s'), $l->user?->name ?? 'system', $l->action,
                 trim(($l->subject_type ?? '').' '.($l->subject_id ?? '')), $l->description, $l->ip_address, $l->hash,
             ]);
             ActivityLog::record('audit.exported', 'Activity log exported ('.$rows->count().' rows, '.$format.')');

@@ -117,7 +117,7 @@
         <div class="table-wrap"><table>
             <thead><tr><th>Voucher</th><th>Project</th><th>Issued</th></tr></thead>
             <tbody>@foreach($recentIssues as $i)
-                <tr><td><a href="{{ route('issues.show', $i) }}">{{ $i->issue_no }}</a></td><td>{{ $i->project->code }}</td><td class="muted">{{ $i->issued_at->format('d M Y H:i') }}</td></tr>
+                <tr><td><a href="{{ route('issues.show', $i) }}">{{ $i->issue_no }}</a></td><td>{{ $i->project->code }}</td><td class="muted">{{ local_time($i->issued_at) }}</td></tr>
             @endforeach</tbody>
         </table></div>
     </x-tab>

@@ -65,7 +65,7 @@
         <dl class="meta">
             <dt>Purpose</dt><dd>{{ $req->purpose }}</dd>
             <dt>Needed on</dt><dd>{{ $req->needed_on?->format('d M Y') ?? '-' }}</dd>
-            <dt>Submitted</dt><dd>{{ $req->submitted_at?->format('d M Y H:i') ?? 'not yet' }}</dd>
+            <dt>Submitted</dt><dd>{{ local_time($req->submitted_at) ?: 'not yet' }}</dd>
             <dt>PM step</dt><dd>{{ $req->projectManager?->name ?? ($req->project->manager?->name ?? '-') }}@if($req->submitted_at && $wf->needsSubstitutePm($req)) <small class="muted">(requester is the PM, so Owner/Admin reviews)</small>@endif</dd>
         </dl>
     </x-tab>
@@ -73,7 +73,7 @@
         <ul class="timeline">
         @forelse($req->approvals as $a)
             <li class="{{ $a->decision }}"><strong>{{ $a->step === 'pm' ? 'PM' : 'Overall' }} {{ $a->decision }}</strong> by {{ $a->approver->name }}@if($a->was_substitute) <small>(substitute)</small>@endif
-                <span class="muted">· v{{ $a->version }}</span><div class="when">{{ $a->decided_at->format('d M Y H:i') }}</div>
+                <span class="muted">· v{{ $a->version }}</span><div class="when">{{ local_time($a->decided_at) }}</div>
                 @if($a->reason)<div>"{{ $a->reason }}"</div>@endif</li>
         @empty <li>No decisions yet.</li> @endforelse
         </ul>
@@ -82,7 +82,7 @@
         @if($req->issues->isNotEmpty())
         <div class="table-wrap"><table>
             <thead><tr><th>Voucher</th><th>Issued</th><th>Recipient</th><th>Acknowledged</th></tr></thead>
-            <tbody>@foreach($req->issues as $i)<tr><td><a href="{{ route('issues.show', $i) }}">{{ $i->issue_no }}</a></td><td>{{ $i->issued_at->format('d M Y H:i') }}</td><td>{{ $i->recipient_name }}</td>
+            <tbody>@foreach($req->issues as $i)<tr><td><a href="{{ route('issues.show', $i) }}">{{ $i->issue_no }}</a></td><td>{{ local_time($i->issued_at) }}</td><td>{{ $i->recipient_name }}</td>
                 <td>@if($i->acknowledgment)<span class="badge approved">Yes</span>@else<span class="badge pending">Pending</span>@endif</td></tr>@endforeach</tbody>
         </table></div>
         @endif

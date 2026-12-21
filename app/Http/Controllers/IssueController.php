@@ -37,7 +37,7 @@ class IssueController extends Controller
         $value = Gate::allows('view-stock-value');
         $columns = [
             'Voucher' => fn ($i) => $i->issue_no, 'Request' => fn ($i) => $i->request->request_no, 'Project' => fn ($i) => $i->project->code,
-            'Store' => fn ($i) => $i->store?->code, 'Issued' => fn ($i) => $i->issued_at->format('Y-m-d H:i'), 'By' => fn ($i) => $i->issuer->name,
+            'Store' => fn ($i) => $i->store?->code, 'Issued' => fn ($i) => local_time($i->issued_at, 'Y-m-d H:i'), 'By' => fn ($i) => $i->issuer->name,
             'Recipient' => fn ($i) => $i->recipient_name, 'Acknowledged' => fn ($i) => $i->acknowledgment ? 'Yes' : 'Pending',
         ];
         if ($value) {

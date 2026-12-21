@@ -30,7 +30,7 @@ class PendingApprovalsReport extends Report
             ->map(fn ($r) => [
                 $r->request_no, 'v'.$r->version, $r->project->code, $r->requester->name, $r->status->label(),
                 $r->status === RequestStatus::Submitted ? ($r->project_manager_id ? $r->projectManager->name : '-') : ($r->status === RequestStatus::PmApproved ? 'Overall Manager' : 'Storekeeper'),
-                $r->submitted_at?->format('Y-m-d H:i') ?? '', $r->submitted_at ? (string) $r->submitted_at->diffInDays(now(), true) : '',
+                local_time($r->submitted_at, 'Y-m-d H:i'), $r->submitted_at ? (string) $r->submitted_at->diffInDays(now(), true) : '',
                 '_link' => route('requests.show', $r), '_app' => '/request/'.$r->id,
             ]);
         $days = $rows->pluck(7)->filter(fn ($v) => $v !== '')->map(fn ($v) => (float) $v);

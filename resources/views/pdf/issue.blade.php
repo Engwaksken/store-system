@@ -1,6 +1,6 @@
 @extends('pdf.layout')
 @section('title', $issue->issue_no)
-@section('doc-head')<h1>STORE ISSUE VOUCHER</h1><strong>{{ $issue->issue_no }}</strong><br>{{ $issue->issued_at->format('d M Y H:i') }}@endsection
+@section('doc-head')<h1>STORE ISSUE VOUCHER</h1><strong>{{ $issue->issue_no }}</strong><br>{{ local_time($issue->issued_at) }}@endsection
 @section('body')
 <table class="meta">
     <tr><td class="k">Project</td><td>{{ $issue->project->code }} · {{ $issue->project->name }}</td></tr>
@@ -18,6 +18,6 @@
     @if($showValue)<tfoot><tr><td colspan="8">Total</td><td class="num">{{ ugx($issue->total_value) }}</td></tr></tfoot>@endif
 </table>
 @if($issue->lines->contains(fn ($l) => (float) $l->balanceAfter() > 0))<p><strong>Partial issue:</strong> the balance remaining stays outstanding on request {{ $issue->request->request_no }} and will be issued when stock is available.</p>@endif
-@if($issue->acknowledgment)<p>Acknowledged by <strong>{{ $issue->acknowledgment->recipient_name }}</strong> on {{ $issue->acknowledgment->acknowledged_at->format('d M Y H:i') }}.</p>@endif
+@if($issue->acknowledgment)<p>Acknowledged by <strong>{{ $issue->acknowledgment->recipient_name }}</strong> on {{ local_time($issue->acknowledgment->acknowledged_at) }}.</p>@endif
 <table class="sign"><tr><td>Issued by (storekeeper)</td><td>Received by (name &amp; signature)</td><td>Date</td></tr></table>
 @endsection

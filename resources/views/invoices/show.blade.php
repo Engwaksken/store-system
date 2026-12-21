@@ -39,7 +39,7 @@
     <x-tab title="Details" icon="fa-circle-info" name="details">
         <dl class="meta">
             <dt>Invoice date</dt><dd>{{ $invoice->invoice_date->format('d M Y') }}</dd><dt>Due</dt><dd>{{ $invoice->due_date?->format('d M Y') ?? '-' }}</dd>
-            <dt>Recorded by</dt><dd>{{ $invoice->recorder->name }}, {{ $invoice->created_at->format('d M Y H:i') }}</dd>
+            <dt>Recorded by</dt><dd>{{ $invoice->recorder->name }}, {{ local_time($invoice->created_at) }}</dd>
         </dl>
     </x-tab>
     <x-tab title="Payments" icon="fa-money-check-dollar" :count="$invoice->payments->count()" name="payments">

@@ -32,9 +32,9 @@ class StockTransferController extends Controller
             ->search(['transfer_no', 'notes'], 'Transfer number or notes')
             ->columns([
                 'Transfer' => fn ($t) => $t->transfer_no, 'From' => fn ($t) => $t->fromStore->code, 'To' => fn ($t) => $t->toStore->code,
-                'Dispatched' => fn ($t) => $t->dispatched_at->format('Y-m-d H:i'), 'By' => fn ($t) => $t->dispatcher->name,
+                'Dispatched' => fn ($t) => local_time($t->dispatched_at, 'Y-m-d H:i'), 'By' => fn ($t) => $t->dispatcher->name,
                 'Lines' => [fn ($t) => $t->lines_count, 'number'], 'Status' => fn ($t) => $t->statusLabel(),
-                'Received' => fn ($t) => $t->received_at?->format('Y-m-d H:i'), 'Received by' => fn ($t) => $t->receiver?->name,
+                'Received' => fn ($t) => local_time($t->received_at, 'Y-m-d H:i'), 'Received by' => fn ($t) => $t->receiver?->name,
             ])
             ->respond(fn ($transfers, $list) => view('transfers.index', ['transfers' => $transfers, 'list' => $list, 'stats' => $stats]));
     }

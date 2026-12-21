@@ -53,7 +53,7 @@
         @if($issues->isNotEmpty())
         <div class="table-wrap"><table>
             <thead><tr><th>Voucher</th><th>Date</th><th>Recipient</th>@if($cost)<th class="num">Value ({{ currency() }})</th>@endif</tr></thead>
-            <tbody>@foreach($issues as $i)<tr><td><a href="{{ route('issues.show', $i) }}">{{ $i->issue_no }}</a></td><td>{{ $i->issued_at->format('d M Y H:i') }}</td><td>{{ $i->recipient_name }}</td>@if($cost)<td class="num">{{ ugx($i->total_value) }}</td>@endif</tr>@endforeach</tbody>
+            <tbody>@foreach($issues as $i)<tr><td><a href="{{ route('issues.show', $i) }}">{{ $i->issue_no }}</a></td><td>{{ local_time($i->issued_at) }}</td><td>{{ $i->recipient_name }}</td>@if($cost)<td class="num">{{ ugx($i->total_value) }}</td>@endif</tr>@endforeach</tbody>
         </table></div>
         @endif
     </x-tab>

@@ -16,7 +16,7 @@
 <div class="card table-wrap"><table>
     <thead><tr><th>When</th><th>User</th><th>Action</th><th>Description</th><th>IP</th></tr></thead>
     <tbody>@forelse($logs as $l)
-        <tr><td class="nowrap">{{ $l->created_at->format('Y-m-d H:i:s') }}</td><td>{{ $l->user?->name ?? 'system' }}</td><td><code>{{ $l->action }}</code></td><td>{{ $l->description }}</td><td>{{ $l->ip_address }}</td></tr>
+        <tr><td class="nowrap">{{ local_time($l->created_at, 'Y-m-d H:i:s') }}</td><td>{{ $l->user?->name ?? 'system' }}</td><td><code>{{ $l->action }}</code></td><td>{{ $l->description }}</td><td>{{ $l->ip_address }}</td></tr>
     @empty <tr><td colspan="5" class="empty">No activity{{ $list->isFiltered() ? ' matches these filters' : '' }}.</td></tr> @endforelse</tbody>
 </table></div>
 <div class="pagination">{{ $logs->links() }}</div>

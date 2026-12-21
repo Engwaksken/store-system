@@ -77,7 +77,7 @@
         <div class="table-wrap"><table>
             <thead><tr><th>When</th><th>What</th><th>Project</th><th>Holder</th><th>Due</th><th>Condition</th><th>Notes</th><th>By</th></tr></thead>
             <tbody>@forelse($e->movements->sortByDesc('id') as $m)
-                <tr><td class="nowrap">{{ $m->created_at->format('Y-m-d H:i') }}</td><td>{{ $m->typeLabel() }}</td><td>{{ $m->project?->code }}</td><td>{{ $m->holder?->name ?? $m->holder_name }}</td>
+                <tr><td class="nowrap">{{ local_time($m->created_at, 'Y-m-d H:i') }}</td><td>{{ $m->typeLabel() }}</td><td>{{ $m->project?->code }}</td><td>{{ $m->holder?->name ?? $m->holder_name }}</td>
                     <td class="nowrap">{{ $m->due_on?->format('d M Y') }}</td><td>{{ $m->condition ? ($conditions[$m->condition] ?? $m->condition) : '' }}</td><td>{{ $m->notes }}</td><td>{{ $m->actor->name }}</td></tr>
             @empty <tr><td colspan="8" class="empty">No movements yet.</td></tr> @endforelse</tbody>
         </table></div>

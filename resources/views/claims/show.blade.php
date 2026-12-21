@@ -35,7 +35,7 @@
             <dt>Category</dt><dd>{{ $claim->category->name }}</dd>
             <dt>Cost code</dt><dd>{{ $claim->costCode?->label() ?? '-' }}</dd>
             <dt>Description</dt><dd>{{ $claim->description }}</dd>
-            @if($claim->decided_at)<dt>Decision</dt><dd>{{ $claim->status === 'rejected' ? 'Rejected' : 'Approved' }} by {{ $claim->approver->name }} on {{ $claim->decided_at->format('d M Y H:i') }}@if($claim->decision_reason): {{ $claim->decision_reason }}@endif</dd>@endif
+            @if($claim->decided_at)<dt>Decision</dt><dd>{{ $claim->status === 'rejected' ? 'Rejected' : 'Approved' }} by {{ $claim->approver->name }} on {{ local_time($claim->decided_at) }}@if($claim->decision_reason): {{ $claim->decision_reason }}@endif</dd>@endif
             @if($claim->expense)<dt>Paid</dt><dd>Recorded as expense #{{ $claim->expense->id }} ({{ $claim->expense->payment_mode }}{{ $claim->expense->reference ? ', '.$claim->expense->reference : '' }})</dd>@endif
         </dl>
     </x-tab>

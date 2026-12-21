@@ -3,7 +3,7 @@
 @section('content')
 @php($editable = Gate::allows('edit-count', $count))
 <div class="page-head"><div>@can('view-counts')<x-back-link :href="route('counts.index')">Stock counts</x-back-link>@endcan<h1>Stock count {{ $count->count_no }} <span class="badge {{ $count->tone() }}">{{ $count->statusLabel() }}</span></h1>
-    <p>{{ $count->store->label() }} · opened {{ $count->created_at->format('d M Y H:i') }} by {{ $count->counter->name }}@if($count->notes) · {{ $count->notes }}@endif</p></div>
+    <p>{{ $count->store->label() }} · opened {{ local_time($count->created_at) }} by {{ $count->counter->name }}@if($count->notes) · {{ $count->notes }}@endif</p></div>
     <button type="button" class="btn secondary no-print" data-print><i class="fas fa-print"></i> Print count sheet</button></div>
 
 <div class="no-print">
@@ -16,7 +16,7 @@
 </div>
 
 @if($count->decided_at)
-    <div class="alert {{ $count->status === 'approved' ? 'ok' : 'bad' }}">{{ $count->statusLabel() }} by {{ $count->decider->name }} on {{ $count->decided_at->format('d M Y H:i') }}@if($count->decision_reason): {{ $count->decision_reason }}@endif
+    <div class="alert {{ $count->status === 'approved' ? 'ok' : 'bad' }}">{{ $count->statusLabel() }} by {{ $count->decider->name }} on {{ local_time($count->decided_at) }}@if($count->decision_reason): {{ $count->decision_reason }}@endif
         @if($count->adjustments->isNotEmpty()) · {{ $count->adjustments->count() }} adjustment(s) posted ({{ $count->adjustments->pluck('adjustment_no')->implode(', ') }})@endif</div>
 @endif
 

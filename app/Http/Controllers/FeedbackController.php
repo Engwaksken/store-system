@@ -33,7 +33,7 @@ class FeedbackController extends Controller
             ->period('created_at')
             ->search(['subject', 'message'], 'Subject or message')
             ->columns([
-                'Reference' => fn ($f) => $f->reference(), 'Sent' => fn ($f) => $f->created_at->toDateTimeString(),
+                'Reference' => fn ($f) => $f->reference(), 'Sent' => fn ($f) => local_time($f->created_at, 'Y-m-d H:i:s'),
                 'From' => fn ($f) => $f->user?->name, 'Category' => fn ($f) => $f->categoryLabel(), 'Subject' => fn ($f) => $f->subject,
                 'Rating' => fn ($f) => $f->rating, 'Source' => fn ($f) => $f->source, 'Status' => fn ($f) => $f->statusLabel(),
             ])

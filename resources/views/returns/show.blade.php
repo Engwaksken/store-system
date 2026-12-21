@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $return->return_no)
 @section('content')
-<div class="page-head"><div>@can('view-returns')<x-back-link :href="route('returns.index')">Returns</x-back-link>@endcan<h1>Return {{ $return->return_no }}</h1><p>{{ $return->returned_at->format('d M Y H:i') }} · into {{ $return->store->label() }}</p></div>
+<div class="page-head"><div>@can('view-returns')<x-back-link :href="route('returns.index')">Returns</x-back-link>@endcan<h1>Return {{ $return->return_no }}</h1><p>{{ local_time($return->returned_at) }} · into {{ $return->store->label() }}</p></div>
     <button type="button" class="btn secondary no-print" data-print><i class="fas fa-print"></i> Print</button></div>
 <div class="no-print">
 @php($sv = auth()->user()->can('view-stock-value'))

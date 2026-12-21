@@ -19,7 +19,7 @@
 <div class="card table-wrap"><table>
     <thead><tr>@if($bulk)<th class="check-col"><input type="checkbox" data-check-all aria-label="Select all on this page"></th>@endif<th>Reference</th><th>Sent</th>@if($manage)<th>From</th>@endif<th>Category</th><th data-cell="title">Subject</th><th>Rating</th><th>Status</th><th></th></tr></thead>
     <tbody>@forelse($items as $f)
-        <tr>@if($bulk)<td class="check-col"><input type="checkbox" value="{{ $f->id }}" data-row-check aria-label="Select {{ $f->reference() }}"></td>@endif<td class="nowrap">{{ $f->reference() }}</td><td class="nowrap" title="{{ $f->created_at->format('d M Y H:i') }}">{{ $f->created_at->diffForHumans() }}</td>
+        <tr>@if($bulk)<td class="check-col"><input type="checkbox" value="{{ $f->id }}" data-row-check aria-label="Select {{ $f->reference() }}"></td>@endif<td class="nowrap">{{ $f->reference() }}</td><td class="nowrap" title="{{ local_time($f->created_at) }}">{{ $f->created_at->diffForHumans() }}</td>
             @if($manage)<td>{{ $f->user?->name }}</td>@endif
             <td>{{ $f->categoryLabel() }}</td>
             <td><a href="{{ route('feedback.show', $f) }}">{{ $f->subject }}</a> @if($f->source === 'mobile')<i class="fas fa-mobile-screen muted" title="Sent from the mobile app" aria-label="mobile app"></i>@endif</td>

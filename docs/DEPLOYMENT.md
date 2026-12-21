@@ -24,6 +24,8 @@ APP_NAME="Company CMS"
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://cms.example.co.ug
+# Times are stored in UTC and shown in this zone; leave config/app.php 'timezone' at UTC.
+APP_DISPLAY_TIMEZONE=Africa/Kampala
 DB_CONNECTION=mysql
 DB_HOST=localhost
 DB_PORT=3306

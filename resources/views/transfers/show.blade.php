@@ -47,9 +47,9 @@
     </x-tab>
     <x-tab title="Details" icon="fa-circle-info" name="details">
         <dl class="meta">
-            <dt>Dispatched</dt><dd>{{ $transfer->dispatched_at->format('d M Y H:i') }} by {{ $transfer->dispatcher->name }}</dd>
+            <dt>Dispatched</dt><dd>{{ local_time($transfer->dispatched_at) }} by {{ $transfer->dispatcher->name }}</dd>
             @if($transfer->notes)<dt>Notes</dt><dd>{{ $transfer->notes }}</dd>@endif
-            @if($transfer->received_at)<dt>{{ $transfer->status === 'cancelled' ? 'Cancelled' : 'Received' }}</dt><dd>{{ $transfer->received_at->format('d M Y H:i') }} by {{ $transfer->receiver?->name }}</dd>@endif
+            @if($transfer->received_at)<dt>{{ $transfer->status === 'cancelled' ? 'Cancelled' : 'Received' }}</dt><dd>{{ local_time($transfer->received_at) }} by {{ $transfer->receiver?->name }}</dd>@endif
             @if($transfer->receive_notes)<dt>Remarks</dt><dd>{{ $transfer->receive_notes }}</dd>@endif
         </dl>
     </x-tab>

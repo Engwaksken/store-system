@@ -2,7 +2,7 @@
 @section('title', 'Feedback '.$feedback->reference())
 @section('content')
 <div class="page-head"><div><h1>{{ $feedback->subject }} <span class="badge {{ $feedback->statusTone() }}">{{ $feedback->statusLabel() }}</span></h1>
-    <p>{{ $feedback->reference() }} · {{ $feedback->categoryLabel() }} · sent {{ $feedback->created_at->format('d M Y H:i') }}</p></div>
+    <p>{{ $feedback->reference() }} · {{ $feedback->categoryLabel() }} · sent {{ local_time($feedback->created_at) }}</p></div>
     <a class="btn secondary" href="{{ route('feedback.index') }}">Back to feedback</a></div>
 <div class="card" style="max-width:860px;margin-bottom:1rem">
     <dl class="meta">
@@ -16,7 +16,7 @@
 <div class="card" style="max-width:860px;margin-bottom:1rem"><h2><i class="fas fa-reply"></i> Reply</h2>
     @if($feedback->response)
         <p style="white-space:pre-line">{{ $feedback->response }}</p>
-        <p class="hint">{{ $feedback->responder?->name ?? 'An administrator' }} · {{ $feedback->responded_at?->format('d M Y H:i') }}</p>
+        <p class="hint">{{ $feedback->responder?->name ?? 'An administrator' }} · {{ local_time($feedback->responded_at) }}</p>
     @else
         <p class="muted">No reply yet.</p>
     @endif

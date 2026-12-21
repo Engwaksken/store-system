@@ -29,7 +29,7 @@
     <x-tab title="Voucher" icon="fa-file-lines" name="voucher">
         <div class="doc-head">
             <div>@if($logo = \App\Models\AppSetting::get('logo_path'))<img src="{{ asset('storage/'.$logo) }}" alt="" style="height:48px;display:block;margin-bottom:.4rem">@endif<h2 style="margin:0">{{ $companyName }}</h2><div class="muted">{{ \App\Models\AppSetting::get('company_address') }} {{ \App\Models\AppSetting::get('company_phone') }}</div></div>
-            <div class="right"><h2 style="margin:0">STORE ISSUE VOUCHER</h2><div><strong>{{ $issue->issue_no }}</strong></div><div>{{ $issue->issued_at->format('d M Y H:i') }}</div></div>
+            <div class="right"><h2 style="margin:0">STORE ISSUE VOUCHER</h2><div><strong>{{ $issue->issue_no }}</strong></div><div>{{ local_time($issue->issued_at) }}</div></div>
         </div>
         <hr style="border:0;border-top:1px solid var(--line);margin:1rem 0">
         <dl class="meta">
@@ -56,7 +56,7 @@
             <div class="alert warn">Returned to store: @foreach($issue->returns as $r)<a href="{{ route('returns.show', $r) }}">{{ $r->return_no }}</a> ({{ $r->returned_at->format('d M Y') }}@can('view-stock-value'), {{ ugx($r->total_value) }} {{ currency() }}@endcan)@if(! $loop->last); @endif @endforeach</div>
         @endif
         @if($issue->acknowledgment)
-            <div class="alert ok">Received and acknowledged by <strong>{{ $issue->acknowledgment->recipient_name }}</strong> on {{ $issue->acknowledgment->acknowledged_at->format('d M Y H:i') }} (recorded by {{ $issue->acknowledgment->user->name }}).@if($issue->acknowledgment->remarks) "{{ $issue->acknowledgment->remarks }}"@endif</div>
+            <div class="alert ok">Received and acknowledged by <strong>{{ $issue->acknowledgment->recipient_name }}</strong> on {{ local_time($issue->acknowledgment->acknowledged_at) }} (recorded by {{ $issue->acknowledgment->user->name }}).@if($issue->acknowledgment->remarks) "{{ $issue->acknowledgment->remarks }}"@endif</div>
         @else
             <p class="muted">Not yet acknowledged by the recipient.</p>
         @endif

@@ -40,7 +40,7 @@ class MovementsReport extends Report
         // Latest $limit movements, listed oldest first so the running balance reads downwards.
         $rows = $q->orderByDesc('id')->limit($limit)->get()->reverse()->map(function ($m) use ($showCost, $link) {
             $row = [
-                $m->created_at->format('Y-m-d H:i'), $m->store->code, $m->item->sku, $m->item->name,
+                local_time($m->created_at, 'Y-m-d H:i'), $m->store->code, $m->item->sku, $m->item->name,
                 $m->movement_type, (string) $m->qty_delta, (string) $m->balance_after,
             ];
             if ($showCost) {

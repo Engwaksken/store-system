@@ -12,7 +12,7 @@
                         @if($p->isImage())<img src="{{ route('photos.show', $p) }}" alt="{{ $p->kindLabel() }}{{ $p->caption ? ': '.$p->caption : '' }}" loading="lazy">
                         @else<span class="photo-file"><i class="fas fa-file-pdf"></i> {{ $p->original_name ?: 'PDF' }}</span>@endif
                     </a>
-                    <figcaption><strong>{{ $p->kindLabel() }}</strong>@if($p->caption) · {{ $p->caption }}@endif<br><span class="muted">{{ $p->uploader->name }} · {{ $p->created_at->format('d M Y H:i') }}</span></figcaption>
+                    <figcaption><strong>{{ $p->kindLabel() }}</strong>@if($p->caption) · {{ $p->caption }}@endif<br><span class="muted">{{ $p->uploader->name }} · {{ local_time($p->created_at) }}</span></figcaption>
                 </figure>
             @endforeach
         </div>

@@ -8,8 +8,8 @@
     <dt>Category</dt><dd>{{ $claim->category->name }}</dd>
     <dt>Description</dt><dd>{{ $claim->description }}</dd>
     <dt>Receipt</dt><dd>@if($claim->receipt_path)<a href="{{ route('claims.receipt', $claim) }}"><i class="fas fa-paperclip"></i> Download receipt</a>@else<span class="muted">None attached</span>@endif</dd>
-    @if($claim->decided_at)<dt>Decision</dt><dd>{{ $claim->statusLabel() }} on {{ $claim->decided_at->format('d M Y H:i') }}@if($claim->decision_reason): {{ $claim->decision_reason }}@endif</dd>@endif
-    <dt>Submitted</dt><dd>{{ $claim->created_at->format('d M Y H:i') }}@if($claim->updated_at->gt($claim->created_at->addMinute())) <span class="muted">(edited {{ $claim->updated_at->diffForHumans() }})</span>@endif</dd>
+    @if($claim->decided_at)<dt>Decision</dt><dd>{{ $claim->statusLabel() }} on {{ local_time($claim->decided_at) }}@if($claim->decision_reason): {{ $claim->decision_reason }}@endif</dd>@endif
+    <dt>Submitted</dt><dd>{{ local_time($claim->created_at) }}@if($claim->updated_at->gt($claim->created_at->addMinute())) <span class="muted">(edited {{ $claim->updated_at->diffForHumans() }})</span>@endif</dd>
 </dl>
 <p class="modal-links"><a href="{{ route('claims.show', $claim) }}"><i class="fas fa-up-right-from-square"></i> Open full page</a>
     @can('edit-claim', $claim) · <a data-modal href="{{ route('claims.edit', $claim) }}">@if($claim->status === 'rejected')<i class="fas fa-rotate"></i> Edit &amp; resubmit @else<i class="fas fa-pen"></i> Edit @endif</a>@endcan</p>

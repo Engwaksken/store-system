@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Times are stored in UTC (above) and shown to people in this zone: pages, PDFs and exports (local_time()).
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Africa/Kampala'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

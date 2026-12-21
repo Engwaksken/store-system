@@ -55,7 +55,7 @@
         <div class="table-wrap"><table>
             <thead><tr><th>When</th><th>Channel</th><th>To</th><th>Person</th><th>Subject</th><th>Result</th><th class="num">Cost</th></tr></thead>
             <tbody>@forelse($log as $m)
-                <tr><td class="nowrap">{{ $m->created_at->format('d M H:i') }}</td><td>{{ $m->channel === 'sms' ? 'SMS' : 'WhatsApp' }}</td><td>+{{ $m->to }}</td><td>{{ $m->user?->name }}</td><td>{{ $m->subject }}</td>
+                <tr><td class="nowrap">{{ local_time($m->created_at, 'd M H:i') }}</td><td>{{ $m->channel === 'sms' ? 'SMS' : 'WhatsApp' }}</td><td>+{{ $m->to }}</td><td>{{ $m->user?->name }}</td><td>{{ $m->subject }}</td>
                     <td>@if($m->status === 'sent')<span class="badge approved">Sent</span>@else<span class="badge rejected" title="{{ $m->error }}">Failed</span> <span class="muted">{{ \Illuminate\Support\Str::limit($m->error, 80) }}</span>@endif</td><td class="num">{{ $m->cost }}</td></tr>
             @empty <tr><td colspan="7" class="empty">No messages sent yet.</td></tr> @endforelse</tbody>
         </table></div>

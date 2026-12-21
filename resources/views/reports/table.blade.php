@@ -49,7 +49,7 @@
     </div>
     <p class="report-context">
         @forelse($context as [$label, $value])<span class="report-chip"><b>{{ $label }}:</b> {{ $value }}</span>@empty<span class="report-chip"><b>Filters:</b> none</span>@endforelse
-        <span class="print-only report-printed">Printed {{ now()->format('d M Y H:i') }} by {{ auth()->user()->name }}</span>
+        <span class="print-only report-printed">Printed {{ local_time(now()) }} by {{ auth()->user()->name }}</span>
     </p>
 </div>
 

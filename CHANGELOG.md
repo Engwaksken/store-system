@@ -1,5 +1,13 @@
 # Changelog
 
+## Times in Kampala time; bigger logo on PDFs (21 Dec 2026)
+No migration. Optional `.env`: `APP_DISPLAY_TIMEZONE` (default `Africa/Kampala`).
+- Pages, PDFs and Excel / CSV exports showed times in UTC, 3 hours behind Kampala (a PDF made at 14:22 said 11:22).
+  Times are still stored in UTC; `local_time()` shows them in the display timezone everywhere a time of day is
+  printed: vouchers, requests, approvals, transfers, claims, counts, activity log, report footers and exports.
+  The app was already right (it converts to the phone's time). The audit hash chain is unchanged.
+- The company logo on PDFs is larger (60 px high, up to 220 px wide).
+
 ## Web: Reports page in tabs (21 Dec 2026)
 No migration.
 - /reports shows one tab per group (Stock, Procurement & approvals, Project finance, Insights) with the number of

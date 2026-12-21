@@ -156,7 +156,7 @@
             <tbody>@forelse($acct['log'] as $row)
                 <tr><td>{{ $row->documentLabel() }}</td>
                     <td>@if($row->status === 'synced')<span class="badge approved">Sent</span>@else<span class="badge rejected">Failed</span> <span class="muted">{{ \Illuminate\Support\Str::limit($row->last_error, 140) }}</span>@endif</td>
-                    <td>{{ $row->external_id }}</td><td>{{ $row->attempts }}</td><td class="nowrap">{{ $row->updated_at->format('d M H:i') }}</td>
+                    <td>{{ $row->external_id }}</td><td>{{ $row->attempts }}</td><td class="nowrap">{{ local_time($row->updated_at, 'd M H:i') }}</td>
                     <td class="right">@if($row->status === 'failed')<form method="POST" action="{{ route('integrations.accounting.retry', $row) }}" class="inline-form">@csrf<button class="btn small secondary">Retry</button></form>@endif</td></tr>
             @empty <tr><td colspan="6" class="empty">Nothing sent yet.</td></tr> @endforelse</tbody>
         </table></div>

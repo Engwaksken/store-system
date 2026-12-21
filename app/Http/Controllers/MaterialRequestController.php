@@ -71,7 +71,7 @@ class MaterialRequestController extends Controller
             ->columns([
                 'Request' => fn ($r) => $r->request_no, 'Version' => fn ($r) => $r->version, 'Project' => fn ($r) => $r->project->code,
                 'Requester' => fn ($r) => $r->requester->name, 'Purpose' => fn ($r) => $r->purpose, 'Stage' => fn ($r) => $r->status->label(),
-                'Lines' => [fn ($r) => $r->lines->count(), 'number'], 'Submitted' => fn ($r) => $r->submitted_at?->format('Y-m-d H:i'),
+                'Lines' => [fn ($r) => $r->lines->count(), 'number'], 'Submitted' => fn ($r) => local_time($r->submitted_at, 'Y-m-d H:i'),
             ])
             ->respond(fn ($pending, $list) => view('requests.approvals', ['pending' => $pending, 'list' => $list, 'stats' => $stats]));
     }

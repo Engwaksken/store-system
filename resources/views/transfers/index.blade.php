@@ -16,7 +16,7 @@
     <thead><tr><th>Transfer</th><th>From</th><th>To</th><th>Dispatched</th><th>By</th><th class="num">Lines</th><th>Status</th></tr></thead>
     <tbody>@forelse($transfers as $t)
         <tr><td><a href="{{ route('transfers.show', $t) }}">{{ $t->transfer_no }}</a></td><td>{{ $t->fromStore->code }}</td><td>{{ $t->toStore->code }}</td>
-            <td class="nowrap">{{ $t->dispatched_at->format('d M Y H:i') }}</td><td>{{ $t->dispatcher->name }}</td><td class="num">{{ $t->lines_count }}</td>
+            <td class="nowrap">{{ local_time($t->dispatched_at) }}</td><td>{{ $t->dispatcher->name }}</td><td class="num">{{ $t->lines_count }}</td>
             <td><span class="badge {{ $t->tone() }}">{{ $t->statusLabel() }}</span></td></tr>
     @empty <tr><td colspan="7" class="empty">No transfers{{ $list->isFiltered() ? ' match these filters' : '' }}.</td></tr> @endforelse</tbody>
 </table></div>
