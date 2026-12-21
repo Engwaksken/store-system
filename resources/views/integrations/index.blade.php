@@ -20,7 +20,7 @@
                     <div class="field"><label for="at_api_key">API key @if($sms['has_key'])<span class="muted">(saved; leave empty to keep)</span>@endif</label><input id="at_api_key" type="password" name="at_api_key" maxlength="255" autocomplete="new-password" placeholder="{{ $sms['has_key'] ? '••••••••' : 'From Settings > API Key in your Africa\'s Talking account' }}">
                         @if($sms['has_key'])<label class="check"><input type="checkbox" name="clear_at_api_key" value="1"> Remove the saved key</label>@endif</div>
                     <div class="field"><label for="at_sender_id">Sender ID <span class="muted">(optional)</span></label><input id="at_sender_id" name="at_sender_id" value="{{ old('at_sender_id', $sms['sender_id']) }}" maxlength="11" placeholder="Approved short code or alphanumeric ID"></div>
-                    <div class="field"><label class="check" style="margin-top:1.6rem"><input type="hidden" name="at_sandbox" value="0"><input type="checkbox" name="at_sandbox" value="1" @checked(old('at_sandbox', $sms['sandbox']))> Sandbox (test without sending real SMS)</label></div>
+                    <div class="field check-cell"><label class="check"><input type="hidden" name="at_sandbox" value="0"><input type="checkbox" name="at_sandbox" value="1" @checked(old('at_sandbox', $sms['sandbox']))> Sandbox (test without sending real SMS)</label></div>
                 </div>
             </fieldset>
             <fieldset><legend>WhatsApp through the WhatsApp Cloud API (Meta)</legend>
@@ -44,10 +44,10 @@
             <button class="btn"><i class="fas fa-floppy-disk"></i> Save</button>
         </form>
 
-        <form method="POST" action="{{ route('integrations.messaging.test') }}" class="card form-grid" style="margin-top:1rem;align-items:end">
+        <form method="POST" action="{{ route('integrations.messaging.test') }}" class="form-grid inline-test">
             @csrf
             <div class="field"><label for="test_channel">Send a test by</label><select id="test_channel" name="channel"><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option></select></div>
-            <div class="field"><label for="test_phone">To phone number</label><input id="test_phone" name="phone" value="{{ old('phone', auth()->user()->phone) }}" maxlength="30" required></div>
+            <div class="field"><label for="test_phone">To phone number</label><input id="test_phone" type="tel" name="phone" value="{{ old('phone', auth()->user()->phone) }}" maxlength="30" required></div>
             <div class="field"><button class="btn secondary"><i class="fas fa-paper-plane"></i> Send test</button></div>
         </form>
 

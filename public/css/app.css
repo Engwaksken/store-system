@@ -167,7 +167,7 @@ tr.low td, tbody tr.low:hover td { background: var(--gold-wash); }
 
 /* Forms */
 label { display: block; font-weight: 600; font-size: .88rem; margin-bottom: .3rem; }
-input[type=text], input[type=search], input[type=email], input[type=url], input[type=password], input[type=number], input[type=date], input[type=file], select, textarea {
+input:not([type]), input[type=text], input[type=search], input[type=email], input[type=url], input[type=tel], input[type=password], input[type=number], input[type=date], input[type=file], select, textarea {
   width: 100%; height: 2.6rem; padding: .4rem .65rem; border: 1px solid var(--field-line); border-radius: var(--radius-sm); font: inherit; font-size: .93rem; background: #fff; color: var(--text); }
 input[type=checkbox], input[type=radio] { accent-color: var(--link); width: 1.1rem; height: 1.1rem; }
 textarea { height: auto; }
@@ -561,7 +561,7 @@ tbody tr.row-selected td, tbody tr.row-selected:hover td { background: var(--inf
   .btn { min-height: var(--tap); }
   .btn.small { min-height: 2.6rem; }
   .btn-icon, .table-pager .pager-page, .pagination nav a, .pagination nav [aria-current] span { min-width: 2.7rem; height: 2.7rem; }
-  input[type=text], input[type=search], input[type=email], input[type=url], input[type=password], input[type=number], input[type=date], select, .list-filters input:not([type=checkbox]), .list-filters select { height: var(--tap); font-size: max(16px, 1rem); }   /* 16px: iPhones do not zoom in */
+  input:not([type]), input[type=text], input[type=search], input[type=email], input[type=url], input[type=tel], input[type=password], input[type=number], input[type=date], select, .list-filters input:not([type=checkbox]), .list-filters select { height: var(--tap); font-size: max(16px, 1rem); }   /* 16px: iPhones do not zoom in */
   textarea { font-size: max(16px, 1rem); }
   .card, .todo { padding: .95rem; }
   .doc-head { flex-direction: column; gap: .5rem; }
@@ -711,3 +711,16 @@ dl.details dd { margin: 0; }
 .setup-guide li { line-height: 1.45; }
 .setup-guide code { overflow-wrap: anywhere; background: var(--wash-2); padding: 0 .25rem; border-radius: 4px; font-size: .88em; }
 @media print { .setup-box { background: none; } }
+
+/* Settings-style forms (Settings, Integrations): plain fieldsets get a light frame instead of the browser's groove. */
+fieldset:not(.field) { border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem .3rem; margin: 0 0 1rem; min-width: 0; }
+fieldset:not(.field) > legend { font-weight: 700; color: var(--heading); padding: 0 .35rem; font-size: .95rem; }
+fieldset:not(.field) > .check { margin-bottom: .75rem; }
+fieldset:not(.field) > .hint:last-child { margin-bottom: .75rem; }
+label .muted { font-weight: 400; font-size: .8rem; }
+.field > input + .check, .field > input + .hint { margin-top: .4rem; }
+.field > input + .check { font-size: .85rem; font-weight: 400; margin-bottom: 0; }
+.field.check-cell { display: flex; align-items: flex-end; padding-bottom: .55rem; }
+.field.check-cell .check { margin: 0; }
+.inline-test { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: end; max-width: 720px; margin-top: 1rem; }
+@media (max-width: 900px) { .field.check-cell { padding-bottom: 0; } .inline-test { grid-template-columns: 1fr; } }
