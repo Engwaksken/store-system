@@ -8,6 +8,12 @@ You get an e-mail when something needs your decision or your request changes: su
 
 On request and receipt forms, use **+ Add line** if you need more rows.
 
+
+## Statistics cards
+- The cards at the top of a list filter it: select *Overdue*, *Awaiting approval* and so on to see only those. The
+  selected card is highlighted; select it again (×) to show everything again. The first card always shows everything.
+- On a document page the cards open the matching tab (for example *Payments* on an invoice).
+
 ## Everyone: how materials leave the store
 **Staff → Project Manager → Overall Manager → Storekeeper → you confirm receipt.**
 Stock is only deducted when the storekeeper issues. Approval reserves nothing.

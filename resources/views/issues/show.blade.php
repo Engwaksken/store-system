@@ -6,10 +6,10 @@
 
 <div class="no-print">
 <x-stats :cards="[
-    ['Lines', number_format($issue->lines->count()), 'fa-list', 'navy'],
+    ['Lines', number_format($issue->lines->count()), 'fa-list', 'navy', '#lines'],
     auth()->user()->can('view-stock-value') ? ['Value ('.currency().')', ugx($issue->total_value), 'fa-sack-dollar'] : null,
-    ['Returns', number_format($issue->returns->count()), 'fa-rotate-left', 'gold'],
-    ['Acknowledged', $issue->acknowledgment ? 'Yes' : 'Pending', 'fa-signature', $issue->acknowledgment ? '' : 'bad'],
+    ['Returns', number_format($issue->returns->count()), 'fa-rotate-left', 'gold', '#returns-acknowledgment'],
+    ['Acknowledged', $issue->acknowledgment ? 'Yes' : 'Pending', 'fa-signature', $issue->acknowledgment ? '' : 'bad', '#returns-acknowledgment'],
 ]" />
 </div>
 

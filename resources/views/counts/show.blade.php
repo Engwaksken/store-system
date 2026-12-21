@@ -8,10 +8,10 @@
 
 <div class="no-print">
 <x-stats :cards="[
-    ['Lines', number_format($count->lines->count()), 'fa-list', 'navy'],
-    ['Counted', number_format($count->lines->whereNotNull('counted_qty')->count()), 'fa-clipboard-check'],
-    ['Variances', number_format($count->lines->filter(fn ($l) => $l->variance() !== null && (float) $l->variance() != 0)->count()), 'fa-scale-unbalanced', 'gold'],
-    ['Adjustments posted', number_format($count->adjustments->count()), 'fa-sliders'],
+    ['Lines', number_format($count->lines->count()), 'fa-list', 'navy', '#count-sheet'],
+    ['Counted', number_format($count->lines->whereNotNull('counted_qty')->count()), 'fa-clipboard-check', '', '#count-sheet'],
+    ['Variances', number_format($count->lines->filter(fn ($l) => $l->variance() !== null && (float) $l->variance() != 0)->count()), 'fa-scale-unbalanced', 'gold', '#count-sheet'],
+    ['Adjustments posted', number_format($count->adjustments->count()), 'fa-sliders', '', '#adjustments'],
 ]" />
 </div>
 

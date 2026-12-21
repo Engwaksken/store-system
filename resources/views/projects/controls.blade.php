@@ -4,10 +4,10 @@
 <div class="page-head"><div><h1>{{ $project->code }} · budget, BOQ &amp; milestones</h1><p><a href="{{ route('projects.show', $project) }}"><i class="fas fa-arrow-left"></i> {{ $project->name }}</a></p></div></div>
 
 <x-stats :cards="[
-    ['Budget', ugx($summary->budget), 'fa-wallet', 'navy'],
-    ['Actual cost', ugx($summary->total), 'fa-money-bill-trend-up'],
-    ['Committed', ugx($summary->committed), 'fa-file-contract', 'gold'],
-    ['Uncommitted budget', ugx($summary->uncommitted), 'fa-piggy-bank', $summary->flag === 'over' ? 'bad' : ''],
+    ['Budget', ugx($summary->budget), 'fa-wallet', 'navy', '#budget-by-cost-code'],
+    ['Actual cost', ugx($summary->total), 'fa-money-bill-trend-up', '', '#budget-by-cost-code'],
+    ['Committed', ugx($summary->committed), 'fa-file-contract', 'gold', '#budget-by-cost-code'],
+    ['Uncommitted budget', ugx($summary->uncommitted), 'fa-piggy-bank', $summary->flag === 'over' ? 'bad' : '', '#budget-by-cost-code'],
 ]" />
 
 <x-tabs id="project-controls">

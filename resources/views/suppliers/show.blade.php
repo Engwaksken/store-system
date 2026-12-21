@@ -4,8 +4,8 @@
 <div class="page-head"><div>@can('view-suppliers')<x-back-link :href="route('suppliers.index')">Suppliers</x-back-link>@endcan<h1>{{ $supplier->name }} <small class="muted">{{ $supplier->code }}</small></h1></div>
     @can('manage-suppliers')<a class="btn secondary" data-modal href="{{ route('suppliers.edit', $supplier) }}"><i class="fas fa-pen"></i> Edit</a>@endcan</div>
 <x-stats :cards="[
-    ['Recent purchase orders', number_format($orders->count()), 'fa-file-invoice', 'navy'],
-    ['PO value ('.currency().')', ugx($orders->reduce(fn ($c, $o) => bcadd($c, (string) $o->total, 2), '0')), 'fa-sack-dollar'],
+    ['Recent purchase orders', number_format($orders->count()), 'fa-file-invoice', 'navy', '#purchase-orders'],
+    ['PO value ('.currency().')', ugx($orders->reduce(fn ($c, $o) => bcadd($c, (string) $o->total, 2), '0')), 'fa-sack-dollar', '', '#purchase-orders'],
     auth()->user()->can('view-invoices') ? ['Recent invoices', number_format($invoices->count()), 'fa-file-invoice-dollar', 'gold'] : null,
     auth()->user()->can('view-invoices') ? ['Invoice balance ('.currency().')', ugx($invoices->reduce(fn ($c, $i) => bcadd($c, (string) $i->balance(), 2), '0')), 'fa-scale-unbalanced'] : null,
 ]" />

@@ -6,10 +6,10 @@
     <button type="button" class="btn secondary no-print" data-print><i class="fas fa-print"></i> Print delivery note</button></div>
 <div class="no-print">
 <x-stats :cards="[
-    ['Lines', number_format($transfer->lines->count()), 'fa-list', 'navy'],
-    ['Lines short', number_format($transfer->lines->filter(fn ($l) => (float) $l->shortfall() > 0)->count()), 'fa-triangle-exclamation', $transfer->lines->contains(fn ($l) => (float) $l->shortfall() > 0) ? 'bad' : ''],
+    ['Lines', number_format($transfer->lines->count()), 'fa-list', 'navy', '#lines'],
+    ['Lines short', number_format($transfer->lines->filter(fn ($l) => (float) $l->shortfall() > 0)->count()), 'fa-triangle-exclamation', $transfer->lines->contains(fn ($l) => (float) $l->shortfall() > 0) ? 'bad' : '', '#lines'],
     auth()->user()->can('view-stock-value') ? ['Value ('.currency().')', ugx($transfer->lines->reduce(fn ($c, $l) => bcadd($c, bcmul((string) $l->qty, (string) $l->unit_cost, 2), 2), '0')), 'fa-sack-dollar', 'gold'] : null,
-    ['Dispatched', $transfer->dispatched_at->format('d M Y'), 'fa-truck-fast'],
+    ['Dispatched', $transfer->dispatched_at->format('d M Y'), 'fa-truck-fast', '', '#details'],
 ]" />
 </div>
 

@@ -5,9 +5,9 @@
     @can('manage-stock')<div class="actions"><a class="btn" data-modal href="{{ route('receipts.create') }}"><i class="fas fa-plus"></i> Purchase receipt</a><a class="btn secondary" data-modal href="{{ route('receipts.create', ['type' => 'opening']) }}"><i class="fas fa-door-open"></i> Opening balances</a></div>@endcan</div>
 @php($sv = auth()->user()->can('view-stock-value'))
 <x-stats :cards="[
-    ['Receipts', $stats['total'], 'fa-inbox', 'navy'],
-    ['Purchases', $stats['purchase'], 'fa-cart-arrow-down'],
-    ['Opening balances', $stats['opening'], 'fa-door-open', 'gold'],
+    ['Receipts', $stats['total'], 'fa-inbox', 'navy', route('receipts.index')],
+    ['Purchases', $stats['purchase'], 'fa-cart-arrow-down', '', route('receipts.index', ['type' => 'purchase'])],
+    ['Opening balances', $stats['opening'], 'fa-door-open', 'gold', route('receipts.index', ['type' => 'opening'])],
     $sv ? ['Received this month ('.currency().')', ugx($stats['month_value']), 'fa-sack-dollar'] : null,
 ]" />
 <x-list-filters :list="$list">

@@ -26,7 +26,9 @@ class PurchaseOrderController extends Controller
     {
         Gate::authorize('view-purchasing');
         $query = PurchaseOrder::visibleTo($request->user())->with('supplier', 'store', 'project')
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('status'), fn ($q) => $request->status === 'open'
+                ? $q->whereIn('status', ['approved', 'partially_received'])
+                : $q->where('status', $request->status))
             ->when($request->filled('supplier_id'), fn ($q) => $q->where('supplier_id', $request->integer('supplier_id')))
             ->latest('id');
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## Clickable statistics cards (21 Dec 2026)
+No migration.
+- On list pages each card filters the list to what it counts (e.g. *Awaiting approval*, *Overdue*, *Without proof*); the
+  card then shows as selected and selecting it again removes that filter (other filters stay). The first card shows
+  everything. A card's filter stays on while other filters change.
+- On detail pages the cards open the matching tab (*Lines*, *Payments*, *Returns*...) or the related list; on Settings,
+  Notifications and Integrations they open the section concerned. Cards only link to pages the person may open.
+- New filters behind the cards: request status groups (awaiting approval, ready to issue), open / overdue invoices,
+  open purchase orders, resolved-or-closed feedback, expenses without proof, unacknowledged vouchers, active items,
+  store status / type / "mine", suppliers with POs, users who get SMS / WhatsApp, approvals by stage, and a
+  *Last 7 days* period on every list.
+
 ## Dashboard charts (21 Dec 2026)
 No migration.
 - **Budget used per project** (dashboard, *Budget vs cost*): one bar per project with actual and committed cost as a

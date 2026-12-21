@@ -4,10 +4,10 @@
 <div class="page-head"><div><h1>Stock counts</h1><p>Physical counts per store. Variances post to the ledger only after approval by someone other than the counter.</p></div>
     @can('start-count')<div class="actions"><a class="btn" data-modal href="{{ route('counts.create') }}"><i class="fas fa-plus"></i> New count</a></div>@endcan</div>
 <x-stats :cards="[
-    ['Stock counts', $stats['total'], 'fa-clipboard-check', 'navy'],
-    ['In progress', $stats['draft'], 'fa-pen-to-square'],
-    ['Awaiting approval', $stats['submitted'], 'fa-hourglass-half', 'gold'],
-    ['Approved', $stats['approved'], 'fa-circle-check'],
+    ['Stock counts', $stats['total'], 'fa-clipboard-check', 'navy', route('counts.index')],
+    ['In progress', $stats['draft'], 'fa-pen-to-square', '', route('counts.index', ['status' => 'draft'])],
+    ['Awaiting approval', $stats['submitted'], 'fa-hourglass-half', 'gold', route('counts.index', ['status' => 'submitted'])],
+    ['Approved', $stats['approved'], 'fa-circle-check', '', route('counts.index', ['status' => 'approved'])],
 ]" />
 <x-list-filters :list="$list">
     <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All statuses</option>@foreach(\App\Models\StockCount::STATUSES as $k => $v)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $v }}</option>@endforeach</select></div>

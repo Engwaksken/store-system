@@ -21,7 +21,8 @@
  *  - Amounts:      money fields show thousands separators while typing (removed again on submit).
  *  - Live:         [data-live-refresh] regions (e.g. Stock & items) refresh themselves every minute.
  *  - Phone rows:   table cells carry their column heading, so app.css can stack each row on a phone.
- *  - Tabs:         <x-tabs>/<x-tab> panels become a tab bar; the last tab used is remembered.
+ *  - Tabs:         <x-tabs>/<x-tab> panels become a tab bar; the last tab used is remembered. A same-page link to
+ *                  #name (e.g. a statistics card) opens the tab of that name.
  *  - Charts:       [data-tip] marks on the dashboard charts show their figures on hover and keyboard focus.
  *  - Notifications: the bell polls once a minute and pops up new alerts; push on/off per device (sw.js).
  *  - Install app:  registers sw.js on every page and offers "Install app" (Android/desktop prompt, iPhone/iPad
@@ -229,6 +230,12 @@
             }
             box.insertBefore(bar, box.firstChild);
             box.classList.add('tabs-ready');
+            // Lets same-page links (#returns) open a tab: see openTab().
+            box.openTabNamed = function (name) {
+                var i = panels.findIndex(function (p) { return p.dataset.tab === name; });
+                if (i >= 0) { select(i, true); }
+                return i >= 0;
+            };
             // Open the tab holding a validation error, else the one named in the URL hash, else the last one used.
             var start = panels.findIndex(function (p) { return p.querySelector('.err, .alert.bad'); });
             if (start < 0 && window.location.hash) {
@@ -237,6 +244,32 @@
             if (start < 0) { start = panels.findIndex(function (p) { return p.dataset.tab === store.get(key); }); }
             select(start < 0 ? 0 : start, false);
         });
+    }
+
+    /* A link to #name on the same page opens the tab of that name (statistics cards, "see all" links) and brings it
+       into view; any other #id scrolls there as usual. Back / forward and typed hashes do the same. */
+    function openTab(hash, scroll) {
+        var name = (hash || '').replace(/^#/, '');
+        if (!name) { return false; }
+        var boxes = document.querySelectorAll('[data-tabs].tabs-ready');
+        for (var i = 0; i < boxes.length; i++) {
+            if (boxes[i].openTabNamed && boxes[i].openTabNamed(name)) {
+                if (scroll) { boxes[i].scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+                return true;
+            }
+        }
+        return false;
+    }
+    function initTabLinks() {
+        document.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a[href^="#"]');
+            if (!a || a.getAttribute('href').length < 2) { return; }
+            if (openTab(a.getAttribute('href'), true)) {
+                e.preventDefault();
+                window.history.replaceState(window.history.state, '', a.getAttribute('href'));
+            }
+        });
+        window.addEventListener('hashchange', function () { openTab(window.location.hash, true); });
     }
 
     /* ---------- Phone cards: copy each column heading onto its cells so app.css can stack the rows ---------- */
@@ -824,6 +857,11 @@
             new FormData(form).forEach(function (v, k) {
                 v = String(v).trim();
                 if (v !== '') { url.searchParams.append(k, v); }
+            });
+            // Filters set by a statistics card with no field of their own (e.g. ?proof=none) stay on until that card
+            // is selected again; the fields above decide everything else.
+            new URL(window.location.href).searchParams.forEach(function (v, k) {
+                if (k !== 'page' && k !== 'format' && !form.elements.namedItem(k) && !url.searchParams.has(k)) { url.searchParams.append(k, v); }
             });
             return url.toString();
         }
@@ -1457,5 +1495,6 @@
         initModals();
         initConfirm();
         initChartTips();
+        initTabLinks();
     });
 })();

@@ -4,10 +4,10 @@
 <div class="page-head"><div><h1>Project expenses</h1><p>Cash paid directly for projects. Store stock purchases are recorded as stock receipts instead.</p></div>
     @can('record-expense')<a class="btn" data-modal href="{{ route('expenses.create') }}"><i class="fas fa-plus"></i> Record expense</a>@endcan</div>
 <x-stats :cards="[
-    ['Expenses (filtered)', number_format($stats['count']), 'fa-receipt', 'navy'],
-    ['Total (filtered, '.currency().')', ugx($total), 'fa-money-bill-wave'],
-    ['This month ('.currency().')', ugx($stats['month']), 'fa-calendar-day', 'gold'],
-    ['Without proof', $stats['no_proof'], 'fa-paperclip', $stats['no_proof'] ? 'bad' : ''],
+    ['Expenses (filtered)', number_format($stats['count']), 'fa-receipt', 'navy', route('expenses.index')],
+    ['Total (filtered, '.currency().')', ugx($total), 'fa-money-bill-wave', '', route('expenses.index')],
+    ['This month ('.currency().')', ugx($stats['month']), 'fa-calendar-day', 'gold', route('expenses.index', ['period' => 'this_month'])],
+    ['Without proof', $stats['no_proof'], 'fa-paperclip', $stats['no_proof'] ? 'bad' : '', route('expenses.index', ['proof' => 'none'])],
 ]" />
 <x-list-filters :list="$list">
     <div><label for="f_category">Category</label><select id="f_category" name="category_id"><option value="">All categories</option>@foreach($categories as $c)<option value="{{ $c->id }}" @selected(request('category_id') == $c->id)>{{ $c->name }}</option>@endforeach</select></div>

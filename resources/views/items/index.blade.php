@@ -9,10 +9,10 @@
     </div></div>
 <div id="items-stats" data-live-refresh="60">
 <x-stats :cards="[
-    ['Items', number_format($stats['items']), 'fa-boxes-stacked', 'navy'],
-    ['Active', number_format($stats['active']), 'fa-circle-check'],
+    ['Items', number_format($stats['items']), 'fa-boxes-stacked', 'navy', route('items.index')],
+    ['Active', number_format($stats['active']), 'fa-circle-check', '', route('items.index', ['active' => 1])],
     ['Low stock', number_format($stats['low']), 'fa-triangle-exclamation', 'bad', route('items.index', ['low' => 1])],
-    ['Categories', $stats['categories'], 'fa-tags', 'gold'],
+    ['Categories', $stats['categories'], 'fa-tags', 'gold', Gate::allows('manage-catalog') ? route('catalog.setup').'#item-categories' : null],
 ]" />
 </div>
 @can('manage-items')

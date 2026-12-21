@@ -5,9 +5,9 @@
     <div class="actions"><a class="btn secondary" href="{{ route('notifications.settings') }}"><i class="fas fa-gear"></i> Notification settings</a>
     <form method="POST" action="{{ route('notifications.read-all') }}" class="inline-form">@csrf<button class="btn secondary"><i class="fas fa-check-double"></i> Mark all as read</button></form></div></div>
 <x-stats :cards="[
-    ['Notifications', $stats['total'], 'fa-bell', 'navy'],
-    ['Unread', $stats['unread'], 'fa-envelope', $stats['unread'] ? 'gold' : ''],
-    ['Last 7 days', $stats['week'], 'fa-calendar-week'],
+    ['Notifications', $stats['total'], 'fa-bell', 'navy', route('notifications.index')],
+    ['Unread', $stats['unread'], 'fa-envelope', $stats['unread'] ? 'gold' : '', route('notifications.index', ['unread' => 1])],
+    ['Last 7 days', $stats['week'], 'fa-calendar-week', '', route('notifications.index', ['period' => 'last_7'])],
 ]" />
 <x-list-filters :list="$list">
     <div><label for="f_unread">Show</label><select id="f_unread" name="unread"><option value="">All notifications</option><option value="1" @selected(request()->boolean('unread'))>Unread only</option></select></div>

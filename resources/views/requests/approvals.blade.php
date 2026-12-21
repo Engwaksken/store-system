@@ -3,10 +3,10 @@
 @section('content')
 <div class="page-head"><div><h1>Approvals</h1><p>Requests waiting for <strong>your</strong> decision. Stock is not reserved or deducted when you approve. Tick several to approve or reject them together with the full quantities shown; open one to change quantities.</p></div></div>
 <x-stats :cards="[
-    ['Waiting for you', $stats['pending'], 'fa-stamp', 'gold'],
-    ['At PM stage', $stats['pm'], 'fa-user-tie', 'navy'],
-    ['At final stage', $stats['overall'], 'fa-user-shield'],
-    ['Oldest waiting', $stats['oldest'], 'fa-clock', $stats['pending'] ? 'bad' : ''],
+    ['Waiting for you', $stats['pending'], 'fa-stamp', 'gold', route('approvals.index')],
+    ['At PM stage', $stats['pm'], 'fa-user-tie', 'navy', route('approvals.index', ['stage' => 'pm'])],
+    ['At final stage', $stats['overall'], 'fa-user-shield', '', route('approvals.index', ['stage' => 'final'])],
+    ['Oldest waiting', $stats['oldest'], 'fa-clock', $stats['pending'] ? 'bad' : '', $stats['oldest_id'] ? route('requests.show', $stats['oldest_id']) : null],
 ]" />
 <x-list-filters :list="$list" />
 <div class="card table-wrap" data-bulk-scope>

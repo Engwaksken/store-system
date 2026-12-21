@@ -15,9 +15,9 @@
         @endif
     </div></div>
 <x-stats :cards="[
-    ['Items', number_format($pr->lines->count()), 'fa-list', 'navy'],
-    ['Estimated total ('.currency().')', ugx($pr->estimated_total), 'fa-calculator'],
-    ['Quotations', number_format($pr->quotes->count()), 'fa-file-signature', 'gold'],
+    ['Items', number_format($pr->lines->count()), 'fa-list', 'navy', '#items'],
+    ['Estimated total ('.currency().')', ugx($pr->estimated_total), 'fa-calculator', '', '#items'],
+    ['Quotations', number_format($pr->quotes->count()), 'fa-file-signature', 'gold', '#quotations'],
     $cheapest !== null ? ['Lowest quote ('.currency().')', ugx($cheapest), 'fa-arrow-down-wide-short'] : ['Purchase orders', number_format($pr->purchaseOrders->count()), 'fa-file-invoice'],
 ]" />
 

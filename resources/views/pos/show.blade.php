@@ -12,9 +12,9 @@
 
 <div class="no-print">
 <x-stats :cards="[
-    ['Order total ('.currency().')', ugx($po->total), 'fa-file-invoice', 'navy'],
-    ['Lines', number_format($po->lines->count()), 'fa-list'],
-    ['Received value ('.currency().')', ugx($po->receipts->reduce(fn ($c, $r) => bcadd($c, (string) $r->total_value, 2), '0')), 'fa-truck-ramp-box', 'gold'],
+    ['Order total ('.currency().')', ugx($po->total), 'fa-file-invoice', 'navy', '#order'],
+    ['Lines', number_format($po->lines->count()), 'fa-list', '', '#order'],
+    ['Received value ('.currency().')', ugx($po->receipts->reduce(fn ($c, $r) => bcadd($c, (string) $r->total_value, 2), '0')), 'fa-truck-ramp-box', 'gold', '#order'],
     auth()->user()->can('view-invoices') ? ['Invoiced ('.currency().')', ugx($po->invoices->reduce(fn ($c, $i) => bcadd($c, (string) $i->total, 2), '0')), 'fa-file-invoice-dollar'] : ['Goods received notes', number_format($po->receipts->count()), 'fa-truck-ramp-box'],
 ]" />
 </div>

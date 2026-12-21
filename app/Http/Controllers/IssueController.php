@@ -19,7 +19,8 @@ class IssueController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = MaterialIssue::with('project', 'request', 'issuer', 'acknowledgment', 'store')->visibleTo($user)->latest('issued_at');
+        $query = MaterialIssue::with('project', 'request', 'issuer', 'acknowledgment', 'store')->visibleTo($user)->latest('issued_at')
+            ->when($request->query('ack') === 'pending', fn ($q) => $q->whereDoesntHave('acknowledgment'));
 
         $queue = Gate::allows('issue-stock')
             ? MaterialRequest::with('project', 'requester')->readyToIssueBy($user)->oldest('submitted_at')->get()

@@ -42,14 +42,14 @@
 <h2 class="section-title">At a glance</h2>
 <x-stats :cards="[
     ['Active projects', $projects->count(), 'fa-diagram-project', 'navy', route('projects.index', ['status' => 'active'])],
-    ['Ready to issue', $toIssue, 'fa-dolly', '', route('issues.index')],
+    ['Ready to issue', $toIssue, 'fa-dolly', '', route('issues.index').'#ready-to-issue'],
     ['Low-stock items', $lowStock->count(), 'fa-triangle-exclamation', 'gold', route('items.index', ['low' => 1])],
     ['Out-of-stock items', $outOfStock->count(), 'fa-box-open', 'bad', route('items.index', ['out' => 1])],
 ]" />
 <x-stats :cards="[
     ['Issue vouchers this month', number_format($issued['vouchers_month']), 'fa-file-lines', 'navy', route('issues.index', ['period' => 'this_month'])],
-    ['Items issued this month', number_format($issued['items_month']), 'fa-dolly'],
-    ['Vouchers not acknowledged', number_format($issued['unacknowledged']), 'fa-signature', $issued['unacknowledged'] ? 'gold' : '', route('issues.index')],
+    ['Items issued this month', number_format($issued['items_month']), 'fa-dolly', '', route('issues.index', ['period' => 'this_month'])],
+    ['Vouchers not acknowledged', number_format($issued['unacknowledged']), 'fa-signature', $issued['unacknowledged'] ? 'gold' : '', route('issues.index', ['ack' => 'pending'])],
 ]" />
 
 {{-- Work that needs action --}}

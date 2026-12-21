@@ -24,6 +24,7 @@ class CatalogController extends Controller
         // "Low stock" = same rule as InventoryItem::isLowStock(): a minimum is set and the total across all stores is at or below it.
         $query = InventoryItem::with('category', 'unit', 'balances')
             ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')))
+            ->when($request->filled('active'), fn ($q) => $q->where('is_active', $request->boolean('active')))
             ->when($request->boolean('low'), fn ($q) => $q->where('min_level', '>', 0)
                 ->whereRaw('(select coalesce(sum(b.on_hand), 0) from inventory_balances b where b.item_id = inventory_items.id) <= inventory_items.min_level'))
             ->when($request->boolean('out'), fn ($q) => $q->where('is_active', true)

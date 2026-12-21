@@ -19,7 +19,7 @@ class NotificationController extends Controller
         $stats = [
             'total' => $user->notifications()->count(),
             'unread' => $user->unreadNotifications()->count(),
-            'week' => $user->notifications()->where('created_at', '>=', now()->subDays(7))->count(),
+            'week' => $user->notifications()->where('created_at', '>=', now()->subDays(6)->startOfDay())->count(),
         ];
         // Only the signed-in user's own notifications (newest first, as the relation orders them).
         $query = $user->notifications()->getQuery()

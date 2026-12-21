@@ -9,10 +9,10 @@
     @if($canOperate)<div class="actions"><a class="btn secondary" href="{{ route('equipment.labels', ['ids' => [$e->id]]) }}"><i class="fas fa-barcode"></i> Print label</a><a class="btn secondary" data-modal href="{{ route('equipment.edit', $e) }}"><i class="fas fa-pen"></i> Edit</a></div>@endif</div>
 
 <x-stats :cards="[
-    ['Condition', $conditions[$e->condition] ?? $e->condition, 'fa-heart-pulse', $e->condition === 'damaged' || $e->condition === 'poor' ? 'bad' : ''],
-    ['Project', $e->project?->code ?? '-', 'fa-diagram-project', 'navy'],
-    ['Holder', $e->holderLabel() ?? '-', 'fa-user'],
-    ['Due back', $e->due_on?->format('d M Y') ?? '-', 'fa-calendar', $e->isOverdue() ? 'bad' : 'gold'],
+    ['Condition', $conditions[$e->condition] ?? $e->condition, 'fa-heart-pulse', $e->condition === 'damaged' || $e->condition === 'poor' ? 'bad' : '', '#history'],
+    ['Project', $e->project?->code ?? '-', 'fa-diagram-project', 'navy', $e->project && Gate::allows('view-project', $e->project) ? route('projects.show', $e->project) : null],
+    ['Holder', $e->holderLabel() ?? '-', 'fa-user', '', '#history'],
+    ['Due back', $e->due_on?->format('d M Y') ?? '-', 'fa-calendar', $e->isOverdue() ? 'bad' : 'gold', '#details'],
 ]" />
 
 @if($canOperate && $e->status !== 'retired')

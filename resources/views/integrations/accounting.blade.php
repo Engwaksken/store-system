@@ -4,15 +4,15 @@
 @php($current = old('provider', $acct['provider']))
 <x-tab title="Accounting" icon="fa-calculator" name="accounting" :count="$acct['counts']['failed'] ?: null">
     <x-stats :cards="[
-        ['Package', $acct['provider'] ? $providers[$acct['provider']] : 'Not chosen', 'fa-calculator', 'navy'],
-        ['Status', $acct['ready'] ? 'Ready' : ($acct['provider'] && $acct['per'][$acct['provider']]['connected'] ? 'Map the accounts' : 'Not connected'), 'fa-plug', $acct['ready'] ? '' : 'gold'],
-        ['Sent', number_format($acct['counts']['synced']), 'fa-circle-check'],
-        ['Waiting / failed', ($acct['pending'] ?? '-').' / '.$acct['counts']['failed'], 'fa-clock', $acct['counts']['failed'] ? 'bad' : ''],
+        ['Package', $acct['provider'] ? $providers[$acct['provider']] : 'Not chosen', 'fa-calculator', 'navy', '#acct-setup'],
+        ['Status', $acct['ready'] ? 'Ready' : ($acct['provider'] && $acct['per'][$acct['provider']]['connected'] ? 'Map the accounts' : 'Not connected'), 'fa-plug', $acct['ready'] ? '' : 'gold', '#acct-setup'],
+        ['Sent', number_format($acct['counts']['synced']), 'fa-circle-check', '', '#acct-log'],
+        ['Waiting / failed', ($acct['pending'] ?? '-').' / '.$acct['counts']['failed'], 'fa-clock', $acct['counts']['failed'] ? 'bad' : '', '#acct-log'],
     ]" />
     <p class="hint">Supplier invoices that passed the three-way match (or whose exception was approved), supplier payments and cash expenses are sent to your accounting package, one way. Each document is sent once; the package stays the place for tax returns and the full ledger.</p>
 
     @php($next = collect($acct['steps'])->firstWhere('done', false))
-    <section class="setup-box setup-steps" aria-labelledby="acct-steps-h">
+    <section class="setup-box setup-steps" id="acct-setup" aria-labelledby="acct-steps-h">
         <h2 id="acct-steps-h">Setup checklist <span class="muted">{{ collect($acct['steps'])->where('done', true)->count() }} of {{ count($acct['steps']) }} done</span></h2>
         <ol>
             @foreach($acct['steps'] as $step)
@@ -150,7 +150,7 @@
             @endif
         </div>
 
-        <h2>Sync log</h2>
+        <h2 id="acct-log">Sync log</h2>
         <div class="table-wrap"><table>
             <thead><tr><th>Document</th><th>Result</th><th>ID in {{ $providers[$acct['provider']] }}</th><th>Tries</th><th>Last try</th><th></th></tr></thead>
             <tbody>@forelse($acct['log'] as $row)

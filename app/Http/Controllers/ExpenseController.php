@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\CostCode;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Project;
@@ -19,7 +20,8 @@ class ExpenseController extends Controller
     {
         Gate::authorize('view-expenses');
         $query = Expense::visibleTo($request->user())
-            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')));
+            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')))
+            ->when($request->query('proof') === 'none', fn ($q) => $q->whereNull('receipt_path'));
 
         $list = ListPage::make($request, $query, 'Project expenses')
             ->period('incurred_on', 'Incurred')->project()->search(['description', 'reference'], 'Description or reference')
@@ -100,7 +102,7 @@ class ExpenseController extends Controller
         return [
             'projects' => Project::orderBy('code')->get(),
             'categories' => ExpenseCategory::where('is_active', true)->orderBy('name')->get(),
-            'costCodes' => \App\Models\CostCode::where('is_active', true)->orderBy('code')->get(),
+            'costCodes' => CostCode::where('is_active', true)->orderBy('code')->get(),
         ];
     }
 

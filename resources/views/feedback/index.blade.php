@@ -4,13 +4,13 @@
 <div class="page-head"><div><h1>Feedback</h1><p>{{ $manage ? 'Comments, problems and ideas from everyone using the web and mobile apps. Reply to let the sender know what happens next.' : 'Tell the administrators what works, what does not, and what you would like. You are told when they reply.' }}</p></div>
     <div class="actions"><a class="btn" href="{{ route('feedback.create') }}"><i class="fas fa-comment-medical"></i> Send feedback</a></div></div>
 <x-stats :cards="[
-    ['Feedback', $stats['total'], 'fa-comments', 'navy'],
-    ['New', $stats['new'], 'fa-envelope', $stats['new'] ? 'gold' : ''],
-    ['In review', $stats['in_review'], 'fa-magnifying-glass'],
-    ['Resolved / closed', $stats['resolved'], 'fa-circle-check'],
+    ['Feedback', $stats['total'], 'fa-comments', 'navy', route('feedback.index')],
+    ['New', $stats['new'], 'fa-envelope', $stats['new'] ? 'gold' : '', route('feedback.index', ['status' => 'new'])],
+    ['In review', $stats['in_review'], 'fa-magnifying-glass', '', route('feedback.index', ['status' => 'in_review'])],
+    ['Resolved / closed', $stats['resolved'], 'fa-circle-check', '', route('feedback.index', ['status' => 'done'])],
 ]" />
 <x-list-filters :list="$list">
-    <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All</option>@foreach(\App\Models\Feedback::STATUSES as $k => $label)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $label }}</option>@endforeach</select></div>
+    <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All</option>@foreach(\App\Models\Feedback::STATUSES as $k => $label)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $label }}</option>@endforeach<option value="done" @selected(request('status') === 'done')>Resolved or closed</option></select></div>
     <div><label for="f_category">Category</label><select id="f_category" name="category"><option value="">All</option>@foreach(\App\Models\Feedback::CATEGORIES as $k => $label)<option value="{{ $k }}" @selected(request('category') === $k)>{{ $label }}</option>@endforeach</select></div>
 </x-list-filters>
 @php($bulk = auth()->user()->can('manage-feedback'))

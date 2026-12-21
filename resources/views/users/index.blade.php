@@ -3,10 +3,10 @@
 @section('content')
 <div class="page-head"><h1>Users</h1><div class="actions"><a class="btn secondary" href="{{ route('users.roles') }}"><i class="fas fa-user-tag"></i> Manage roles</a><a class="btn" data-modal href="{{ route('users.create') }}"><i class="fas fa-plus"></i> Add user</a></div></div>
 <x-stats :cards="[
-    ['Users', $stats['total'], 'fa-users', 'navy'],
-    ['Active', $stats['active'], 'fa-user-check'],
-    ['Inactive', $stats['inactive'], 'fa-user-slash', 'gold'],
-    ['Active admins', $stats['admins'], 'fa-user-shield'],
+    ['Users', $stats['total'], 'fa-users', 'navy', route('users.index')],
+    ['Active', $stats['active'], 'fa-user-check', '', route('users.index', ['status' => 'active'])],
+    ['Inactive', $stats['inactive'], 'fa-user-slash', 'gold', route('users.index', ['status' => 'inactive'])],
+    ['Active admins', $stats['admins'], 'fa-user-shield', '', route('users.index', ['role' => 'admin', 'status' => 'active'])],
 ]" />
 <x-list-filters :list="$list">
     <div><label for="f_role">Role</label><select id="f_role" name="role"><option value="">All roles</option>@foreach(\App\Enums\Role::cases() as $r)<option value="{{ $r->value }}" @selected(request('role') === $r->value)>{{ $r->label() }}</option>@endforeach</select></div>

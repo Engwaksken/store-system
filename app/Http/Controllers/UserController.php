@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Exceptions\WorkflowException;
+use App\Models\ActivityLog;
 use App\Models\CustomRole;
 use App\Models\User;
 use App\Services\UserAccounts;
@@ -27,6 +29,7 @@ class UserController extends Controller
             ->when($request->filled('role'), fn ($q) => $q->where('role', $request->query('role')))
             ->when($request->query('status') === 'active', fn ($q) => $q->where('is_active', true))
             ->when($request->query('status') === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->when(in_array($request->query('alerts'), ['sms', 'whatsapp'], true), fn ($q) => $q->where('is_active', true)->where('notify_'.$request->query('alerts'), true))
             ->orderBy('name');
 
         return ListPage::make($request, $query, 'Users')
@@ -94,9 +97,9 @@ class UserController extends Controller
      * Owner/Admin: activate or deactivate the ticked accounts. Accounts are never deleted (their names stay on
      * approvals, vouchers and the audit log). You cannot deactivate yourself or the last active Owner/Admin.
      */
-    public function bulk(\Illuminate\Http\Request $request)
+    public function bulk(Request $request)
     {
-        \Illuminate\Support\Facades\Gate::authorize('manage-users');
+        Gate::authorize('manage-users');
         $action = $request->validate(['action' => 'required|in:activate,deactivate'])['action'];
         $users = User::whereIn('id', $this->bulkIds($request))->orderBy('name')->get();
         $me = $request->user();
@@ -104,19 +107,19 @@ class UserController extends Controller
         return $this->bulkApply($users, fn ($u) => $u->name, function (User $u) use ($action, $me) {
             $active = $action === 'activate';
             if ($u->is_active === $active) {
-                throw new \App\Exceptions\WorkflowException($active ? 'already active' : 'already inactive');
+                throw new WorkflowException($active ? 'already active' : 'already inactive');
             }
             if (! $active && $u->id === $me->id) {
-                throw new \App\Exceptions\WorkflowException('you cannot deactivate your own account');
+                throw new WorkflowException('you cannot deactivate your own account');
             }
             if (! $active && $u->isAdmin() && User::where('role', Role::Admin->value)->where('is_active', true)->count() <= 1) {
-                throw new \App\Exceptions\WorkflowException('the last active Owner/Admin cannot be deactivated');
+                throw new WorkflowException('the last active Owner/Admin cannot be deactivated');
             }
             $u->forceFill(['is_active' => $active])->save();
             if (! $active) {
                 $u->tokens()->delete(); // signs the mobile app out
             }
-            \App\Models\ActivityLog::record($active ? 'user.activated' : 'user.deactivated', "{$u->name} ".($active ? 'activated' : 'deactivated').' (bulk)', $u);
+            ActivityLog::record($active ? 'user.activated' : 'user.deactivated', "{$u->name} ".($active ? 'activated' : 'deactivated').' (bulk)', $u);
         }, 'user', $action === 'activate' ? 'activated' : 'deactivated');
     }
 }

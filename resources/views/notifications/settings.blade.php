@@ -6,10 +6,10 @@
         <form method="POST" action="{{ route('notifications.test') }}" class="inline-form">@csrf<button class="btn"><i class="fas fa-paper-plane"></i> Send me a test</button></form></div></div>
 
 <x-stats :cards="[
-    ['In-app (bell)', 'Always on', 'fa-bell', 'navy'],
-    ['E-mail', ! $mailGlobal ? 'Off for everyone' : ($user->notify_email ? 'On' : 'Off'), 'fa-envelope', $mailGlobal && $user->notify_email ? '' : 'gold'],
-    ['Push', ! $pushReady ? 'Not set up' : ($user->notify_push ? 'On' : 'Off'), 'fa-mobile-screen', $pushReady && $user->notify_push ? '' : 'gold'],
-    ['Devices with push', $devices->count(), 'fa-laptop'],
+    ['In-app (bell)', 'Always on', 'fa-bell', 'navy', '#channels'],
+    ['E-mail', ! $mailGlobal ? 'Off for everyone' : ($user->notify_email ? 'On' : 'Off'), 'fa-envelope', $mailGlobal && $user->notify_email ? '' : 'gold', '#channels'],
+    ['Push', ! $pushReady ? 'Not set up' : ($user->notify_push ? 'On' : 'Off'), 'fa-mobile-screen', $pushReady && $user->notify_push ? '' : 'gold', '#channels'],
+    ['Devices with push', $devices->count(), 'fa-laptop', '', '#devices'],
 ]" />
 
 <x-tabs id="notification-settings">

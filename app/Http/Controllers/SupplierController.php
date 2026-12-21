@@ -16,6 +16,7 @@ class SupplierController extends Controller
         Gate::authorize('view-suppliers');
         $query = Supplier::withCount('purchaseOrders')
             ->when($request->filled('status'), fn ($q) => $q->where('is_active', $request->status === 'active'))
+            ->when($request->boolean('has_pos'), fn ($q) => $q->has('purchaseOrders'))
             ->orderBy('name');
 
         $stats = [
@@ -97,10 +98,10 @@ class SupplierController extends Controller
     }
 
     /** Delete the ticked suppliers that have no quotes, orders, invoices or payments. */
-    public function bulk(\Illuminate\Http\Request $request)
+    public function bulk(Request $request)
     {
-        \Illuminate\Support\Facades\Gate::authorize('manage-suppliers');
-        $suppliers = \App\Models\Supplier::whereIn('id', $this->bulkIds($request))->orderBy('code')->get();
+        Gate::authorize('manage-suppliers');
+        $suppliers = Supplier::whereIn('id', $this->bulkIds($request))->orderBy('code')->get();
 
         return $this->bulkApply($suppliers, fn ($s) => $s->code, fn ($s) => $this->deleteUnused($s, $s->code), 'supplier', 'deleted');
     }

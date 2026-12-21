@@ -9,6 +9,7 @@ use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -28,28 +29,37 @@ class ListPage
 {
     public const PERIODS = [
         '' => 'All time', 'today' => 'Today', 'yesterday' => 'Yesterday', 'this_week' => 'This week', 'last_week' => 'Last week',
-        'this_month' => 'This month', 'last_month' => 'Last month', 'last_30' => 'Last 30 days', 'this_quarter' => 'This quarter',
+        'last_7' => 'Last 7 days', 'this_month' => 'This month', 'last_month' => 'Last month', 'last_30' => 'Last 30 days', 'this_quarter' => 'This quarter',
         'this_year' => 'This year', 'last_year' => 'Last year', 'custom' => 'Custom dates',
     ];
 
     public const EXPORT_LIMIT = 5000;
 
     private ?Closure $periodFilter = null;
+
     private ?Closure $projectFilter = null;
+
     private ?Closure $storeFilter = null;
+
     private ?Closure $searchFilter = null;
+
     private ?Closure $afterQuery = null;
+
     private array $columns = [];
+
     private array $totals = [];
+
     private int $perPage = 25;
+
     private bool $applied = false;
+
     public ?string $periodLabel = null;
+
     public string $storeLabel = 'Store';
+
     public ?string $searchPlaceholder = null;
 
-    private function __construct(public Request $request, private Builder $query, public string $title)
-    {
-    }
+    private function __construct(public Request $request, private Builder $query, public string $title) {}
 
     public static function make(Request $request, Builder $query, string $title): self
     {
@@ -176,6 +186,7 @@ class ListPage
             'last_week' => [$now->subWeek()->startOfWeek(), $now->subWeek()->endOfWeek()],
             'this_month' => [$now->startOfMonth(), $now->endOfMonth()],
             'last_month' => [$now->subMonthNoOverflow()->startOfMonth(), $now->subMonthNoOverflow()->endOfMonth()],
+            'last_7' => [$now->subDays(6)->startOfDay(), $now->endOfDay()],
             'last_30' => [$now->subDays(29)->startOfDay(), $now->endOfDay()],
             'this_quarter' => [$now->startOfQuarter(), $now->endOfQuarter()],
             'this_year' => [$now->startOfYear(), $now->endOfYear()],
@@ -293,7 +304,7 @@ class ListPage
             return $this->query()->paginate($this->perPage)->withQueryString();
         }
         $all = ($this->afterQuery)($this->query()->get())->values();
-        $page = \Illuminate\Pagination\Paginator::resolveCurrentPage();
+        $page = Paginator::resolveCurrentPage();
 
         return (new \Illuminate\Pagination\LengthAwarePaginator($all->forPage($page, $this->perPage)->values(), $all->count(), $this->perPage, $page,
             ['path' => $this->request->url()]))->withQueryString();

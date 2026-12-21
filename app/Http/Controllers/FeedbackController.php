@@ -23,7 +23,9 @@ class FeedbackController extends Controller
             'resolved' => $base()->whereIn('status', ['resolved', 'closed'])->count(),
         ];
         $query = $base()->with('user:id,name')
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->query('status')))
+            ->when($request->filled('status'), fn ($q) => $request->query('status') === 'done'
+                ? $q->whereIn('status', ['resolved', 'closed'])
+                : $q->where('status', $request->query('status')))
             ->when($request->filled('category'), fn ($q) => $q->where('category', $request->query('category')))
             ->latest('id');
 
@@ -69,8 +71,8 @@ class FeedbackController extends Controller
     /** Owner/Admin: delete the ticked feedback. */
     public function bulk(Request $request)
     {
-        \Illuminate\Support\Facades\Gate::authorize('manage-feedback');
-        $items = \App\Models\Feedback::whereIn('id', $this->bulkIds($request))->orderBy('id')->get();
+        Gate::authorize('manage-feedback');
+        $items = Feedback::whereIn('id', $this->bulkIds($request))->orderBy('id')->get();
 
         return $this->bulkApply($items, fn ($f) => $f->reference(), fn ($f) => $this->deleteUnused($f, $f->reference()), 'feedback item', 'deleted');
     }

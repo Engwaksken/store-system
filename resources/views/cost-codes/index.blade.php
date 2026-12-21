@@ -4,9 +4,9 @@
 <div class="page-head"><div><h1>Cost codes</h1><p>Company-wide codes for project budgets, BOQ lines, purchase orders and expenses.</p></div>
     @can('manage-cost-codes')<div class="actions"><button type="button" class="btn" data-modal-target="#cc-create"><i class="fas fa-plus"></i> Add cost code</button></div>@endcan</div>
 <x-stats :cards="[
-    ['Cost codes', $stats['total'], 'fa-hashtag', 'navy'],
-    ['Active', $stats['active'], 'fa-circle-check'],
-    ['Inactive', $stats['inactive'], 'fa-circle-pause', 'gold'],
+    ['Cost codes', $stats['total'], 'fa-hashtag', 'navy', route('cost-codes.index')],
+    ['Active', $stats['active'], 'fa-circle-check', '', route('cost-codes.index', ['status' => 'active'])],
+    ['Inactive', $stats['inactive'], 'fa-circle-pause', 'gold', route('cost-codes.index', ['status' => 'inactive'])],
     ['Categories used', $stats['categories'], 'fa-layer-group'],
 ]" />
 <x-list-filters :list="$list">

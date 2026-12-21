@@ -4,10 +4,10 @@
 <div class="page-head"><div><h1>Company settings</h1><p>Branding, contact details, currency and approval limits.</p></div></div>
 
 <x-stats :cards="[
-    ['Currency', $currentCurrency, 'fa-money-bill-wave', 'navy'],
-    ['Appearance', \App\Support\Theme::isDefault() ? 'Default' : 'Custom', 'fa-swatchbook'],
-    ['Logo / favicon', ($logoPath ? 'Logo' : 'No logo').' · '.($faviconPath ? 'Favicon' : 'No favicon'), 'fa-image', $logoPath && $faviconPath ? '' : 'gold'],
-    ['PO owner limit ('.currency().')', ugx($values['po_owner_threshold'] ?? \App\Services\PurchasingService::DEFAULT_OWNER_THRESHOLD), 'fa-scale-balanced', 'gold'],
+    ['Currency', $currentCurrency, 'fa-money-bill-wave', 'navy', '#finance'],
+    ['Appearance', \App\Support\Theme::isDefault() ? 'Default' : 'Custom', 'fa-swatchbook', '', '#appearance'],
+    ['Logo / favicon', ($logoPath ? 'Logo' : 'No logo').' · '.($faviconPath ? 'Favicon' : 'No favicon'), 'fa-image', $logoPath && $faviconPath ? '' : 'gold', '#branding'],
+    ['PO owner limit ('.currency().')', ugx($values['po_owner_threshold'] ?? \App\Services\PurchasingService::DEFAULT_OWNER_THRESHOLD), 'fa-scale-balanced', 'gold', '#finance'],
 ]" />
 
 <form method="POST" action="{{ route('settings.update') }}" enctype="multipart/form-data">

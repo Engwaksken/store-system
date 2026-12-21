@@ -13,9 +13,9 @@
             <button class="btn danger" data-confirm="Delete claim {{ $claim->claim_no }}? This cannot be undone; it stays in the activity log." data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete</button></form>@endcan
     </div></div>
 <x-stats :cards="[
-    ['Amount ('.currency().')', ugx($claim->amount), 'fa-money-bill-wave', 'navy'],
-    ['Status', $claim->statusLabel(), 'fa-signal', $claim->status === 'rejected' ? 'bad' : ''],
-    ['Date spent', $claim->incurred_on->format('d M Y'), 'fa-calendar-day', 'gold'],
+    ['Amount ('.currency().')', ugx($claim->amount), 'fa-money-bill-wave', 'navy', $claim->status === 'approved' ? '#payment' : '#details'],
+    ['Status', $claim->statusLabel(), 'fa-signal', $claim->status === 'rejected' ? 'bad' : '', '#details'],
+    ['Date spent', $claim->incurred_on->format('d M Y'), 'fa-calendar-day', 'gold', '#details'],
     ['Category', $claim->category->name, 'fa-tag'],
 ]" />
 @can('decide-claim', $claim)

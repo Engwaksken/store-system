@@ -6,14 +6,14 @@
 <x-tabs id="integrations">
     <x-tab title="SMS & WhatsApp" icon="fa-comment-sms" name="messaging">
         <x-stats :cards="[
-            ['SMS', $sms['ready'] ? 'On' : 'Off', 'fa-comment-sms', $sms['ready'] ? '' : 'gold'],
-            ['WhatsApp', $wa['ready'] ? 'On' : 'Off', 'fa-comments', $wa['ready'] ? '' : 'gold'],
-            ['People opted in to SMS', $optedIn['sms'], 'fa-user-check', 'navy'],
-            ['People opted in to WhatsApp', $optedIn['whatsapp'], 'fa-user-check', 'navy'],
+            ['SMS', $sms['ready'] ? 'On' : 'Off', 'fa-comment-sms', $sms['ready'] ? '' : 'gold', '#sms-settings'],
+            ['WhatsApp', $wa['ready'] ? 'On' : 'Off', 'fa-comments', $wa['ready'] ? '' : 'gold', '#whatsapp-settings'],
+            ['People opted in to SMS', $optedIn['sms'], 'fa-user-check', 'navy', Gate::allows('manage-users') ? route('users.index', ['alerts' => 'sms']) : null],
+            ['People opted in to WhatsApp', $optedIn['whatsapp'], 'fa-user-check', 'navy', Gate::allows('manage-users') ? route('users.index', ['alerts' => 'whatsapp']) : null],
         ]" />
         <form method="POST" action="{{ route('integrations.messaging.update') }}" class="settings-pane" autocomplete="off">
             @csrf @method('PUT')
-            <fieldset><legend>SMS through Africa's Talking</legend>
+            <fieldset id="sms-settings"><legend>SMS through Africa's Talking</legend>
                 <label class="check"><input type="hidden" name="sms_enabled" value="0"><input type="checkbox" name="sms_enabled" value="1" @checked(old('sms_enabled', $sms['enabled']))> Send SMS alerts</label>
                 <div class="form-grid">
                     <div class="field"><label for="at_username">Username</label><input id="at_username" name="at_username" value="{{ old('at_username', $sms['username']) }}" maxlength="100" placeholder="your app username, or sandbox"></div>
@@ -23,7 +23,7 @@
                     <div class="field check-cell"><label class="check"><input type="hidden" name="at_sandbox" value="0"><input type="checkbox" name="at_sandbox" value="1" @checked(old('at_sandbox', $sms['sandbox']))> Sandbox (test without sending real SMS)</label></div>
                 </div>
             </fieldset>
-            <fieldset><legend>WhatsApp through the WhatsApp Cloud API (Meta)</legend>
+            <fieldset id="whatsapp-settings"><legend>WhatsApp through the WhatsApp Cloud API (Meta)</legend>
                 <label class="check"><input type="hidden" name="wa_enabled" value="0"><input type="checkbox" name="wa_enabled" value="1" @checked(old('wa_enabled', $wa['enabled']))> Send WhatsApp alerts</label>
                 <div class="form-grid">
                     <div class="field"><label for="wa_phone_number_id">Phone number ID</label><input id="wa_phone_number_id" name="wa_phone_number_id" value="{{ old('wa_phone_number_id', $wa['phone_number_id']) }}" maxlength="40" inputmode="numeric" placeholder="WhatsApp Manager > API setup"></div>

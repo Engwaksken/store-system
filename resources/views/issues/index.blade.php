@@ -3,13 +3,13 @@
 @section('content')
 <div class="page-head"><h1>Issues &amp; vouchers</h1></div>
 <x-stats :cards="[
-    ['Vouchers', number_format($stats['total']), 'fa-file-lines', 'navy'],
-    ['Issued this month', $stats['month'], 'fa-dolly'],
+    ['Vouchers', number_format($stats['total']), 'fa-file-lines', 'navy', route('issues.index')],
+    ['Issued this month', $stats['month'], 'fa-dolly', '', route('issues.index', ['period' => 'this_month'])],
     auth()->user()->can('view-stock-value') ? ['Value this month ('.currency().')', ugx($stats['month_value']), 'fa-sack-dollar', 'gold'] : null,
-    ['Waiting to issue', $queue->count(), 'fa-hourglass-half', $queue->count() ? 'bad' : ''],
+    ['Waiting to issue', $queue->count(), 'fa-hourglass-half', $queue->count() ? 'bad' : '', '#ready-to-issue'],
 ]" />
 @can('issue-stock')
-<div class="card"><h2>Ready to issue (both approvals complete)</h2><div class="table-wrap"><table>
+<div class="card" id="ready-to-issue"><h2>Ready to issue (both approvals complete)</h2><div class="table-wrap"><table>
     <thead><tr><th>Request</th><th>Project</th><th>Requester</th><th>Status</th><th></th></tr></thead>
     <tbody>@forelse($queue as $r)<tr><td><a href="{{ route('requests.show', $r) }}">{{ $r->request_no }}</a></td><td>{{ $r->project->code }}</td><td>{{ $r->requester->name }}</td><td>@include('partials.status', ['status' => $r->status])</td>
         <td class="right"><a class="btn small" data-modal href="{{ route('issues.create', $r) }}">Issue</a></td></tr>

@@ -30,10 +30,10 @@
 
 @php($deciding = $canPm || $canOverall)
 <x-stats :cards="[
-    ['Items', number_format($req->lines->count()), 'fa-list', 'navy'],
-    ['Lines outstanding', number_format($req->lines->filter(fn ($l) => (float) $l->outstanding() > 0)->count()), 'fa-hourglass-half', 'gold'],
-    ['Issue vouchers', number_format($req->issues->count()), 'fa-dolly'],
-    ['Needed on', $req->needed_on?->format('d M Y') ?? '-', 'fa-calendar-day'],
+    ['Items', number_format($req->lines->count()), 'fa-list', 'navy', '#items'],
+    ['Lines outstanding', number_format($req->lines->filter(fn ($l) => (float) $l->outstanding() > 0)->count()), 'fa-hourglass-half', 'gold', '#items'],
+    ['Issue vouchers', number_format($req->issues->count()), 'fa-dolly', '', '#issue-vouchers'],
+    ['Needed on', $req->needed_on?->format('d M Y') ?? '-', 'fa-calendar-day', '', '#details'],
 ]" />
 
 @if($deciding)

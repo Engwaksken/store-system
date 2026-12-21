@@ -116,6 +116,15 @@ h3 { font-size: 1rem; margin: 0 0 .5rem; }
   .stats-row a.stat:hover { background: var(--wash); }
   .stats-row a.stat:hover .label { color: var(--link); }
   .stats-row a.stat:focus-visible { outline-offset: -3px; }
+  /* Clickable cards: a small cue in the corner (filter / clear / open), and the selected filter stands out. */
+  .stats-row a.stat { position: relative; text-decoration: none; }
+  .stat-go { position: absolute; top: .6rem; right: .7rem; font-size: .72rem; color: var(--line-strong); transition: color .15s; }
+  .stats-row a.stat:hover .stat-go, .stats-row a.stat:focus-visible .stat-go { color: var(--link); }
+  .stats-row a.stat.active { background: var(--tone-bg); box-shadow: 0 0 0 1px var(--line), inset 0 -3px 0 var(--tone); }
+  .stats-row a.stat.active .label { color: var(--heading); font-weight: 600; }
+  .stats-row a.stat.active .stat-icon { background: var(--card); }
+  .stats-row a.stat.active .stat-go { color: var(--tone); }
+  .stats-row a.stat.active:hover { background: var(--tone-bg); filter: brightness(.98); }
 }
 
 /* Dashboard: work waiting for this person */
@@ -518,7 +527,7 @@ tbody tr.row-selected td, tbody tr.row-selected:hover td { background: var(--inf
 .pwa-install-text { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: .1rem; font-size: .88rem; }
 .pwa-install-text strong { color: var(--heading); font-size: .95rem; }
 .pwa-install-actions { display: flex; gap: .4rem; margin-left: auto; }
-@media print { .pwa-install { display: none !important; } }
+@media print { .pwa-install, .stat-go { display: none !important; } }
 
 /* ---------------------------------------------------------------- Tablets and phones (screen only: never on paper) */
 @media screen and (max-width: 1100px) {

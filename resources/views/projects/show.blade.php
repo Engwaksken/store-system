@@ -10,10 +10,10 @@
 
 @if($cost)
 <x-stats :cards="[
-    ['Budget', ugx($cost->budget), 'fa-wallet', 'navy'],
-    ['Materials (net of returns)', ugx($cost->materials), 'fa-cubes'],
-    ['Cash expenses', ugx($cost->expenses), 'fa-money-bill-wave', 'gold'],
-    ['Remaining', ugx($cost->remaining), 'fa-piggy-bank', bccomp($cost->remaining, '0', 2) < 0 ? 'bad' : ''],
+    ['Budget', ugx($cost->budget), 'fa-wallet', 'navy', route('projects.controls', $project)],
+    ['Materials (net of returns)', ugx($cost->materials), 'fa-cubes', '', route('issues.index', ['project_id' => $project->id])],
+    ['Cash expenses', ugx($cost->expenses), 'fa-money-bill-wave', 'gold', Gate::allows('view-expenses') ? route('expenses.index', ['project_id' => $project->id]) : '#recent-expenses'],
+    ['Remaining', ugx($cost->remaining), 'fa-piggy-bank', bccomp($cost->remaining, '0', 2) < 0 ? 'bad' : '', route('projects.controls', $project)],
 ]" />
 @if(bccomp($cost->committed, '0', 2) > 0 || $cost->flag !== 'ok')
 <div @class(['alert', 'warn' => $cost->flag !== 'over', 'bad' => $cost->flag === 'over'])>Committed (open POs + approved claims): <strong>{{ ugx($cost->committed) }}</strong> {{ currency() }} ·
@@ -24,9 +24,9 @@
 @else
 <x-stats :cards="[
     ['Status', ucfirst($project->status), 'fa-signal', 'navy'],
-    ['Recent requests', number_format($requests->count()), 'fa-clipboard-list'],
-    ['Issue vouchers', number_format($issues->count()), 'fa-dolly', 'gold'],
-    ['Team', number_format($project->members->count()), 'fa-users'],
+    ['Recent requests', number_format($requests->count()), 'fa-clipboard-list', '', '#material-requests'],
+    ['Issue vouchers', number_format($issues->count()), 'fa-dolly', 'gold', '#issue-vouchers'],
+    ['Team', number_format($project->members->count()), 'fa-users', '', '#team'],
 ]" />
 @endif
 

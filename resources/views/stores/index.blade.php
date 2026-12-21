@@ -7,10 +7,10 @@
         @can('create', App\Models\StockTransfer::class)<a class="btn secondary" data-modal href="{{ route('transfers.create') }}">New transfer</a>@endcan
     </div></div>
 <x-stats :cards="[
-    ['Stores', $stats['total'], 'fa-warehouse', 'navy'],
-    ['Active', $stats['active'], 'fa-circle-check'],
-    ['Site stores', $stats['site'], 'fa-person-digging', 'gold'],
-    ['Assigned to you', $stats['mine'], 'fa-user-gear'],
+    ['Stores', $stats['total'], 'fa-warehouse', 'navy', route('stores.index')],
+    ['Active', $stats['active'], 'fa-circle-check', '', route('stores.index', ['status' => 'active'])],
+    ['Site stores', $stats['site'], 'fa-person-digging', 'gold', route('stores.index', ['type' => 'site'])],
+    ['Assigned to you', $stats['mine'], 'fa-user-gear', '', route('stores.index', ['mine' => 1])],
 ]" />
 <x-list-filters :list="$list" />
 @php($bulk = auth()->user()->can('delete-stores'))

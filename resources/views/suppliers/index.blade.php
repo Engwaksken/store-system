@@ -4,9 +4,9 @@
 <div class="page-head"><div><h1>Suppliers</h1></div>
     @can('manage-suppliers')<div class="actions"><a class="btn" data-modal href="{{ route('suppliers.create') }}"><i class="fas fa-plus"></i> New supplier</a></div>@endcan</div>
 <x-stats :cards="[
-    ['Suppliers', $stats['total'], 'fa-truck-field', 'navy'],
-    ['Active', $stats['active'], 'fa-circle-check'],
-    ['With purchase orders', $stats['with_pos'], 'fa-file-invoice', 'gold'],
+    ['Suppliers', $stats['total'], 'fa-truck-field', 'navy', route('suppliers.index')],
+    ['Active', $stats['active'], 'fa-circle-check', '', route('suppliers.index', ['status' => 'active'])],
+    ['With purchase orders', $stats['with_pos'], 'fa-file-invoice', 'gold', route('suppliers.index', ['has_pos' => 1])],
 ]" />
 <x-list-filters :list="$list">
     <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All</option><option value="active" @selected(request('status') === 'active')>Active</option><option value="inactive" @selected(request('status') === 'inactive')>Inactive</option></select></div>

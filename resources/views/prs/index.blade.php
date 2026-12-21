@@ -4,7 +4,7 @@
 <div class="page-head"><div><h1>Purchase requisitions</h1><p>Requests to buy. Approved by the Owner/Admin or Overall Manager, then quoted and ordered by Procurement.</p></div>
     @can('create-pr')<div class="actions"><a class="btn" data-modal href="{{ route('prs.create') }}"><i class="fas fa-plus"></i> New requisition</a></div>@endcan</div>
 <x-stats :cards="[
-    ['Requisitions', $stats['total'], 'fa-file-signature', 'navy'],
+    ['Requisitions', $stats['total'], 'fa-file-signature', 'navy', route('prs.index')],
     ['Awaiting approval', $stats['submitted'], 'fa-hourglass-half', 'gold', route('prs.index', ['status' => 'submitted'])],
     ['Approved', $stats['approved'], 'fa-file-circle-check', '', route('prs.index', ['status' => 'approved'])],
     ['Ordered', $stats['ordered'], 'fa-cart-shopping', '', route('prs.index', ['status' => 'ordered'])],

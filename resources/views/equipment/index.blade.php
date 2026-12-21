@@ -7,7 +7,7 @@
         <a class="btn secondary" href="{{ route('equipment.labels') }}"><i class="fas fa-barcode"></i> Print labels</a>@endcan
     </div></div>
 <x-stats :cards="[
-    ['In service', number_format($stats['total']), 'fa-toolbox', 'navy'],
+    ['In service', number_format($stats['total']), 'fa-toolbox', 'navy', route('equipment.index')],
     ['Available', number_format($stats['available']), 'fa-circle-check', '', route('equipment.index', ['status' => 'available'])],
     ['Out on sites', number_format($stats['out']), 'fa-person-digging', 'gold', route('equipment.index', ['status' => 'checked_out'])],
     ['Overdue', number_format($stats['overdue']), 'fa-clock', $stats['overdue'] ? 'bad' : '', route('equipment.index', ['status' => 'overdue'])],

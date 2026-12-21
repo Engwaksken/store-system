@@ -8,10 +8,10 @@
     @if($invoice->attachment_path)<a class="btn secondary" href="{{ route('invoices.attachment', $invoice) }}">View scan</a>@endif</div>
 
 <x-stats :cards="[
-    ['Invoice total ('.currency().')', ugx($invoice->total), 'fa-file-invoice-dollar', 'navy'],
-    ['Paid ('.currency().')', ugx($invoice->amount_paid), 'fa-circle-check'],
-    ['Balance ('.currency().')', ugx($invoice->balance()), 'fa-scale-unbalanced', (float) $invoice->balance() > 0 ? 'gold' : ''],
-    ['Due', $invoice->due_date?->format('d M Y') ?? '-', 'fa-calendar-day'],
+    ['Invoice total ('.currency().')', ugx($invoice->total), 'fa-file-invoice-dollar', 'navy', '#lines'],
+    ['Paid ('.currency().')', ugx($invoice->amount_paid), 'fa-circle-check', '#payments'],
+    ['Balance ('.currency().')', ugx($invoice->balance()), 'fa-scale-unbalanced', (float) $invoice->balance() > 0 ? 'gold' : '', '#payments'],
+    ['Due', $invoice->due_date?->format('d M Y') ?? '-', 'fa-calendar-day', '', '#details'],
 ]" />
 
 @if($invoice->match_status !== 'matched')

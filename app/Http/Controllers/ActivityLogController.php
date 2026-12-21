@@ -50,8 +50,8 @@ class ActivityLogController extends Controller
         $stats = [
             'total' => ActivityLog::count(),
             'today' => ActivityLog::where('created_at', '>=', now()->startOfDay())->count(),
-            'week' => ActivityLog::where('created_at', '>=', now()->subDays(7))->count(),
-            'users' => ActivityLog::where('created_at', '>=', now()->subDays(7))->distinct()->count('user_id'),
+            'week' => ActivityLog::where('created_at', '>=', now()->subDays(6)->startOfDay())->count(),
+            'users' => ActivityLog::where('created_at', '>=', now()->subDays(6)->startOfDay())->distinct()->count('user_id'),
         ];
 
         return $list->respond(fn ($logs, $list) => view('activity', [

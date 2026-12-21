@@ -21,7 +21,7 @@ class MaterialRequestController extends Controller
     public function index(Request $request)
     {
         $query = MaterialRequest::visibleTo($request->user())->with('project', 'requester')
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('status'), fn ($q) => $q->whereIn('status', MaterialRequest::STATUS_GROUPS[$request->status][1] ?? [$request->status]))
             ->latest('id');
 
         $counts = MaterialRequest::visibleTo($request->user())->toBase()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
@@ -60,9 +60,12 @@ class MaterialRequestController extends Controller
             'pm' => $all->where('status', RequestStatus::Submitted)->count(),
             'overall' => $all->where('status', RequestStatus::PmApproved)->count(),
             'oldest' => $all->first()?->submitted_at?->diffForHumans(null, true) ?? '-',
+            'oldest_id' => $all->first()?->id,
         ];
+        // ?stage=pm / final: the statistics cards' filters.
+        $stage = ['pm' => RequestStatus::Submitted->value, 'final' => RequestStatus::PmApproved->value][$request->query('stage')] ?? null;
 
-        return ListPage::make($request, $base(), 'Requests waiting for my decision')
+        return ListPage::make($request, $base()->when($stage, fn ($q) => $q->where('status', $stage)), 'Requests waiting for my decision')
             ->period('submitted_at', 'Submitted')->project()->search(['request_no', 'purpose'], 'Request number or purpose')
             ->afterQuery($mine)
             ->columns([

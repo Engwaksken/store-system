@@ -6,9 +6,9 @@
 <div class="no-print">
 @php($sv = auth()->user()->can('view-stock-value'))
 <x-stats :cards="[
-    ['Lines', number_format($return->lines->count()), 'fa-list', 'navy'],
+    ['Lines', number_format($return->lines->count()), 'fa-list', 'navy', '#lines'],
     $sv ? ['Project credit ('.currency().')', ugx($return->total_value), 'fa-hand-holding-dollar'] : null,
-    ['Project', $return->project->code, 'fa-person-digging', 'gold'],
+    ['Project', $return->project->code, 'fa-person-digging', 'gold', Gate::allows('view-project', $return->project) ? route('projects.show', $return->project) : null],
     ['Voucher', $return->issue->issue_no, 'fa-file-lines', '', route('issues.show', $return->issue)],
 ]" />
 </div>

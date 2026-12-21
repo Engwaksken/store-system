@@ -6,10 +6,10 @@
     @can('manage-items')<a class="btn secondary" data-modal href="{{ route('items.edit', $item) }}"><i class="fas fa-pen"></i> Edit item</a>@endcan</div></div>
 @php($stocked = $item->balances->where('on_hand', '!=', 0))
 <x-stats :cards="[
-    ['On hand', qty($item->onHand()).' '.$item->unit->abbreviation, 'fa-box', $item->isLowStock() ? 'bad' : ''],
+    ['On hand', qty($item->onHand()).' '.$item->unit->abbreviation, 'fa-box', $item->isLowStock() ? 'bad' : '', '#by-store'],
     ['Minimum level', qty($item->min_level), 'fa-arrow-down-short-wide', 'gold'],
     auth()->user()->can('view-stock-value') ? ['Average cost ('.currency().')', ugx($item->avg_cost), 'fa-scale-balanced', 'navy'] : null,
-    ['Stores holding stock', number_format($stocked->count()), 'fa-warehouse'],
+    ['Stores holding stock', number_format($stocked->count()), 'fa-warehouse', '', '#by-store'],
 ]" />
 <x-tabs id="item-show">
     <x-tab title="By store" icon="fa-warehouse" :count="$stocked->count()" name="stores">

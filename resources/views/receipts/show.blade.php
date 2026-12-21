@@ -6,10 +6,10 @@
 <div class="no-print">
 @php($sv = auth()->user()->can('view-stock-value'))
 <x-stats :cards="[
-    ['Lines', number_format($receipt->lines->count()), 'fa-list', 'navy'],
+    ['Lines', number_format($receipt->lines->count()), 'fa-list', 'navy', '#lines'],
     $sv ? ['Total value ('.currency().')', ugx($receipt->total_value), 'fa-sack-dollar'] : null,
-    ['Type', ucfirst($receipt->type), 'fa-truck-ramp-box', 'gold'],
-    ['Received on', $receipt->received_on->format('d M Y'), 'fa-calendar-day'],
+    ['Type', ucfirst($receipt->type), 'fa-truck-ramp-box', 'gold', route('receipts.index', ['type' => $receipt->type])],
+    ['Received on', $receipt->received_on->format('d M Y'), 'fa-calendar-day', '', '#details'],
 ]" />
 </div>
 <x-tabs id="receipt-show">

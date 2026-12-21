@@ -6,7 +6,7 @@
 <x-stats :cards="[
     ['Awaiting approval', $stats['submitted'], 'fa-hourglass-half', 'gold', route('claims.index', ['status' => 'submitted'])],
     ['Approved, unpaid', $stats['approved'], 'fa-file-circle-check', 'navy', route('claims.index', ['status' => 'approved'])],
-    ['Unpaid value ('.currency().')', ugx($stats['unpaid_value']), 'fa-money-bill-wave', 'bad'],
+    ['Unpaid value ('.currency().')', ugx($stats['unpaid_value']), 'fa-money-bill-wave', 'bad', route('claims.index', ['status' => 'approved'])],
     ['Paid', $stats['paid'], 'fa-circle-check', '', route('claims.index', ['status' => 'paid'])],
 ]" />
 <x-list-filters :list="$list">

@@ -3,13 +3,13 @@
 @section('content')
 <div class="page-head"><h1>Material requests</h1>@can('create-request')<a class="btn" data-modal href="{{ route('requests.create') }}"><i class="fas fa-plus"></i> New request</a>@endcan</div>
 <x-stats :cards="[
-    ['Requests', number_format($stats['total']), 'fa-list-check', 'navy'],
-    ['Awaiting approval', $stats['pending'], 'fa-hourglass-half', 'gold'],
-    ['Ready to issue', $stats['ready'], 'fa-dolly'],
-    ['Fully issued', $stats['done'], 'fa-circle-check'],
+    ['Requests', number_format($stats['total']), 'fa-list-check', 'navy', route('requests.index')],
+    ['Awaiting approval', $stats['pending'], 'fa-hourglass-half', 'gold', route('requests.index', ['status' => 'pending'])],
+    ['Ready to issue', $stats['ready'], 'fa-dolly', '', route('requests.index', ['status' => 'ready'])],
+    ['Fully issued', $stats['done'], 'fa-circle-check', '', route('requests.index', ['status' => 'fully_issued'])],
 ]" />
 <x-list-filters :list="$list">
-    <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All statuses</option>@foreach(\App\Enums\RequestStatus::cases() as $s)<option value="{{ $s->value }}" @selected(request('status') === $s->value)>{{ $s->label() }}</option>@endforeach</select></div>
+    <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All statuses</option><optgroup label="Groups">@foreach(\App\Models\MaterialRequest::STATUS_GROUPS as $k => [$gl])<option value="{{ $k }}" @selected(request('status') === $k)>{{ $gl }}</option>@endforeach</optgroup><optgroup label="Status">@foreach(\App\Enums\RequestStatus::cases() as $s)<option value="{{ $s->value }}" @selected(request('status') === $s->value)>{{ $s->label() }}</option>@endforeach</optgroup></select></div>
 </x-list-filters>
 @php($canDecide = auth()->user()->can('approve-any'))
 <div class="card table-wrap" data-bulk-scope>

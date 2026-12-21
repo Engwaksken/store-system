@@ -11,6 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MaterialRequest extends Model
 {
+    /** Status filters that cover several statuses: key => [label, statuses]. Used by the list's cards and Status list. */
+    public const STATUS_GROUPS = [
+        'pending' => ['Awaiting approval (any stage)', ['submitted', 'pm_approved']],
+        'ready' => ['Ready to issue (approved or partly issued)', ['overall_approved', 'partially_issued']],
+    ];
+
     /** status, version, project_manager_id and submitted_at are set only by RequestWorkflow. */
     protected $fillable = ['request_no', 'project_id', 'requester_id', 'purpose', 'needed_on'];
 

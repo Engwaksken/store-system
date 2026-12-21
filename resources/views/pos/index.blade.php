@@ -4,13 +4,13 @@
 <div class="page-head"><div><h1>Purchase orders</h1></div>
     @can('buy')<div class="actions"><a class="btn" data-modal href="{{ route('pos.create') }}"><i class="fas fa-plus"></i> New purchase order</a></div>@endcan</div>
 <x-stats :cards="[
-    ['Purchase orders', $stats['total'], 'fa-file-invoice', 'navy'],
+    ['Purchase orders', $stats['total'], 'fa-file-invoice', 'navy', route('pos.index')],
     ['Awaiting approval', $stats['pending'], 'fa-hourglass-half', 'gold', route('pos.index', ['status' => 'pending_approval'])],
-    ['Open (not fully received)', $stats['open'], 'fa-truck'],
-    ['Open value ('.currency().')', ugx($stats['open_value']), 'fa-sack-dollar'],
+    ['Open (not fully received)', $stats['open'], 'fa-truck', '', route('pos.index', ['status' => 'open'])],
+    ['Open value ('.currency().')', ugx($stats['open_value']), 'fa-sack-dollar', '', route('pos.index', ['status' => 'open'])],
 ]" />
 <x-list-filters :list="$list">
-    <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All statuses</option>@foreach(\App\Models\PurchaseOrder::STATUSES as $k => $v)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $v }}</option>@endforeach</select></div>
+    <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All statuses</option><option value="open" @selected(request('status') === 'open')>Open (not fully received)</option>@foreach(\App\Models\PurchaseOrder::STATUSES as $k => $v)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $v }}</option>@endforeach</select></div>
     <div><label for="f_supplier">Supplier</label><select id="f_supplier" name="supplier_id"><option value="">All suppliers</option>@foreach($suppliers as $s)<option value="{{ $s->id }}" @selected(request('supplier_id') == $s->id)>{{ $s->name }}</option>@endforeach</select></div>
 </x-list-filters>
 @php($u = auth()->user())

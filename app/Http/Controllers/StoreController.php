@@ -17,10 +17,13 @@ class StoreController extends Controller
     public function index(Request $request)
     {
         Gate::authorize('viewAny', Store::class);
+        $mine = Store::operableBy($request->user())->pluck('id');
         $query = Store::with('project', 'users')->withCount(['balances as stocked_items' => fn ($q) => $q->where('on_hand', '>', 0)])
+            ->when(in_array($request->query('status'), ['active', 'inactive'], true), fn ($q) => $q->where('is_active', $request->query('status') === 'active'))
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->query('type')))
+            ->when($request->boolean('mine'), fn ($q) => $q->whereIn('id', $mine))
             ->orderBy('id');
 
-        $mine = Store::operableBy($request->user())->pluck('id');
         $stats = [
             'total' => Store::count(),
             'active' => Store::where('is_active', true)->count(),
@@ -107,13 +110,13 @@ class StoreController extends Controller
     }
 
     /** Owner/Admin: delete the ticked stores that never held stock. The main store is never deleted. */
-    public function bulk(\Illuminate\Http\Request $request)
+    public function bulk(Request $request)
     {
-        \Illuminate\Support\Facades\Gate::authorize('delete-stores');
-        $stores = \App\Models\Store::whereIn('id', $this->bulkIds($request))->orderBy('code')->get();
+        Gate::authorize('delete-stores');
+        $stores = Store::whereIn('id', $this->bulkIds($request))->orderBy('code')->get();
 
-        return $this->bulkApply($stores, fn ($s) => $s->code, fn (\App\Models\Store $s) => $this->deleteUnused($s, $s->code, fn () => match (true) {
-            $s->id === \App\Models\Store::DEFAULT_ID => 'the main store cannot be deleted',
+        return $this->bulkApply($stores, fn ($s) => $s->code, fn (Store $s) => $this->deleteUnused($s, $s->code, fn () => match (true) {
+            $s->id === Store::DEFAULT_ID => 'the main store cannot be deleted',
             $s->stockMovements()->exists() => 'has stock history; deactivate it instead',
             $s->balances()->where('on_hand', '!=', 0)->exists() => 'still holds stock',
             default => null,

@@ -8,6 +8,7 @@ use App\Models\SupplierPayment;
 use App\Services\PurchaseInvoiceService;
 use App\Support\ListPage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -18,7 +19,11 @@ class PurchaseInvoiceController extends Controller
     {
         Gate::authorize('view-invoices');
         $query = PurchaseInvoice::with('supplier', 'order.project')
-            ->when($request->filled('payment_status'), fn ($q) => $q->where('payment_status', $request->payment_status))
+            ->when($request->filled('payment_status'), fn ($q) => match ($request->payment_status) {
+                'open' => $q->where('payment_status', '!=', 'paid'),
+                'overdue' => $q->where('payment_status', '!=', 'paid')->whereDate('due_date', '<', now()),
+                default => $q->where('payment_status', $request->payment_status),
+            })
             ->when($request->filled('match_status'), fn ($q) => $q->where('match_status', $request->match_status))
             ->latest('id');
 
@@ -27,7 +32,7 @@ class PurchaseInvoiceController extends Controller
             'total' => PurchaseInvoice::count(),
             'unpaid' => (clone $open)->count(),
             'overdue' => (clone $open)->whereDate('due_date', '<', now())->count(),
-            'balance' => (clone $open)->sum(\Illuminate\Support\Facades\DB::raw('total - amount_paid')),
+            'balance' => (clone $open)->sum(DB::raw('total - amount_paid')),
         ];
 
         return ListPage::make($request, $query, 'Supplier invoices')

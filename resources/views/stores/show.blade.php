@@ -13,10 +13,10 @@
         @endif
     </div></div>
 <x-stats :cards="[
-    ['Items in stock', number_format($balances->count()), 'fa-boxes-stacked'],
+    ['Items in stock', number_format($balances->count()), 'fa-boxes-stacked', '', '#balances'],
     auth()->user()->can('view-stock-value') ? ['Stock value ('.currency().', avg cost)', ugx($value), 'fa-sack-dollar', 'navy'] : null,
-    ['Storekeepers', number_format($store->users->count()), 'fa-user-gear', 'gold'],
-    ['Project', $store->project?->code ?? '-', 'fa-person-digging'],
+    ['Storekeepers', number_format($store->users->count()), 'fa-user-gear', 'gold', '#storekeepers'],
+    ['Project', $store->project?->code ?? '-', 'fa-person-digging', '', $store->project && Gate::allows('view-project', $store->project) ? route('projects.show', $store->project) : null],
 ]" />
 <x-tabs id="store-show">
     <x-tab title="Balances" icon="fa-boxes-stacked" :count="$balances->count()" name="balances">

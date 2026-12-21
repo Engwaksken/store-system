@@ -4,8 +4,8 @@
 <div class="page-head"><div><h1>Returns to store</h1><p>Unused material brought back from site. Recorded against the original voucher; the project is credited at the issue cost.</p></div></div>
 @php($sv = auth()->user()->can('view-stock-value'))
 <x-stats :cards="[
-    ['Returns', $stats['total'], 'fa-rotate-left', 'navy'],
-    ['This month', $stats['month'], 'fa-calendar-day'],
+    ['Returns', $stats['total'], 'fa-rotate-left', 'navy', route('returns.index')],
+    ['This month', $stats['month'], 'fa-calendar-day', '', route('returns.index', ['period' => 'this_month'])],
     $sv ? ['Value returned ('.currency().')', ugx($stats['value']), 'fa-sack-dollar', 'gold'] : null,
 ]" />
 <x-list-filters :list="$list" />

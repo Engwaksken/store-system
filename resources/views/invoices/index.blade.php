@@ -3,14 +3,14 @@
 @section('content')
 <div class="page-head"><div><h1>Supplier invoices</h1><p>Recorded against purchase orders and matched to goods received. Record invoices from a PO page.</p></div></div>
 <x-stats :cards="[
-    ['Invoices', $stats['total'], 'fa-file-invoice-dollar', 'navy'],
-    ['Unpaid', $stats['unpaid'], 'fa-hourglass-half', 'gold'],
-    ['Overdue', $stats['overdue'], 'fa-triangle-exclamation', $stats['overdue'] ? 'bad' : ''],
-    ['Outstanding ('.currency().')', ugx($stats['balance']), 'fa-scale-unbalanced'],
+    ['Invoices', $stats['total'], 'fa-file-invoice-dollar', 'navy', route('invoices.index')],
+    ['Unpaid', $stats['unpaid'], 'fa-hourglass-half', 'gold', route('invoices.index', ['payment_status' => 'open'])],
+    ['Overdue', $stats['overdue'], 'fa-triangle-exclamation', $stats['overdue'] ? 'bad' : '', route('invoices.index', ['payment_status' => 'overdue'])],
+    ['Outstanding ('.currency().')', ugx($stats['balance']), 'fa-scale-unbalanced', '', route('invoices.index', ['payment_status' => 'open'])],
 ]" />
 <x-list-filters :list="$list">
     <div><label for="f_match">Match</label><select id="f_match" name="match_status"><option value="">All</option>@foreach(\App\Models\PurchaseInvoice::MATCH as $k => $v)<option value="{{ $k }}" @selected(request('match_status') === $k)>{{ $v }}</option>@endforeach</select></div>
-    <div><label for="f_payment">Payment</label><select id="f_payment" name="payment_status"><option value="">All</option>@foreach(\App\Models\PurchaseInvoice::PAYMENT as $k => $v)<option value="{{ $k }}" @selected(request('payment_status') === $k)>{{ $v }}</option>@endforeach</select></div>
+    <div><label for="f_payment">Payment</label><select id="f_payment" name="payment_status"><option value="">All</option><option value="open" @selected(request('payment_status') === 'open')>Not fully paid</option><option value="overdue" @selected(request('payment_status') === 'overdue')>Overdue</option>@foreach(\App\Models\PurchaseInvoice::PAYMENT as $k => $v)<option value="{{ $k }}" @selected(request('payment_status') === $k)>{{ $v }}</option>@endforeach</select></div>
 </x-list-filters>
 <div class="card table-wrap"><table>
     <thead><tr><th>Ref</th><th>Supplier invoice</th><th>Supplier</th><th>PO</th><th>Date</th><th>Due</th><th class="num">Total</th><th class="num">Balance</th><th>Match</th><th>Payment</th></tr></thead>
