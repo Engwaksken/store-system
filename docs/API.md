@@ -131,6 +131,28 @@ may see is included, with the same rules as the web lists: stock status and item
 items for report users (`view-reports`), issued value by project for finance report users; expense claims by status from
 claims visible to the user. Project managers' issue charts cover their managed projects only.
 
+### Full reports: `GET /reports/catalog`, `GET /reports/{key}`, `GET /reports/{key}/export?format=pdf|xlsx|csv`
+The web's table reports, from the same definitions (`App\Reports`), so the app and the web show the same figures.
+So far: `project-cost`. The catalogue lists only reports the user may open (`{groups: [...], reports: [{key, title,
+description, group, icon}]}`); opening another answers 403, an unknown key 404. `GET /reports/{key}` takes the
+report's filters (`project_id` for project-cost) and returns:
+```json
+{
+  "key": "project-cost", "title": "Project budget vs cost", "description": "...", "group": "finance", "note": "...",
+  "columns": [ { "label": "Code", "kind": "text" }, { "label": "Budget", "kind": "money" }, ... ],
+  "rows": [ [ "P-1", "Test project", "active", "1000000.00", ..., 95.4, "WARN" ] ],
+  "totals": { "3": "1500000.00", ... },
+  "kpis": [ { "key": "budget", "label": "Budget", "value": "1500000.00", "format": "money", "tone": "navy", "icon": "fa-wallet" } ],
+  "chart": { "key": "budget_used", "type": "bar", "format": "percent", "series": [ { "label": "P-1", "value": 95.4, "tone": "gold" } ] },
+  "card": { "title": 1, "subtitle": 0, "badge": 10, "status": 2, "figures": [3, 6, 7, 9] },
+  "filters": ["project"], "options": { "projects": [ { "id": 1, "code": "P-1", "name": "Test project" } ] },
+  "generated_at": "...", "web_url": "https://.../reports/project-cost", "export_path": "/reports/project-cost/export"
+}
+```
+`kind`: `text | money | qty | percent | badge`; money and quantities are decimal strings, percentages numbers (or
+null). `card` names the columns the app shows when a row is a card. `kpis[].format` adds `text` and `chart.format`
+adds `percent`. The export is the same file as the web page's Excel / PDF / CSV (throttle 10/min).
+
 ## Material requests
 
 **RequestSummary**

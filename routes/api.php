@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PurchasingController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\ReportTableController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StoreOpsController;
 use App\Http\Controllers\Api\UserController;
@@ -45,6 +46,9 @@ Route::prefix('v1')->name('api.')->group(function () {
         Route::post('equipment/{equipment}/{action}', [EquipmentController::class, 'act'])->whereNumber('equipment')
             ->whereIn('action', ['check-out', 'check-in', 'repair', 'repaired', 'lost', 'found', 'retire'])->middleware('throttle:30,1')->name('equipment.act');
         Route::get('reports', ReportController::class)->middleware('throttle:30,1')->name('reports');
+        Route::get('reports/catalog', [ReportTableController::class, 'catalog'])->name('reports.catalog');
+        Route::get('reports/{key}', [ReportTableController::class, 'show'])->where('key', '[a-z0-9-]+')->middleware('throttle:30,1')->name('reports.show');
+        Route::get('reports/{key}/export', [ReportTableController::class, 'export'])->where('key', '[a-z0-9-]+')->middleware('throttle:10,1')->name('reports.export');
 
         Route::get('approvals', [MaterialRequestController::class, 'approvals'])->name('approvals');
         Route::get('requests/options', [MaterialRequestController::class, 'options'])->name('requests.options');

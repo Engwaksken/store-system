@@ -57,6 +57,8 @@
 
 @if($kpis)<div class="report-kpis"><x-stats :cards="$kpis" /></div>@endif
 
+@if($webChart ?? null)<div class="card report-chart">@include($webChart['view'], $webChart['data'])</div>@endif
+
 @if($note)<div class="report-note"><i class="fas fa-circle-info" aria-hidden="true"></i><p>{{ $note }}</p></div>@endif
 
 <div class="card report-table-card">

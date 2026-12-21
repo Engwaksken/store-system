@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/formatters.dart';
@@ -147,10 +148,11 @@ class _ReportsBodyState extends ConsumerState<_ReportsBody> {
             ),
           ),
         ],
+        const _CatalogSection(),
         const SizedBox(height: 16),
         ResponsiveCenter(
           child: Text(
-            'Figures cover what you are allowed to see. Full tables, exports and finance reports are on the web app.',
+            'Figures cover what you are allowed to see. Reports not listed here are on the web app.',
             textAlign: TextAlign.center,
             style: Theme.of(
               context,
@@ -160,6 +162,50 @@ class _ReportsBodyState extends ConsumerState<_ReportsBody> {
       ],
     );
     return ExpandAllScope(expanded: _allExpanded, epoch: _epoch, child: list);
+  }
+}
+
+/// Full reports the user may open (same definitions as the web), grouped as on the web. Hidden when there are none.
+class _CatalogSection extends ConsumerWidget {
+  const _CatalogSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(reportCatalogProvider).value;
+    if (catalog == null || catalog.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return ResponsiveCenter(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 16),
+          Text('Detailed reports', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          for (final g in catalog.groups) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 4),
+              child: Text(
+                g.name,
+                style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ),
+            Card(
+              child: Column(
+                children: [
+                  for (final r in g.reports)
+                    ListTile(
+                      leading: const Icon(Icons.table_chart_outlined),
+                      title: Text(r.title),
+                      subtitle: Text(r.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/reports/${r.key}'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 

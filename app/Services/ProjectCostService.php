@@ -27,7 +27,7 @@ class ProjectCostService
 {
     public const WARN_PCT = 90;
 
-    /** @return Collection<int, object> one row per project */
+    /** @return Collection<int, \stdClass> one row per project */
     public function summary(Collection $projects): Collection
     {
         $ids = $projects->pluck('id');
@@ -65,7 +65,7 @@ class ProjectCostService
                 'exposure_pct' => $this->pct(bcadd($total, $committed, 2), $budget),
                 'flag' => $this->flag(bcadd($total, $committed, 2), $budget),
             ];
-        });
+        })->values();
     }
 
     /**

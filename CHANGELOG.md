@@ -1,5 +1,16 @@
 # Changelog
 
+## Reports defined once for web and app; Project budget vs cost on the phone (21 Dec 2026)
+No migration. Needs the new app build for the phone part.
+- Reports can now be defined once (`App\Reports\Report`): rows, totals, headline figures, a chart for the app and a
+  richer one for the web. The web page, its Excel / PDF / CSV (`App\Reports\ReportExport`) and the new API
+  (`/api/v1/reports/catalog`, `/reports/{key}`, `/reports/{key}/export`) all run the same definition. Project budget vs
+  cost is the first; the other twelve still use ReportController and move over next.
+- Web: *Project budget vs cost* shows the *Budget used per project* chart above the table.
+- App: *Reports → Detailed reports* lists the full reports the person may open. A report shows its figures, one chart,
+  each row as a card (first 20, then *Show all*), the totals and the note; filter by project; open the PDF or Excel,
+  or the full report on the web. The last version viewed stays available with no signal.
+
 ## Clear old activity log entries; mark several errors fixed (21 Dec 2026)
 No migration.
 - *Activity log → Clear old entries* (Owner/Admin): removes every entry older than 1, 3, 6, 12 or 24 months, oldest

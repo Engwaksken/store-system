@@ -23,6 +23,7 @@ import '../../features/offline/outbox_screen.dart';
 import '../../features/operations/presentation/issue_screens.dart';
 import '../../features/operations/presentation/purchasing_screens.dart';
 import '../../features/operations/presentation/stock_ops_screens.dart';
+import '../../features/reports/presentation/report_detail_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/requests/presentation/approvals_screen.dart';
 import '../../features/requests/presentation/new_request_screen.dart';
@@ -175,7 +176,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ProfileScreen(),
         routes: [GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen())],
       ),
-      GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
+      GoRoute(
+        path: '/reports',
+        builder: (_, _) => const ReportsScreen(),
+        routes: [
+          GoRoute(path: ':key', builder: (_, s) => ReportDetailScreen(reportKey: s.pathParameters['key']!)),
+        ],
+      ),
     ],
   );
   ref.onDispose(router.dispose);

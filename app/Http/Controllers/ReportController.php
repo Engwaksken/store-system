@@ -14,15 +14,15 @@ use App\Models\PurchaseOrder;
 use App\Models\StockMovement;
 use App\Models\StockReturnLine;
 use App\Models\Store;
+use App\Reports\ProjectCostReport;
+use App\Reports\ReportExport;
+use App\Reports\ReportResult;
 use App\Services\InsightsService;
 use App\Services\ProjectCostService;
 use App\Support\ListPage;
-use App\Support\Pdf;
-use App\Support\XlsxWriter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Every report renders as a printable HTML table, or as CSV with ?format=csv.
@@ -58,11 +58,6 @@ class ReportController extends Controller
         'reports.suppliers' => ['Supplier scorecard', 'On-time delivery, fill rate, short deliveries and invoice price differences per supplier.', 'fa-star-half-stroke', 'insights', 'view-finance-reports'],
         'reports.reorder' => ['Reorder suggestions', 'Daily use, days of stock left, lead time and how much to order now.', 'fa-cart-arrow-down', 'insights', 'view-reports'],
     ];
-
-    /** Screen-only column hints (exports are unchanged): headers shown as badges, and percentage headers shown with a bar. */
-    private const BADGE_COLUMNS = ['Status', 'Flag', 'Rating'];
-
-    private const PERCENT_COLUMNS = ['Used', 'Actual+committed'];
 
     public function index()
     {
@@ -211,18 +206,11 @@ class ReportController extends Controller
             $rows, numeric: [3, 4], totals: [4], filters: ['project', 'dates'], money: [4]);
     }
 
-    public function projectCost(Request $request, ProjectCostService $costs)
+    public function projectCost(Request $request, ProjectCostReport $report)
     {
-        Gate::authorize('view-finance-reports');
-        $projects = Project::query()->tap(fn ($q) => $this->scopeProjects($q, $request, 'projects.id'))->orderBy('code')->get();
-        $rows = $costs->summary($projects)->map(fn ($c) => [
-            $c->project->code, $c->project->name, $c->project->status, $c->budget, $c->materials, $c->expenses, $c->total, $c->committed, $c->uncommitted,
-            $c->exposure_pct === null ? '' : $c->exposure_pct.'%', strtoupper($c->flag === 'ok' ? '' : $c->flag),
-        ]);
+        Gate::authorize($report::GATE);
 
-        return $this->respond($request, 'Project budget vs cost', ['Code', 'Project', 'Status', 'Budget', 'Materials (net)', 'Cash expenses', 'Actual cost', 'Committed', 'Uncommitted budget', 'Actual+committed', 'Flag'],
-            $rows, numeric: [3, 4, 5, 6, 7, 8], totals: [3, 4, 5, 6, 7, 8], filters: ['project'], money: [3, 4, 5, 6, 7, 8],
-            note: 'Actual = materials issued (net of returns, at issue cost) + cash expenses. Committed = approved POs not yet received + approved claims not yet paid. Store purchases are not project cost until issued, so they are never counted twice. WARN from '.ProjectCostService::WARN_PCT.'%, OVER above 100%.');
+        return $this->render($request, $report->run($request));
     }
 
     /** Budget vs committed vs actual by cost code, one block of rows per project. */
@@ -359,56 +347,33 @@ class ReportController extends Controller
 
     private function respond(Request $request, string $title, array $headers, $rows, array $numeric = [], array $totals = [], array $filters = [], ?string $note = null, array $money = [])
     {
-        $rows = collect($rows)->values();
-        $sum = [];
-        foreach ($totals as $i) {
-            $sum[$i] = $rows->reduce(fn ($c, $r) => bcadd($c, (string) ($r[$i] ?: '0'), 2), '0');
-        }
+        return $this->render($request, new ReportResult($title, $headers, $rows, numeric: $numeric, totals: $totals, filters: $filters, note: $note, money: $money));
+    }
 
-        $file = str($title)->slug().'-'.now()->format('Ymd-His');
-        switch ($request->query('format')) {
-            case 'csv':
-                return $this->csv($file.'.csv', $headers, $rows, $sum);
-            case 'xlsx':
-                $totals = null;
-                if ($sum) {
-                    $totals = array_fill(0, count($headers), '');
-                    $totals[0] = 'TOTAL';
-                    foreach ($sum as $i => $v) {
-                        $totals[$i] = $v;
-                    }
-                }
-                $path = XlsxWriter::write($title, $headers, $rows, $numeric, $totals);
-
-                return response()->download($path, $file.'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend();
-            case 'pdf':
-                [$from, $to] = ListPage::rangeFor($request);
-                $filterText = collect($request->only(['store_id', 'project_id', 'item_id', 'type']))->filter()
-                    ->map(fn ($v, $k) => str_replace('_id', '', $k).': '.$v)
-                    ->when($from || $to, fn ($c) => $c->prepend('Period: '.($from?->format('d M Y') ?? 'start').' - '.($to?->format('d M Y') ?? 'today')))
-                    ->implode(' · ');
-
-                return Pdf::download('pdf.report', compact('title', 'headers', 'rows', 'numeric', 'money', 'sum', 'note', 'filterText'), $file.'.pdf',
-                    count($headers) > 7 ? 'landscape' : 'portrait');
+    /** The page or an export (?format=csv|xlsx|pdf) of a report run. */
+    private function render(Request $request, ReportResult $r)
+    {
+        $format = $request->query('format');
+        if (in_array($format, ReportExport::FORMATS, true)) {
+            return ReportExport::make($request, $r, $format);
         }
 
         $user = $request->user();
-
         $route = $request->route()?->getName();
         $meta = self::CATALOG[$route] ?? null;
 
         return view('reports.table', [
-            'title' => $title, 'headers' => $headers, 'rows' => $rows, 'numeric' => $numeric, 'money' => $money, 'sum' => $sum,
-            'filters' => $filters, 'note' => $note,
+            'title' => $r->title, 'headers' => $r->headers, 'rows' => $r->rows, 'numeric' => $r->numeric, 'money' => $r->money, 'sum' => $r->sum,
+            'filters' => $r->filters, 'note' => $r->note,
             // Presentation only, derived from the rows above.
             'description' => $meta[1] ?? null, 'icon' => $meta[2] ?? 'fa-table',
-            'badgeCols' => array_keys(array_intersect($headers, self::BADGE_COLUMNS)),
-            'percentCols' => array_keys(array_intersect($headers, self::PERCENT_COLUMNS)),
-            'kpis' => $this->kpis($route, $headers, $rows, $sum),
-            'projects' => in_array('project', $filters) ? Project::visibleTo($user)
+            'badgeCols' => $r->badge, 'percentCols' => $r->percent,
+            'kpis' => $r->kpis !== null ? $r->webKpis() : $this->kpis($route, $r->headers, $r->rows, $r->sum),
+            'webChart' => $r->webChart,
+            'projects' => in_array('project', $r->filters) ? Project::visibleTo($user)
                 ->when($user->role === Role::ProjectManager, fn ($q) => $q->where('manager_id', $user->id))->orderBy('code')->get() : collect(),
-            'items' => in_array('item', $filters) ? InventoryItem::orderBy('name')->get(['id', 'name']) : collect(),
-            'stores' => in_array('store', $filters) ? Store::orderBy('id')->get() : collect(),
+            'items' => in_array('item', $r->filters) ? InventoryItem::orderBy('name')->get(['id', 'name']) : collect(),
+            'stores' => in_array('store', $r->filters) ? Store::orderBy('id')->get() : collect(),
         ]);
     }
 
@@ -462,15 +427,6 @@ class ReportController extends Controller
                     ['Expense entries', number_format($col(3)->sum(fn ($v) => (int) $v)), 'fa-receipt', ''],
                     ['Total amount ('.$cur.')', ugx($total(4)), 'fa-money-bill-wave', 'gold'],
                 ];
-            case 'reports.project-cost':
-                $over = $count(10, 'OVER');
-
-                return [
-                    ['Budget ('.$cur.')', ugx($total(3)), 'fa-wallet', 'navy'],
-                    ['Actual cost ('.$cur.')', ugx($total(6)), 'fa-coins', ''],
-                    ['Committed ('.$cur.')', ugx($total(7)), 'fa-file-signature', 'gold'],
-                    ['Over / near budget', number_format($over).' / '.number_format($count(10, 'WARN')), 'fa-triangle-exclamation', $over ? 'bad' : ''],
-                ];
             case 'reports.cost-codes':
                 return [
                     ['Budget ('.$cur.')', ugx($total(2)), 'fa-wallet', 'navy'],
@@ -499,27 +455,5 @@ class ReportController extends Controller
         }
 
         return [['Rows', number_format($n), 'fa-table', 'navy']];
-    }
-
-    private function csv(string $filename, array $headers, $rows, array $sum): StreamedResponse
-    {
-        return response()->streamDownload(function () use ($headers, $rows, $sum) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel opens it correctly
-            fputcsv($out, $headers);
-            foreach ($rows as $r) {
-                // Neutralise spreadsheet formula injection.
-                fputcsv($out, array_map(fn ($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) && ! is_numeric($v) ? "'".$v : $v, $r));
-            }
-            if ($sum) {
-                $line = array_fill(0, count($headers), '');
-                $line[0] = 'TOTAL';
-                foreach ($sum as $i => $v) {
-                    $line[$i] = $v;
-                }
-                fputcsv($out, $line);
-            }
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

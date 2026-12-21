@@ -19,12 +19,6 @@ parameters:
 			path: app/Console/Commands/BudgetAlertsCommand.php
 
 		-
-			message: '#^Parameter \#1 \$value of function collect contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Console/Commands/BudgetAlertsCommand.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 2
@@ -771,7 +765,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,object\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 2
+			count: 1
 			path: app/Http/Controllers/ReportController.php
 
 		-
@@ -937,7 +931,7 @@ parameters:
 			path: app/Services/ProjectCostService.php
 
 		-
-			message: '#^Method App\\Services\\ProjectCostService\:\:summary\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<\(int\|string\), object\{project\: App\\Models\\Project, budget\: ''\-INF''\|''INF''\|''NAN''\|\(numeric\-string&uppercase\-string\), materials\: numeric\-string, returned\: string, expenses\: string, total\: numeric\-string, committed\: numeric\-string, exposure\: numeric\-string, remaining\: numeric\-string, uncommitted\: numeric\-string, used_pct\: float\|null, exposure_pct\: float\|null, flag\: string\}&stdClass\>\.$#'
+			message: '#^Method App\\Services\\ProjectCostService\:\:summary\(\) should return Illuminate\\Support\\Collection\<int, stdClass\> but returns Illuminate\\Support\\Collection\<int, object\{project\: App\\Models\\Project, budget\: ''\-INF''\|''INF''\|''NAN''\|\(numeric\-string&uppercase\-string\), materials\: numeric\-string, returned\: string, expenses\: string, total\: numeric\-string, committed\: numeric\-string, exposure\: numeric\-string, remaining\: numeric\-string, uncommitted\: numeric\-string, used_pct\: float\|null, exposure_pct\: float\|null, flag\: string\}&stdClass\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Services/ProjectCostService.php

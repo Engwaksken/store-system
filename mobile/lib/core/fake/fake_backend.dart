@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:decimal/decimal.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 part 'fake_store_ops.dart';
 
@@ -154,6 +155,11 @@ class FakeBackend {
           return FakeResponse(200, _dashboard(userId));
         case ('GET', ['reports']):
           return FakeResponse(200, _reports(userId, query));
+        case ('GET', ['reports', 'catalog']):
+          return FakeResponse(200, _reportCatalog(userId));
+        case ('GET', ['reports', 'project-cost']):
+          if (!_can(userId, 'view_stock_value')) return FakeResponse(403, {'message': 'You cannot open this report.'});
+          return FakeResponse(200, _projectCostReport(query));
         case ('GET', ['approvals']):
           return _approvals(userId, query);
         case ('GET', ['requests']):
@@ -572,6 +578,117 @@ class FakeBackend {
   }
 
   // ---------------------------------------------------------------- reports
+
+  /// Same shape as the server's `GET /reports/catalog`. Finance reports follow the stock-value permission here.
+  Map<String, dynamic> _reportCatalog(int userId) => {
+    'groups': [
+      {'key': 'stock', 'name': 'Stock', 'description': 'What is in the stores and how it moved.'},
+      {
+        'key': 'finance',
+        'name': 'Project finance',
+        'description': 'Spend against budget, by project, cost code and BOQ line.',
+      },
+    ],
+    'reports': [
+      if (_can(userId, 'view_stock_value'))
+        {
+          'key': 'project-cost',
+          'title': 'Project budget vs cost',
+          'description': 'Budget, actual and committed cost per project, with over-budget flags.',
+          'group': 'finance',
+          'icon': 'fa-scale-balanced',
+        },
+    ],
+  };
+
+  @visibleForTesting
+  Map<String, dynamic> debugProjectCostReport() => _projectCostReport(const {});
+
+  /// Same shape as the server's `GET /reports/project-cost`.
+  Map<String, dynamic> _projectCostReport(Map<String, dynamic> query) {
+    const figures = {
+      1: ['120000000.00', '74500000.00', '18000000.00', '92500000.00', '22000000.00', '5500000.00', 95.4, 'WARN'],
+      2: ['80000000.00', '61000000.00', '9500000.00', '70500000.00', '18000000.00', '-8500000.00', 110.6, 'OVER'],
+      3: ['45000000.00', '12000000.00', '3000000.00', '15000000.00', '4000000.00', '26000000.00', 42.2, ''],
+    };
+    final only = int.tryParse('${query['project_id'] ?? ''}');
+    // Code, project, status, then budget, materials, expenses, actual, committed, uncommitted, actual+committed %, flag.
+    final table = [
+      for (final p in _projects)
+        if (only == null || p['id'] == only) [p['code'], p['name'], 'active', ...figures[p['id']]!],
+    ];
+    String sum(int i) => table.fold(Decimal.zero, (t, r) => t + Decimal.parse(r[i] as String)).toStringAsFixed(2);
+    final money = ['Budget', 'Materials (net)', 'Cash expenses', 'Actual cost', 'Committed', 'Uncommitted budget'];
+    return {
+      'key': 'project-cost',
+      'title': 'Project budget vs cost',
+      'description': 'Budget, actual and committed cost per project, with over-budget flags.',
+      'group': 'finance',
+      'note':
+          'Actual = materials issued (net of returns) + cash expenses. Committed = approved POs not yet received + approved claims not yet paid.',
+      'columns': [
+        {'label': 'Code', 'kind': 'text'},
+        {'label': 'Project', 'kind': 'text'},
+        {'label': 'Status', 'kind': 'badge'},
+        for (final m in money) {'label': m, 'kind': 'money'},
+        {'label': 'Actual+committed', 'kind': 'percent'},
+        {'label': 'Flag', 'kind': 'badge'},
+      ],
+      'rows': table,
+      'totals': {for (var i = 3; i <= 8; i++) '$i': sum(i)},
+      'kpis': [
+        {'key': 'budget', 'label': 'Budget', 'value': sum(3), 'format': 'money', 'tone': 'navy', 'icon': 'fa-wallet'},
+        {'key': 'actual', 'label': 'Actual cost', 'value': sum(6), 'format': 'money', 'tone': '', 'icon': 'fa-coins'},
+        {
+          'key': 'committed',
+          'label': 'Committed',
+          'value': sum(7),
+          'format': 'money',
+          'tone': 'gold',
+          'icon': 'fa-file-signature',
+        },
+        {
+          'key': 'over_warn',
+          'label': 'Over / near budget',
+          'value': '${table.where((r) => r[10] == 'OVER').length} / ${table.where((r) => r[10] == 'WARN').length}',
+          'format': 'text',
+          'tone': table.any((r) => r[10] == 'OVER') ? 'bad' : '',
+          'icon': 'fa-triangle-exclamation',
+        },
+      ],
+      'chart': {
+        'key': 'budget_used',
+        'title': 'Budget used',
+        'subtitle': 'Actual + committed as a share of each budget, highest first',
+        'type': 'bar',
+        'format': 'percent',
+        'series': [
+          for (final r in [...table]..sort((a, b) => (b[9] as num).compareTo(a[9] as num)))
+            {
+              'label': r[0],
+              'value': r[9],
+              'tone': switch (r[10]) {
+                'OVER' => 'bad',
+                'WARN' => 'gold',
+                _ => 'navy',
+              },
+            },
+        ],
+      },
+      'card': {
+        'title': 1,
+        'subtitle': 0,
+        'badge': 10,
+        'status': 2,
+        'figures': [3, 6, 7, 9],
+      },
+      'filters': ['project'],
+      'generated_at': _now.toIso8601String(),
+      'web_url': 'https://example.test/reports/project-cost',
+      'export_path': '/reports/project-cost/export',
+      'options': {'projects': _projects},
+    };
+  }
 
   /// Same shape as the server's `GET /reports`: KPIs and chart series for the period.
   Map<String, dynamic> _reports(int userId, Map<String, dynamic> query) {

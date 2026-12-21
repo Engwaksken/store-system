@@ -142,6 +142,9 @@ The website can be installed like an app. It opens full screen with the company 
 - **Activity log → Excel** exports the full trail with each row's hash. The system checks the trail every night; ask the Owner/Admin for the latest `cms:verify-audit` result.
 
 ## Reports (print, Excel, PDF or CSV)
+On the phone, *Reports → Detailed reports* opens the same reports (so far *Project budget vs cost*): headline figures,
+a chart, and each project as a card with a *Total* at the end. The PDF button opens the same PDF as the website; the
+menu opens it in Excel or the full report on the website.
 - **Insights**: *Material wastage* (used against the BOQ, flagged when over), *Stock losses* (adjustments and count
   differences by item and store), *Supplier scorecard* (on-time and complete deliveries, price changes) and
   *Reorder suggestions* (from recent usage and lead time).
