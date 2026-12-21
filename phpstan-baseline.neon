@@ -19,12 +19,6 @@ parameters:
 			path: app/Console/Commands/BudgetAlertsCommand.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Console/Commands/RemindersCommand.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$users\.$#'
 			identifier: property.notFound
 			count: 1
@@ -45,7 +39,7 @@ parameters:
 		-
 			message: '#^Parameter \#3 \$since of method App\\Console\\Commands\\RemindersCommand\:\:chase\(\) expects Illuminate\\Support\\Carbon, string\|null given\.$#'
 			identifier: argument.type
-			count: 4
+			count: 3
 			path: app/Console/Commands/RemindersCommand.php
 
 		-
@@ -141,7 +135,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/IssueController.php
 
 		-
@@ -213,7 +207,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/Present.php
 
 		-
@@ -291,7 +285,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$t of static method App\\Http\\Controllers\\Api\\Present\:\:time\(\) expects Carbon\\CarbonInterface\|null, string\|null given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/Present.php
 
 		-
@@ -499,12 +493,6 @@ parameters:
 			path: app/Http/Controllers/Api/ReportController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/ReportController.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MaterialIssueLine\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
@@ -617,180 +605,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/PurchaseRequisitionController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Expense\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Expense\:\:\$n\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Expense\:\:\$project_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Expense\:\:\$total\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\MaterialIssueLine\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\MaterialIssueLine\:\:\$item_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\MaterialIssueLine\:\:\$project_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\MaterialIssueLine\:\:\$sku\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\MaterialIssueLine\:\:\$value\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\StockReturnLine\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\StockReturnLine\:\:\$sku\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Cannot call method diffInDays\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$array \(array\{0\: array\{''Items'', string, ''fa\-boxes\-stacked'', ''navy''\}, 1\: array\{''Below minimum level'', string, ''fa\-triangle…'', ''''\|''bad''\}, 2\?\: array\{non\-falsy\-string, string, ''fa\-coins'', ''gold''\}\}\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Expense\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\InventoryItem\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MaterialIssueLine\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MaterialRequest\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\StockMovement\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,App\\Models\\Project\>\:\:flatMap\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,object\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 4
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>sku" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/ReportController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -913,12 +727,6 @@ parameters:
 			path: app/Providers/AppServiceProvider.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/IssueService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1013,18 +821,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Services/RequestWorkflow.php
-
-		-
-			message: '#^Parameter \#2 \$project of method App\\Services\\RequestWorkflow\:\:canRequestFor\(\) expects App\\Models\\Project, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/RequestWorkflow.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/RestockService.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$po_no\.$#'
@@ -1165,15 +961,9 @@ parameters:
 			path: app/Services/StockTransferService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Services/WorkflowNotifier.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 10
+			count: 9
 			path: app/Services/WorkflowNotifier.php
 
 		-

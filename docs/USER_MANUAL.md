@@ -145,9 +145,11 @@ The website can be installed like an app. It opens full screen with the company 
 Most reports start with a chart of the biggest figures (point at or tab to a bar for its details); every figure is
 also in the table. Select a name in the table to open that item, request, order, claim or supplier. On a phone the
 rows show as cards; *Show as table* switches to the full table, and the choice is remembered.
-On the phone, *Reports → Detailed reports* opens the same reports (so far *Project budget vs cost*): headline figures,
-a chart, and each project as a card with a *Total* at the end. The PDF button opens the same PDF as the website; the
-menu opens it in Excel or the full report on the website.
+On the phone, *Reports → Detailed reports* opens every report you may open on the website, with the same figures:
+choose a project, store or period at the top, then read the headline figures, the chart and one card per row, with a
+*Total* at the end. Tap a card to open that item, request, purchase order or claim. The PDF button opens the same PDF
+as the website; the menu has *Share PDF* (WhatsApp, email, Drive...), *Open in Excel* and the full report on the
+website.
 - **Insights**: *Material wastage* (used against the BOQ, flagged when over), *Stock losses* (adjustments and count
   differences by item and store), *Supplier scorecard* (on-time and complete deliveries, price changes) and
   *Reorder suggestions* (from recent usage and lead time).

@@ -233,6 +233,21 @@ class ProjectOption {
   final String name;
 }
 
+/// A store a report can be narrowed to.
+class StoreOption {
+  const StoreOption(this.id, this.code, this.name);
+  final int id;
+  final String code;
+  final String name;
+}
+
+/// A period preset (`this_month`, `last_quarter`...); the empty key is "All time".
+class PeriodOption {
+  const PeriodOption(this.key, this.label);
+  final String key;
+  final String label;
+}
+
 /// One run of a report (`GET /reports/{key}`): the same rows, totals and figures as the web page.
 class ReportTable {
   const ReportTable({
@@ -248,6 +263,9 @@ class ReportTable {
     required this.card,
     required this.filters,
     required this.projects,
+    this.stores = const [],
+    this.periods = const [],
+    this.links = const {},
     required this.webUrl,
     required this.exportPath,
     required this.generatedAt,
@@ -267,6 +285,11 @@ class ReportTable {
   final ReportCardSpec card;
   final List<String> filters;
   final List<ProjectOption> projects;
+  final List<StoreOption> stores;
+  final List<PeriodOption> periods;
+
+  /// Row index -> the record's screen in the app (e.g. `/item/5`), for rows the user may open.
+  final Map<int, String> links;
   final String webUrl;
   final String exportPath;
   final DateTime? generatedAt;
@@ -303,6 +326,15 @@ class ReportTable {
         for (final p in asList(asMap(json['options'])['projects'], (j) => j))
           ProjectOption(asInt(p['id']), asString(p['code']), asString(p['name'])),
       ],
+      stores: [
+        for (final s in asList(asMap(json['options'])['stores'], (j) => j))
+          StoreOption(asInt(s['id']), asString(s['code']), asString(s['name'])),
+      ],
+      periods: [
+        for (final p in asList(asMap(json['options'])['periods'], (j) => j))
+          PeriodOption(asString(p['key']), asString(p['label'])),
+      ],
+      links: {for (final e in asMap(json['links']).entries) int.parse(e.key): asString(e.value)},
       webUrl: asString(json['web_url']),
       exportPath: asString(json['export_path']),
       generatedAt: asDateTimeOrNull(json['generated_at']),

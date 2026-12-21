@@ -27,6 +27,9 @@ class ReportResult
     /** @var array<int, string> row index => URL of the record the row is about (screen only, never exported) */
     public array $links = [];
 
+    /** @var array<int, string> row index => the record's screen in the app, e.g. /item/5 (never exported) */
+    public array $appLinks = [];
+
     /** @var list<int> */
     public array $badge;
 
@@ -58,13 +61,16 @@ class ReportResult
         public ?array $card = null,
         public int $titleCol = 0,
     ) {
-        // A row may carry '_link': the record it is about. It is lifted out so exports and the API never see it.
+        // A row may carry '_link' (web page of its record) and '_app' (its screen in the app). Both are lifted out,
+        // so exports and the row data never carry them.
         $this->rows = collect($rows)->values()->map(function ($r, $i) {
-            if (array_key_exists('_link', $r)) {
-                if ($r['_link']) {
-                    $this->links[$i] = $r['_link'];
+            foreach (['_link' => 'links', '_app' => 'appLinks'] as $key => $into) {
+                if (array_key_exists($key, $r)) {
+                    if ($r[$key]) {
+                        $this->{$into}[$i] = $r[$key];
+                    }
+                    unset($r[$key]);
                 }
-                unset($r['_link']);
             }
 
             return array_values($r);
@@ -124,6 +130,7 @@ class ReportResult
                 default => (string) $v,
             }, $r, array_keys($r)))->all(),
             'totals' => (object) $this->sum,
+            'links' => (object) $this->appLinks,
             'kpis' => $this->kpis ?? [],
             'chart' => $this->chart,
             'card' => $this->card,

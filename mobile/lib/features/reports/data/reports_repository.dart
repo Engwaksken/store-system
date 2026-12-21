@@ -35,23 +35,24 @@ final reportCatalogProvider = FutureProvider.autoDispose<ReportCatalog>((ref) as
 });
 
 /// Which report, and the project it is narrowed to (null = all the user may see).
-typedef ReportQuery = ({String key, int? projectId});
+/// A report and the filters chosen on its screen. Records compare by value, so the same choice reuses the same run.
+typedef ReportQuery = ({String key, int? projectId, int? storeId, String period});
+
+/// The filters as query parameters, shared by the JSON and the exports.
+Map<String, String> reportParams(ReportQuery q) => {
+  if (q.projectId != null) 'project_id': '${q.projectId}',
+  if (q.storeId != null) 'store_id': '${q.storeId}',
+  if (q.period.isNotEmpty) 'period': q.period,
+};
 
 /// `GET /reports/{key}`: rows, totals, figures and chart from the same definition as the web page.
 final reportTableProvider = FutureProvider.autoDispose.family<ReportTable, ReportQuery>((ref, q) async {
   ref.watch(currentUserProvider.select((u) => u?.id));
   ref.watch(dataRevisionProvider);
-  final json = await ref
-      .watch(apiClientProvider)
-      .get('/reports/${q.key}', query: {if (q.projectId != null) 'project_id': q.projectId});
+  final json = await ref.watch(apiClientProvider).get('/reports/${q.key}', query: reportParams(q));
   return ReportTable.fromJson(json);
 });
 
 /// The report as a file (pdf | xlsx | csv), the same file the web page exports.
-Future<DownloadedFile> downloadReport(ApiClient api, ReportTable report, String format, {int? projectId}) =>
-    api.download(
-      Uri(
-        path: report.exportPath,
-        queryParameters: {'format': format, if (projectId != null) 'project_id': '$projectId'},
-      ).toString(),
-    );
+Future<DownloadedFile> downloadReport(ApiClient api, ReportTable report, String format, ReportQuery q) =>
+    api.download(Uri(path: report.exportPath, queryParameters: {'format': format, ...reportParams(q)}).toString());

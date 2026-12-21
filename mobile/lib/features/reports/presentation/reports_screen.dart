@@ -165,6 +165,24 @@ class _ReportsBodyState extends ConsumerState<_ReportsBody> {
   }
 }
 
+/// Each report's icon, as on the web's landing page; a new report falls back to a table.
+IconData _reportIcon(String key) => switch (key) {
+  'stock' => Icons.inventory_2_outlined,
+  'movements' => Icons.swap_horiz,
+  'pending' => Icons.hourglass_empty,
+  'commitments' => Icons.assignment_outlined,
+  'project-cost' => Icons.account_balance_wallet_outlined,
+  'cost-codes' => Icons.account_tree_outlined,
+  'boq' => Icons.checklist,
+  'issued' => Icons.local_shipping_outlined,
+  'expenses' => Icons.payments_outlined,
+  'wastage' => Icons.warning_amber_outlined,
+  'shrinkage' => Icons.trending_down,
+  'suppliers' => Icons.star_half_outlined,
+  'reorder' => Icons.add_shopping_cart,
+  _ => Icons.table_chart_outlined,
+};
+
 /// Full reports the user may open (same definitions as the web), grouped as on the web. Hidden when there are none.
 class _CatalogSection extends ConsumerWidget {
   const _CatalogSection();
@@ -193,7 +211,7 @@ class _CatalogSection extends ConsumerWidget {
                 children: [
                   for (final r in g.reports)
                     ListTile(
-                      leading: const Icon(Icons.table_chart_outlined),
+                      leading: Icon(_reportIcon(r.key)),
                       title: Text(r.title),
                       subtitle: Text(r.description, maxLines: 2, overflow: TextOverflow.ellipsis),
                       trailing: const Icon(Icons.chevron_right),

@@ -1,17 +1,27 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:store_system/app.dart';
 import 'package:store_system/core/fake/fake_backend.dart';
+import 'package:store_system/core/util/share.dart';
 import 'package:store_system/core/util/website.dart';
 import 'package:store_system/core/widgets/charts.dart';
 import 'package:store_system/core/widgets/common.dart';
 import 'package:store_system/features/reports/domain/report_models.dart';
+import 'package:store_system/features/stock/presentation/item_detail_screen.dart';
 
 import '../helpers.dart';
 
-Future<void> _signIn(WidgetTester tester, {String email = 'brian@kemmy.test', List<Uri>? opened}) async {
+Future<void> _signIn(
+  WidgetTester tester, {
+  String email = 'brian@kemmy.test',
+  List<Uri>? opened,
+  List<(String, String, String)>? shared,
+}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -21,6 +31,8 @@ Future<void> _signIn(WidgetTester tester, {String email = 'brian@kemmy.test', Li
       overrides: [
         ...fakeOverrides(backend: FakeBackend()),
         if (opened != null) openLinkProvider.overrideWithValue((uri) async => (opened..add(uri)).isNotEmpty),
+        if (shared != null)
+          shareFileProvider.overrideWithValue((path, mime, subject) async => shared.add((path, mime, subject))),
       ],
       child: const StoreSystemApp(),
     ),
@@ -67,6 +79,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Project budget vs cost'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Project budget vs cost'));
     await tester.pumpAndSettle();
 
@@ -99,10 +113,60 @@ void main() {
     expect(opened.single.path, '/reports/project-cost');
   });
 
-  testWidgets('people without finance access do not see the finance report', (tester) async {
+  testWidgets('people without finance access see stock reports but not the finance report', (tester) async {
     await _signIn(tester, email: 'engineer@kemmy.test');
     await _openReports(tester);
-    expect(find.text('Detailed reports'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Stock summary'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Detailed reports'), findsOneWidget);
     expect(find.text('Project budget vs cost'), findsNothing);
+  });
+
+  testWidgets('stock summary filters by store, opens an item, and shares its PDF', (tester) async {
+    final temp = Directory.systemTemp.createTempSync('report_share');
+    addTearDown(() {
+      try {
+        temp.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows may still hold the file; the system cleans its temp folder.
+      }
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => temp.path,
+    );
+    final shared = <(String, String, String)>[];
+    await _signIn(tester, shared: shared);
+    GoRouter.of(tester.element(find.byType(Scaffold).first)).push('/reports/stock');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Stock summary'), findsWidgets);
+    expect(find.byKey(const ValueKey('report-project')), findsNothing);
+    expect(find.byKey(const ValueKey('report-period')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('report-store')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('KIRA · Kira Site Store').last);
+    await tester.pumpAndSettle();
+
+    // Share PDF downloads the file with the chosen store and hands it to the share sheet.
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share PDF'));
+    // The fake server's delay runs on test time, the file write on real time: let both move on.
+    for (var i = 0; i < 40 && shared.isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(shared.single.$2, 'application/pdf');
+    expect(shared.single.$3, 'Stock summary');
+    expect(File(shared.single.$1).existsSync(), isTrue);
+
+    // Each row opens its item.
+    await tester.scrollUntilVisible(find.text('Cement 42.5R'), 300, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('Cement 42.5R'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cement 42.5R'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemDetailScreen), findsOneWidget);
   });
 }

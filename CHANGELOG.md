@@ -1,5 +1,17 @@
 # Changelog
 
+## Every report on the phone, with filters and Share PDF (21 Dec 2026)
+No migration. App: new package `share_plus` (rebuild the app).
+- All 13 reports are now defined once in `App\Reports` (stock summary, movement ledger, pending approvals, open
+  commitments, project cost, cost codes, BOQ, issued, expenses, wastage, stock losses, supplier scorecard, reorder).
+  The web pages, their Excel / PDF / CSV and the app read the same definition, so the figures always agree. The web
+  pages are unchanged.
+- App: *Detailed reports* lists every report the person may open, each with its own filters (project, store, period),
+  headline figures, chart and row cards. A card opens its item, request, purchase order or claim in the app.
+  *Share PDF* sends the report to WhatsApp, email or Drive through the phone's share sheet.
+- `GET /reports/{key}` adds `links` and the `stores` / `periods` filter choices; see docs/API.md.
+- Relation types on stock movements, requests and items; 35 stale static-analysis baseline entries removed.
+
 ## Web reports: charts, links to records, cards on a phone (21 Dec 2026)
 No migration.
 - A chart above the table where it helps (`App\Reports\RankedChart`, one series, highest first, top 10 with the rest

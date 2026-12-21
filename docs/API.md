@@ -133,9 +133,11 @@ claims visible to the user. Project managers' issue charts cover their managed p
 
 ### Full reports: `GET /reports/catalog`, `GET /reports/{key}`, `GET /reports/{key}/export?format=pdf|xlsx|csv`
 The web's table reports, from the same definitions (`App\Reports`), so the app and the web show the same figures.
-So far: `project-cost`. The catalogue lists only reports the user may open (`{groups: [...], reports: [{key, title,
-description, group, icon}]}`); opening another answers 403, an unknown key 404. `GET /reports/{key}` takes the
-report's filters (`project_id` for project-cost) and returns:
+Keys: `stock`, `movements`, `pending`, `commitments`, `project-cost`, `cost-codes`, `boq`, `issued`, `expenses`,
+`wastage`, `shrinkage`, `suppliers`, `reorder`. The catalogue lists only reports the user may open (`{groups: [...],
+reports: [{key, title, description, group, icon}]}`), in the web's order; opening another answers 403, an unknown key
+404. `GET /reports/{key}` takes the report's filters (`project_id`, `store_id`, `period` = a key of
+`options.periods`, or `from` / `to`; `movements` also `item_id` and `type`) and returns:
 ```json
 {
   "key": "project-cost", "title": "Project budget vs cost", "description": "...", "group": "finance", "note": "...",
@@ -145,13 +147,19 @@ report's filters (`project_id` for project-cost) and returns:
   "kpis": [ { "key": "budget", "label": "Budget", "value": "1500000.00", "format": "money", "tone": "navy", "icon": "fa-wallet" } ],
   "chart": { "key": "budget_used", "type": "bar", "format": "percent", "series": [ { "label": "P-1", "value": 95.4, "tone": "gold" } ] },
   "card": { "title": 1, "subtitle": 0, "badge": 10, "status": 2, "figures": [3, 6, 7, 9] },
-  "filters": ["project"], "options": { "projects": [ { "id": 1, "code": "P-1", "name": "Test project" } ] },
+  "links": { "0": "/claims/4" },
+  "filters": ["project"],
+  "options": { "projects": [ { "id": 1, "code": "P-1", "name": "Test project" } ], "stores": [], "periods": [] },
   "generated_at": "...", "web_url": "https://.../reports/project-cost", "export_path": "/reports/project-cost/export"
 }
 ```
 `kind`: `text | money | qty | percent | badge`; money and quantities are decimal strings, percentages numbers (or
 null). `card` names the columns the app shows when a row is a card. `kpis[].format` adds `text` and `chart.format`
-adds `percent`. The export is the same file as the web page's Excel / PDF / CSV (throttle 10/min).
+adds `percent`. `links` maps a row index to the app screen of its record (`/item/{id}`, `/request/{id}`,
+`/purchasing/po/{id}`, `/claims/{id}`), only for rows the user may open. `options` holds the choices for the filters
+the report takes (`stores` with `store`, `periods` with `dates`: `[{key, label}]`, `""` = all time), and `web_url`
+carries the chosen filters. The export takes the same filters and is the same file as the web page's Excel / PDF /
+CSV (throttle 10/min).
 
 ## Material requests
 

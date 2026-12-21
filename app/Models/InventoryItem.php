@@ -28,6 +28,7 @@ class InventoryItem extends Model
         return ['min_level' => 'decimal:3', 'avg_cost' => 'decimal:4', 'is_active' => 'boolean'];
     }
 
+    /** @return BelongsTo<InventoryCategory, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(InventoryCategory::class, 'category_id');

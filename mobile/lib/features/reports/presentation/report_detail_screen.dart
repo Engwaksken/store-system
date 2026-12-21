@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -9,6 +10,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/api/providers.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/util/share.dart';
 import '../../../core/util/website.dart';
 import '../../../core/widgets/charts.dart';
 import '../../../core/widgets/common.dart';
@@ -17,8 +19,8 @@ import '../data/reports_repository.dart';
 import '../domain/report_models.dart';
 import 'reports_screen.dart';
 
-/// One full report, from the same definition as the web page: figures, one chart, then each row as a card.
-/// Wide tables do not fit a phone, so every column is in the PDF / Excel and on the web page.
+/// One full report, from the same definition as the web page: its filters, figures, one chart, then each row as a
+/// card that opens its record. Wide tables do not fit a phone, so every column is in the PDF / Excel and on the web.
 class ReportDetailScreen extends ConsumerStatefulWidget {
   const ReportDetailScreen({super.key, required this.reportKey});
   final String reportKey;
@@ -32,20 +34,33 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
   static const _firstRows = 20;
 
   int? _projectId;
+  int? _storeId;
+  String _period = '';
   bool _showAll = false;
   String? _downloading;
 
-  ReportQuery get _query => (key: widget.reportKey, projectId: _projectId);
+  ReportQuery get _query => (key: widget.reportKey, projectId: _projectId, storeId: _storeId, period: _period);
 
-  Future<void> _export(ReportTable report, String format) async {
+  void _filter(VoidCallback change) => setState(() {
+    change();
+    _showAll = false;
+  });
+
+  /// Downloads the file with the chosen filters, then opens it, or hands it to the share sheet.
+  Future<void> _export(ReportTable report, String format, {bool share = false}) async {
     setState(() => _downloading = format);
     try {
-      final file = await downloadReport(ref.read(apiClientProvider), report, format, projectId: _projectId);
+      final file = await downloadReport(ref.read(apiClientProvider), report, format, _query);
       final dir = await getTemporaryDirectory();
       final name = file.fileName ?? '${report.key}.$format';
       final path = '${dir.path}${Platform.pathSeparator}$name';
       await File(path).writeAsBytes(file.bytes, flush: true);
-      final result = await OpenFilex.open(path, type: file.contentType.split(';').first);
+      final mime = file.contentType.split(';').first;
+      if (share) {
+        await ref.read(shareFileProvider)(path, mime, report.title);
+        return;
+      }
+      final result = await OpenFilex.open(path, type: mime);
       if (result.type != ResultType.done && mounted) {
         showSnack(context, 'No app found to open this ${format.toUpperCase()} (${result.message}).', error: true);
       }
@@ -82,8 +97,16 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
             ),
             PopupMenuButton<String>(
               tooltip: 'More',
-              onSelected: (v) => v == 'web' ? _openWeb(report) : _export(report, v),
+              onSelected: (v) => switch (v) {
+                'web' => _openWeb(report),
+                'share' => _export(report, 'pdf', share: true),
+                _ => _export(report, v),
+              },
               itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'share',
+                  child: ListTile(leading: Icon(Icons.share_outlined), title: Text('Share PDF')),
+                ),
                 PopupMenuItem(
                   value: 'xlsx',
                   child: ListTile(leading: Icon(Icons.grid_on), title: Text('Open in Excel')),
@@ -126,28 +149,33 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
         ),
-        if (r.filters.contains('project') && r.projects.length > 1) ...[
-          const SizedBox(height: 12),
-          ResponsiveCenter(
-            child: DropdownButtonFormField<int?>(
-              initialValue: _projectId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Project', prefixIcon: Icon(Icons.filter_alt_outlined)),
-              items: [
-                const DropdownMenuItem<int?>(value: null, child: Text('All projects')),
-                for (final p in r.projects)
-                  DropdownMenuItem<int?>(
-                    value: p.id,
-                    child: Text('${p.code} · ${p.name}', overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) => setState(() {
-                _projectId = v;
-                _showAll = false;
-              }),
-            ),
+        if (r.projects.length > 1)
+          _filterField<int?>(
+            key: const ValueKey('report-project'),
+            label: 'Project',
+            icon: Icons.apartment_outlined,
+            value: _projectId,
+            items: {null: 'All projects', for (final p in r.projects) p.id: '${p.code} · ${p.name}'},
+            onChanged: (v) => _filter(() => _projectId = v),
           ),
-        ],
+        if (r.stores.length > 1)
+          _filterField<int?>(
+            key: const ValueKey('report-store'),
+            label: 'Store',
+            icon: Icons.warehouse_outlined,
+            value: _storeId,
+            items: {null: 'All stores', for (final s in r.stores) s.id: '${s.code} · ${s.name}'},
+            onChanged: (v) => _filter(() => _storeId = v),
+          ),
+        if (r.periods.isNotEmpty)
+          _filterField<String>(
+            key: const ValueKey('report-period'),
+            label: 'Period',
+            icon: Icons.date_range_outlined,
+            value: _period,
+            items: {for (final p in r.periods) p.key: p.label},
+            onChanged: (v) => _filter(() => _period = v ?? ''),
+          ),
         if (r.kpis.isNotEmpty) ...[
           const SizedBox(height: 12),
           ResponsiveCenter(
@@ -186,10 +214,10 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
             style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
-        for (final row in rows) ...[
+        for (final (i, row) in rows.indexed) ...[
           const SizedBox(height: 8),
           ResponsiveCenter(
-            child: _RowCard(report: r, row: row, formatters: f),
+            child: _RowCard(report: r, row: row, formatters: f, link: r.links[i]),
           ),
         ],
         if (!_showAll && r.rows.length > _firstRows)
@@ -230,14 +258,42 @@ class _ReportDetailScreenState extends ConsumerState<ReportDetailScreen> {
       ],
     );
   }
+
+  /// One filter: a dropdown the width of the content, above the figures.
+  Widget _filterField<T>({
+    required Key key,
+    required String label,
+    required IconData icon,
+    required T value,
+    required Map<T, String> items,
+    required ValueChanged<T?> onChanged,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: ResponsiveCenter(
+      child: DropdownButtonFormField<T>(
+        key: key,
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+        items: [
+          for (final e in items.entries)
+            DropdownMenuItem<T>(
+              value: e.key,
+              child: Text(e.value, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: onChanged,
+      ),
+    ),
+  );
 }
 
 /// WARN / OVER / LOW ... as on the web's badges.
 Tone badgeTone(String v) => switch (v.toUpperCase()) {
   'OVER' || 'LOW' || 'LOSS' || 'POOR' || 'ORDER NOW' => Tone.rejected,
-  'WARN' || 'ON_HOLD' || 'ON HOLD' => Tone.pending,
-  'OK' || 'GOOD' || 'ACTIVE' || 'OPEN' => Tone.approved,
-  'COMPLETED' || 'CLOSED' || 'CANCELLED' || 'ARCHIVED' => Tone.muted,
+  'WARN' || 'NEAR' || 'FAIR' || 'ORDER SOON' || 'NOT IN BOQ' || 'ON_HOLD' || 'ON HOLD' => Tone.pending,
+  'OK' || 'GOOD' || 'GAIN' || 'ACTIVE' || 'OPEN' => Tone.approved,
+  'NEW' || 'COMPLETED' || 'CLOSED' || 'CANCELLED' || 'ARCHIVED' => Tone.muted,
   _ => Tone.pending,
 };
 
@@ -245,10 +301,13 @@ String _badgeLabel(String v) =>
     v == v.toLowerCase() ? '${v[0].toUpperCase()}${v.substring(1).replaceAll('_', ' ')}' : v;
 
 class _RowCard extends StatelessWidget {
-  const _RowCard({required this.report, required this.row, required this.formatters});
+  const _RowCard({required this.report, required this.row, required this.formatters, this.link});
   final ReportTable report;
   final List<Object?> row;
   final Formatters formatters;
+
+  /// The record's screen in the app (e.g. `/item/5`); the card opens it when set.
+  final String? link;
 
   @override
   Widget build(BuildContext context) {
@@ -258,46 +317,57 @@ class _RowCard extends StatelessWidget {
     final badge = text(spec.badge);
     final status = text(spec.status);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(text(spec.title), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                      if (text(spec.subtitle).isNotEmpty || status.isNotEmpty)
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: link == null ? null : () => context.push(link!),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          [
-                            text(spec.subtitle),
-                            if (status.isNotEmpty) _badgeLabel(status),
-                          ].where((s) => s.isNotEmpty).join(' · '),
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          text(spec.title),
+                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                    ],
+                        if (text(spec.subtitle).isNotEmpty || status.isNotEmpty)
+                          Text(
+                            [
+                              text(spec.subtitle),
+                              if (status.isNotEmpty) _badgeLabel(status),
+                            ].where((s) => s.isNotEmpty).join(' · '),
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                if (badge.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  StatusBadge(label: _badgeLabel(badge), tone: badgeTone(badge), dense: true),
-                ],
-              ],
-            ),
-            if (spec.figures.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              _Figures(
-                pairs: [
-                  for (final i in spec.figures)
-                    if (i < report.columns.length) (report.columns[i].label, text(i)),
+                  if (badge.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    StatusBadge(label: _badgeLabel(badge), tone: badgeTone(badge), dense: true),
+                  ],
+                  if (link != null) ...[
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.onSurfaceVariant),
+                  ],
                 ],
               ),
+              if (spec.figures.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _Figures(
+                  pairs: [
+                    for (final i in spec.figures)
+                      if (i < report.columns.length) (report.columns[i].label, text(i)),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

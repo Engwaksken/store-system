@@ -8,8 +8,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
-/** @property RequestStatus $status cast to the enum (see casts()) */
+/**
+ * @property RequestStatus $status cast to the enum (see casts())
+ * @property Carbon|null $submitted_at
+ */
 class MaterialRequest extends Model
 {
     /** Status filters that cover several statuses: key => [label, statuses]. Used by the list's cards and Status list. */
@@ -31,16 +35,19 @@ class MaterialRequest extends Model
         ];
     }
 
+    /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requester_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function projectManager(): BelongsTo
     {
         return $this->belongsTo(User::class, 'project_manager_id');

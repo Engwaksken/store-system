@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Reports\ReportRegistry;
+use App\Services\IssueService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Tests\Feature\Concerns\BuildsFixtures;
 use Tests\TestCase;
 
@@ -73,5 +76,64 @@ class ReportDefinitionsTest extends TestCase
         $this->assertStringContainsString('TOTAL', $csv);
         $this->assertStringContainsString('P-2', $csv);
         $this->getJson('/api/v1/reports/project-cost/export?format=exe', $this->tokenFor($this->accountant))->assertUnprocessable();
+    }
+
+    public function test_every_report_runs_for_the_app_and_the_web(): void
+    {
+        $this->receive($this->cement, 50, 30000);
+        $req = $this->approvedRequest(5);
+        $this->submittedRequest(3);
+        app(IssueService::class)->issue($this->store, $req, [$req->lines()->first()->id => 5], 'Site foreman');
+        $headers = $this->tokenFor($this->admin);
+        $this->withoutMiddleware(ThrottleRequests::class); // 13 reports, web and app
+
+        $keys = collect($this->getJson('/api/v1/reports/catalog', $headers)->json('reports'))->pluck('key')->all();
+        $this->assertSame(array_map(fn ($c) => $c::KEY, ReportRegistry::REPORTS), $keys);
+
+        foreach (ReportRegistry::REPORTS as $class) {
+            $json = $this->getJson('/api/v1/reports/'.$class::KEY, $headers)->assertOk()->json();
+            $this->assertSame($class::TITLE, $json['title'], $class::KEY);
+            $this->assertNotEmpty($json['kpis'], $class::KEY.' has headline figures');
+            $this->assertNotNull($json['card'], $class::KEY.' has a phone card');
+            foreach ($json['rows'] as $row) {
+                $this->assertCount(count($json['columns']), $row, $class::KEY.' rows match the columns');
+            }
+            $this->actingAs($this->admin)->get(route($class::ROUTE))->assertOk();
+        }
+    }
+
+    public function test_app_rows_open_their_record_in_the_app(): void
+    {
+        $this->receive($this->cement, 50, 30000);
+        $req = $this->submittedRequest(3);
+        $headers = $this->tokenFor($this->admin);
+
+        $stock = $this->getJson('/api/v1/reports/stock', $headers)->json();
+        $row = array_search('Cement', array_column($stock['rows'], 1), true);
+        $this->assertSame('/item/'.$this->cement->id, $stock['links'][(string) $row]);
+        $this->assertSame('/request/'.$req->id, $this->getJson('/api/v1/reports/pending', $headers)->json('links.0'));
+
+        // Exports never carry the links.
+        $csv = $this->get('/api/v1/reports/stock/export?format=csv', $headers)->streamedContent();
+        $this->assertStringNotContainsString('/item/', $csv);
+    }
+
+    public function test_app_gets_the_filters_each_report_offers(): void
+    {
+        $headers = $this->tokenFor($this->admin);
+
+        $stock = $this->getJson('/api/v1/reports/stock', $headers)->json('options');
+        $this->assertNotEmpty($stock['stores']);
+        $this->assertSame([], $stock['periods']);
+        $this->assertSame([], $stock['projects']);
+
+        $issued = $this->getJson('/api/v1/reports/issued', $headers)->json('options');
+        $this->assertSame([], $issued['stores']);
+        $this->assertSame('this_month', collect($issued['periods'])->firstWhere('label', 'This month')['key']);
+        $this->assertNotContains('custom', array_column($issued['periods'], 'key'));
+        $this->assertCount(2, $issued['projects']);
+
+        $json = $this->getJson('/api/v1/reports/stock?store_id='.$this->store->id, $headers)->json();
+        $this->assertStringContainsString('store_id='.$this->store->id, $json['web_url']);
     }
 }

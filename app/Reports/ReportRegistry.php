@@ -4,12 +4,24 @@ namespace App\Reports;
 
 use App\Models\User;
 
-/** Reports built on App\Reports\Report. The rest still live in ReportController until they are moved over. */
+/** Every report (App\Reports\Report), for the web landing page, the web pages and the app. */
 class ReportRegistry
 {
-    /** @var list<class-string<Report>> */
+    /** @var list<class-string<Report>> in landing-page order */
     public const REPORTS = [
+        StockSummaryReport::class,
+        MovementsReport::class,
+        PendingApprovalsReport::class,
+        CommitmentsReport::class,
         ProjectCostReport::class,
+        CostCodeReport::class,
+        BoqConsumptionReport::class,
+        IssuedByProjectReport::class,
+        ExpensesByProjectReport::class,
+        WastageReport::class,
+        StockLossesReport::class,
+        SupplierScorecardReport::class,
+        ReorderReport::class,
     ];
 
     /** @return class-string<Report>|null */
@@ -17,6 +29,18 @@ class ReportRegistry
     {
         foreach (self::REPORTS as $class) {
             if ($class::KEY === $key) {
+                return $class;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return class-string<Report>|null the report behind a web route name */
+    public static function forRoute(?string $route): ?string
+    {
+        foreach (self::REPORTS as $class) {
+            if ($class::ROUTE === $route) {
                 return $class;
             }
         }

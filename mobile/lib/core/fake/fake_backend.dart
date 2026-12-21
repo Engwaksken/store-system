@@ -157,6 +157,14 @@ class FakeBackend {
           return FakeResponse(200, _reports(userId, query));
         case ('GET', ['reports', 'catalog']):
           return FakeResponse(200, _reportCatalog(userId));
+        case ('GET', ['reports', final key, 'export']):
+          // Every report downloads the same sample file here; the server builds the real PDF / Excel / CSV.
+          if (key == 'project-cost' && !_can(userId, 'view_stock_value')) {
+            return FakeResponse(403, {'message': 'You cannot open this report.'});
+          }
+          return FakeResponse(200, null, 'application/pdf', utf8.encode(_samplePdf));
+        case ('GET', ['reports', 'stock']):
+          return FakeResponse(200, _stockReport(userId, query));
         case ('GET', ['reports', 'project-cost']):
           if (!_can(userId, 'view_stock_value')) return FakeResponse(403, {'message': 'You cannot open this report.'});
           return FakeResponse(200, _projectCostReport(query));
@@ -590,6 +598,13 @@ class FakeBackend {
       },
     ],
     'reports': [
+      {
+        'key': 'stock',
+        'title': 'Stock summary',
+        'description': 'Balances, minimum levels and stock value per item.',
+        'group': 'stock',
+        'icon': 'fa-boxes-stacked',
+      },
       if (_can(userId, 'view_stock_value'))
         {
           'key': 'project-cost',
@@ -603,6 +618,77 @@ class FakeBackend {
 
   @visibleForTesting
   Map<String, dynamic> debugProjectCostReport() => _projectCostReport(const {});
+
+  /// Same shape as the server's `GET /reports/stock`: one row per item, each opening the item; ?store_id narrows.
+  Map<String, dynamic> _stockReport(int userId, Map<String, dynamic> query) {
+    final storeId = int.tryParse('${query['store_id'] ?? ''}');
+    final value = _can(userId, 'view_stock_value');
+    final items = [..._items]..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+    final rows = [
+      for (final i in items)
+        () {
+          final onHand = storeId == null ? _totalOnHand(i['id'] as int) : (_balances[i['id']]?[storeId] ?? Decimal.zero);
+          return [
+            i['sku'],
+            i['name'],
+            i['category'],
+            i['unit'],
+            _fmtQty(onHand),
+            i['min_level'],
+            _isLow(i, null) ? 'LOW' : '',
+            if (value) ...[i['avg_cost'], (onHand * Decimal.parse(i['avg_cost'] as String)).toStringAsFixed(2)],
+          ];
+        }(),
+    ];
+    final low = rows.where((r) => r[6] == 'LOW').length;
+    final total = value ? rows.fold(Decimal.zero, (t, r) => t + Decimal.parse(r[8] as String)).toStringAsFixed(2) : null;
+    return {
+      'key': 'stock',
+      'title': 'Stock summary',
+      'description': 'Balances, minimum levels and stock value per item.',
+      'group': 'stock',
+      'note':
+          'Without a store filter, quantities are company-wide. Minimum level and LOW status always use company-wide stock.',
+      'columns': [
+        for (final l in ['SKU', 'Item', 'Category', 'Unit']) {'label': l, 'kind': 'text'},
+        {'label': 'On hand', 'kind': 'qty'},
+        {'label': 'Min level', 'kind': 'qty'},
+        {'label': 'Status', 'kind': 'badge'},
+        if (value) ...[
+          {'label': 'Avg cost (UGX)', 'kind': 'money'},
+          {'label': 'Stock value (UGX)', 'kind': 'money'},
+        ],
+      ],
+      'rows': rows,
+      'totals': {'8': ?total},
+      'links': {for (final (n, i) in items.indexed) '$n': '/item/${i['id']}'},
+      'kpis': [
+        {'key': 'items', 'label': 'Items', 'value': rows.length, 'format': 'count', 'tone': 'navy', 'icon': 'fa-boxes-stacked'},
+        {
+          'key': 'low',
+          'label': 'Below minimum level',
+          'value': low,
+          'format': 'count',
+          'tone': low > 0 ? 'bad' : '',
+          'icon': 'fa-triangle-exclamation',
+        },
+        if (total != null)
+          {'key': 'value', 'label': 'Stock value', 'value': total, 'format': 'money', 'tone': 'gold', 'icon': 'fa-coins'},
+      ],
+      'chart': null,
+      'card': {
+        'title': 1,
+        'subtitle': 0,
+        'badge': 6,
+        'figures': value ? [4, 5, 8] : [4, 5],
+      },
+      'filters': ['store'],
+      'generated_at': _now.toIso8601String(),
+      'web_url': 'https://example.test/reports/stock',
+      'export_path': '/reports/stock/export',
+      'options': {'stores': _stores, 'periods': const [], 'projects': const []},
+    };
+  }
 
   /// Same shape as the server's `GET /reports/project-cost`.
   Map<String, dynamic> _projectCostReport(Map<String, dynamic> query) {
