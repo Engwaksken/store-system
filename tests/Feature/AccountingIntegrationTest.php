@@ -233,6 +233,35 @@ class AccountingIntegrationTest extends TestCase
         $this->assertStringContainsString("Ledger 'Site Expenses' does not exist!", AccountingSync::where('status', 'failed')->value('last_error'));
     }
 
+    public function test_setup_checklist_ticks_off_as_the_admin_goes(): void
+    {
+        $done = fn () => collect(S::setupSteps(S::provider()))->where('done', true)->pluck('key')->all();
+        $this->actingAs($this->admin)->get(route('integrations.index'))->assertOk()
+            ->assertSee('Setup checklist')->assertSee('0 of 7 done')->assertSee('developer.intuit.com')->assertSee('developerselfservice.sageone.com')
+            ->assertSee(route('integrations.accounting.callback'));
+
+        $this->actingAs($this->admin)->put(route('integrations.accounting.update'), ['provider' => 'tally', 'host' => '192.168.1.20', 'port' => 9000, 'company' => 'Kemmy & Sons']);
+        $this->assertSame(['choose', 'details'], $done());
+        // Only the chosen package's guide is shown.
+        $this->actingAs($this->admin)->get(route('integrations.index'))->assertSee('Client/Server configuration')->assertDontSee('developerselfservice.sageone.com');
+
+        Http::fake(['192.168.1.20:9000*' => Http::response('<ENVELOPE><BODY><DATA><COLLECTION><COMPANY NAME="Kemmy &amp; Sons"/></COLLECTION></DATA></BODY></ENVELOPE>')]);
+        $this->actingAs($this->admin)->post(route('integrations.accounting.test'));
+        $this->assertContains('connect', $done());
+
+        // A new address must be tested again.
+        $this->actingAs($this->admin)->put(route('integrations.accounting.update'), ['provider' => 'tally', 'host' => '192.168.1.21', 'port' => 9000, 'company' => 'Kemmy & Sons']);
+        $this->assertNotContains('connect', $done());
+
+        S::markVerified();
+        foreach (['purchases_account' => 'Purchase Accounts', 'bank_account' => 'Stanbic Bank', 'expenses_account' => 'Site Expenses'] as $k => $v) {
+            S::put($k, $v);
+        }
+        AppSetting::put('acct_auto_sync', '1');
+        $this->assertSame(['choose', 'details', 'connect', 'accounts', 'map', 'auto'], $done());
+        $this->assertCount(7, collect(S::setupSteps('tally', 1))->where('done', true));
+    }
+
     public function test_only_admin_manages_accounting_and_command_respects_auto_sync(): void
     {
         $this->actingAs($this->accountant)->put(route('integrations.accounting.update'), ['provider' => 'tally'])->assertForbidden();

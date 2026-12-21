@@ -53,10 +53,15 @@ class AccountingIntegrationController extends Controller
         $provider = $data['provider'] ?? null;
         AppSetting::put('acct_provider', $provider);
         if ($provider) {
+            $address = fn () => [S::get('host', $provider), S::get('port', $provider), S::get('company', $provider)];
+            $wasAddress = $address();
             foreach (['client_id', 'environment', 'host', 'port', 'company', 'tax_rate_id'] as $k) {
                 if ($request->has($k)) {
                     S::put($k, isset($data[$k]) ? trim((string) $data[$k]) : null, $provider);
                 }
+            }
+            if ($address() !== $wasAddress) {
+                S::put('verified_at', null, $provider); // a new Tally address has not been tested yet
             }
             if (filled($data['client_secret'] ?? null)) {
                 S::putSecret('client_secret', trim($data['client_secret']), $provider);
@@ -108,6 +113,7 @@ class AccountingIntegrationController extends Controller
                 SageDriver::exchange((string) $request->query('code'), self::redirectUri());
             }
             $name = $this->sync->driver($pending['provider'])->test();
+            S::markVerified($pending['provider']);
         } catch (AccountingException $e) {
             return $this->back($e->getMessage(), false);
         }
@@ -138,6 +144,7 @@ class AccountingIntegrationController extends Controller
         } catch (AccountingException $e) {
             return $this->back($e->getMessage(), false);
         }
+        S::markVerified();
 
         return $this->back('Connection works: '.$name.'.');
     }
@@ -152,6 +159,7 @@ class AccountingIntegrationController extends Controller
             return $this->back($e->getMessage(), false);
         }
         S::put('accounts_cache', json_encode($accounts) ?: null);
+        S::markVerified();
 
         return $this->back(count($accounts).' accounts loaded. Choose them below and save.');
     }

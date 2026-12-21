@@ -1,5 +1,12 @@
 # Changelog
 
+## Accounting setup guide (21 Dec 2026)
+No migration.
+- *Integrations > Accounting* now shows a **setup checklist** (7 steps, ticked off from what is saved, with the next step
+  highlighted) and a **How to set it up** guide for the chosen package: QuickBooks Online, Sage or Tally, including this
+  site's exact redirect URI. A Tally connection counts as tested only after *Test connection* or *Load accounts*
+  succeeds; changing the Tally address clears it.
+
 ## Improvements: two-step sign-in, equipment, photo proof, offline app, accounting and more (20 Dec 2026)
 Run `php artisan migrate --force` (seven new migrations, `2026_12_20_000100` to `_000800`) and deploy the server
 before releasing the new app. Every change below is written to the activity log.

@@ -11,6 +11,65 @@
     ]" />
     <p class="hint">Supplier invoices that passed the three-way match (or whose exception was approved), supplier payments and cash expenses are sent to your accounting package, one way. Each document is sent once; the package stays the place for tax returns and the full ledger.</p>
 
+    @php($next = collect($acct['steps'])->firstWhere('done', false))
+    <section class="card setup-steps" aria-labelledby="acct-steps-h">
+        <h2 id="acct-steps-h">Setup checklist <span class="muted">{{ collect($acct['steps'])->where('done', true)->count() }} of {{ count($acct['steps']) }} done</span></h2>
+        <ol>
+            @foreach($acct['steps'] as $step)
+                <li class="{{ $step['done'] ? 'done' : ($step === $next ? 'next' : '') }}" data-step="{{ $step['key'] }}">
+                    <i class="fas {{ $step['done'] ? 'fa-circle-check' : ($step === $next ? 'fa-circle-arrow-right' : 'fa-circle') }}" aria-hidden="true"></i>
+                    <div><strong>{{ $step['title'] }}</strong>
+                        <span class="sr-only">{{ $step['done'] ? '(done)' : ($step === $next ? '(next step)' : '(to do)') }}</span>
+                        @unless($step['done'])<span class="hint">{{ $step['hint'] }}</span>@endunless</div>
+                </li>
+            @endforeach
+        </ol>
+        @unless($next)<p class="text-ok"><i class="fas fa-circle-check"></i> All set. Documents are sent as they are approved; check the sync log for any failures.</p>@endunless
+    </section>
+
+    <details class="card setup-guide" @if(! $acct['ready']) open @endif>
+        <summary><strong>How to set it up{{ $current ? ': '.$providers[$current] : '' }}</strong></summary>
+        @if(! $current || $current === 'quickbooks')
+            <h3>QuickBooks Online</h3>
+            <ol>
+                <li>Sign in at <strong>developer.intuit.com</strong> with an Intuit account and open <em>Dashboard → Create an app</em>. Choose <em>QuickBooks Online and Payments</em> and tick the <em>Accounting</em> scope.</li>
+                <li>Open <em>Keys &amp; credentials</em>. Use the <em>Development</em> keys to try it on Intuit's sandbox company first; the <em>Production</em> keys appear after Intuit's short app questionnaire.</li>
+                <li>Under <em>Redirect URIs</em> add exactly: <code>{{ $acct['redirect_uri'] }}</code> (Production keys need this site on <code>https://</code>).</li>
+                <li>Here, choose QuickBooks Online, paste the <em>Client ID</em> and <em>Client secret</em>, set <em>Environment</em> to match the keys (Sandbox or Production) and press Save.</li>
+                <li>Press <em>Connect QuickBooks Online</em>, sign in as a QuickBooks admin, pick the company and approve.</li>
+                <li>Suppliers are created as Vendors in QuickBooks the first time one of their invoices is sent; an existing vendor with the same name is reused.</li>
+            </ol>
+        @endif
+        @if(! $current || $current === 'sage')
+            <h3>Sage Business Cloud Accounting</h3>
+            <ol>
+                <li>Sign in at <strong>developerselfservice.sageone.com</strong> and press <em>Create App</em>.</li>
+                <li>Give it a name and contact e-mail, and set the <em>Callback URL</em> to exactly: <code>{{ $acct['redirect_uri'] }}</code></li>
+                <li>Copy the <em>Client ID</em> and <em>Client Secret</em> it shows, paste them here (after choosing Sage) and press Save.</li>
+                <li>Optional: if your invoices carry VAT, enter Sage's <em>Tax rate ID</em> (for example <code>GB_STANDARD</code>); leave it empty otherwise.</li>
+                <li>Press <em>Connect Sage Business Cloud Accounting</em>, sign in to Sage and approve. The account's lead business is used.</li>
+                <li>For the bank or cash account, choose one of the entries starting <em>Bank:</em>. Suppliers are created as Sage supplier contacts when first needed.</li>
+            </ol>
+        @endif
+        @if(! $current || $current === 'tally')
+            <h3>TallyPrime / Tally.ERP 9</h3>
+            <ol>
+                <li>On the computer that runs Tally: in <strong>TallyPrime</strong> open <em>Help (F1) → Settings → Connectivity → Client/Server configuration</em>; in <strong>Tally.ERP 9</strong> open <em>F12 Configure → Advanced Configuration</em>.</li>
+                <li>Set <em>TallyPrime acts as</em> (or <em>Tally.ERP 9 is acting as</em>) to <strong>Both</strong>, set <em>Port</em> to <strong>9000</strong>, accept, and restart Tally.</li>
+                <li>Allow incoming connections on that port in the Windows firewall of the Tally computer. This server must reach it on the office network or over a VPN; Tally on someone's laptop at home will not work.</li>
+                <li>Keep Tally open with the company loaded whenever documents should be sent. Sending fails (and is retried) while Tally is closed.</li>
+                <li>Here, choose Tally and enter the computer's name or IP (for example <code>192.168.1.20</code>), the port and the company name <strong>exactly</strong> as Tally shows it. Save, then press <em>Test connection</em>.</li>
+                <li>Mapping uses ledger names. The purchases ledger should sit under <em>Purchase Accounts</em>, the bank or cash ledger under <em>Bank Accounts</em> or <em>Cash-in-Hand</em>, and the site expenses ledger under <em>Indirect</em> or <em>Direct Expenses</em>. Supplier ledgers are created under <em>Sundry Creditors</em> automatically.</li>
+            </ol>
+        @endif
+        <h3>For every package</h3>
+        <ul>
+            <li>Automatic sync needs the server's scheduler running (<code>php artisan schedule:run</code> every minute, see the deployment guide). <em>Sync now</em> works without it.</li>
+            <li>Only supplier invoices that passed the three-way match (or whose exception was approved), supplier payments and expenses are sent, each once. Nothing is read back from the package.</li>
+            <li>If a document fails, the package's own message appears in the sync log. Fix the cause in the package (for example a missing ledger) and press <em>Retry</em>.</li>
+        </ul>
+    </details>
+
     <form method="POST" action="{{ route('integrations.accounting.update') }}" class="settings-pane" autocomplete="off" data-acct-form>
         @csrf @method('PUT')
         <fieldset><legend>Accounting package</legend>

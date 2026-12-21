@@ -80,6 +80,7 @@ Stock is only deducted when the storekeeper issues. Approval reserves nothing.
 - **Activity log**: who did what and when.
 - **Settings > Security**: which roles must use two-step sign-in, and whether a delivery-note photo is required on receipts.
 - **Integrations**: SMS / WhatsApp alerts and the accounting package (QuickBooks, Sage or Tally). See `docs/DEPLOYMENT.md` §11.
+  The accounting tab starts with a setup checklist and step-by-step instructions for the chosen package.
   The accounting tab shows every document sent, with the package's own error if one failed, and a *Retry* button.
 - **System health**: whether backups, scheduled jobs and the server are working, and any unexpected errors.
   *Mark fixed* once dealt with; it comes back only if it happens again.

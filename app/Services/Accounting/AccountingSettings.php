@@ -101,6 +101,52 @@ class AccountingSettings
         return self::provider() !== null && self::connected() && self::mapped();
     }
 
+    /** Records that the package answered (test, sign-in or account list), so the setup checklist can tick it off. */
+    public static function markVerified(?string $provider = null): void
+    {
+        self::put('verified_at', now()->toIso8601String(), $provider);
+    }
+
+    /**
+     * The setup checklist on the Accounting tab, in order: [key, title, hint, done].
+     * Each step is worked out from what is saved, so it ticks itself off as the admin goes.
+     */
+    public static function setupSteps(?string $provider, int $synced = 0): array
+    {
+        $oauth = in_array($provider, ['quickbooks', 'sage'], true);
+        $name = $provider ? self::PROVIDERS[$provider] : 'the package';
+        $credentials = match (true) {
+            $oauth => (bool) (self::get('client_id', $provider) && self::secret('client_secret', $provider)),
+            $provider === 'tally' => (bool) (self::get('host', $provider) && self::get('company', $provider)),
+            default => false,
+        };
+        $reached = $provider && ($oauth ? self::connected($provider) : (self::get('verified_at', $provider) || self::get('accounts_cache', $provider)));
+        $mapped = $provider && self::mapped($provider);
+        $loaded = $provider && (json_decode((string) self::get('accounts_cache', $provider), true) || $mapped);
+
+        $steps = [
+            ['choose', 'Choose the accounting package', 'Tick QuickBooks, Sage or Tally under "Accounting package" and press Save.', $provider !== null],
+            ['details', match (true) {
+                $oauth => 'Create the '.$name.' app and save its keys',
+                $provider === 'tally' => 'Turn on Tally\'s XML server and save its address',
+                default => 'Save the connection details',
+            }, match (true) {
+                $oauth => 'Paste the client ID and client secret from the developer site and press Save. See "How to set it up" below.',
+                $provider === 'tally' => 'Enter the Tally computer\'s name or IP, the port and the company name exactly as in Tally, then Save.',
+                default => 'Shown once the package is chosen.',
+            }, $credentials],
+            ['connect', $oauth ? 'Connect and approve access' : 'Test the connection',
+                $oauth ? 'Press "Connect '.$name.'", sign in and approve. You come back here when it is done.'
+                    : 'Press "Test connection". Tally must be open with the company loaded.', (bool) $reached],
+            ['accounts', 'Load the accounts', 'Press "Load accounts" to fetch the chart of accounts'.($provider === 'tally' ? ' (ledgers)' : '').' so you can pick from a list.', (bool) $loaded],
+            ['map', 'Map the three accounts', 'Choose the purchases, bank or cash, and site expenses accounts, then Save.', (bool) $mapped],
+            ['auto', 'Set the start date and turn on automatic sync', 'Documents dated before the start date are never sent. Tick "Send automatically every 15 minutes" and Save.', self::autoSync()],
+            ['first', 'Send the first document', 'Press "Sync now" or wait for the next automatic run, then check the sync log below.', $synced > 0],
+        ];
+
+        return array_map(fn ($s) => array_combine(['key', 'title', 'hint', 'done'], $s), $steps);
+    }
+
     /** Data for the Accounting tab of the Integrations page. */
     public static function viewData(): array
     {
@@ -117,10 +163,13 @@ class AccountingSettings
             ];
         }
         $syncs = $provider ? AccountingSync::where('provider', $provider) : null;
+        $counts = $syncs ? ['synced' => (clone $syncs)->where('status', 'synced')->count(), 'failed' => (clone $syncs)->where('status', 'failed')->count()] : ['synced' => 0, 'failed' => 0];
 
         return ['acct' => [
+            'steps' => self::setupSteps($provider, $counts['synced']),
+            'redirect_uri' => route('integrations.accounting.callback'),
             'provider' => $provider, 'per' => $per, 'ready' => self::ready(), 'auto' => self::autoSync(), 'sync_from' => self::syncFrom(),
-            'counts' => $syncs ? ['synced' => (clone $syncs)->where('status', 'synced')->count(), 'failed' => (clone $syncs)->where('status', 'failed')->count()] : ['synced' => 0, 'failed' => 0],
+            'counts' => $counts,
             'log' => $provider ? AccountingSync::with('syncable')->where('provider', $provider)->latest('updated_at')->limit(30)->get() : collect(),
             'pending' => $provider && self::ready() ? app(AccountingSyncService::class)->pendingCount() : null,
         ]];
