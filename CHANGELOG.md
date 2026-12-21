@@ -1,5 +1,18 @@
 # Changelog
 
+## Web reports: charts, links to records, cards on a phone (21 Dec 2026)
+No migration.
+- A chart above the table where it helps (`App\Reports\RankedChart`, one series, highest first, top 10 with the rest
+  counted below): net material cost by project, cash expenses by category, budget used per cost code, most used BOQ
+  lines, open commitments by project, most used against the BOQ (wastage), biggest losses (with stock value), and
+  on-time delivery lowest first (supplier scorecard). Flags (over budget, poor...) are labelled badges. The stock
+  summary, movement ledger, pending approvals and reorder suggestions have no chart: their stat cards already say it,
+  and quantities of different items do not add up.
+- The name in each row opens its record when the person may open it: items, requests, purchase orders, claims and
+  suppliers. Links are screen only; Excel, PDF and CSV are unchanged.
+- On a phone, report rows show as cards (the name as the card title); *Show as table* brings back the scrolling table
+  and is remembered.
+
 ## Reports defined once for web and app; Project budget vs cost on the phone (21 Dec 2026)
 No migration. Needs the new app build for the phone part.
 - Reports can now be defined once (`App\Reports\Report`): rows, totals, headline figures, a chart for the app and a

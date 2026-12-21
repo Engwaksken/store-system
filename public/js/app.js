@@ -278,7 +278,7 @@
         var own = root.closest && root.closest('table');          // a row added by addLine()
         if (own) { tables.push(own); }
         tables.forEach(function (table) {
-            if (table.matches('.report-table, [data-no-stack]') || !table.tHead || table.tHead.rows.length !== 1) { return; }
+            if (table.matches('.report-table:not([data-stack]), [data-no-stack]') || !table.tHead || table.tHead.rows.length !== 1) { return; }
             var heads = Array.prototype.slice.call(table.tHead.rows[0].cells);
             // Two columns fit a phone as they are, except line editors with their wide item list.
             if (heads.length < (table.classList.contains('line-table') ? 2 : 3) || heads.some(function (h) { return h.colSpan > 1; })) { return; }
@@ -324,11 +324,39 @@
         });
     }
 
+    /* ---------- Reports on a phone: cards by default, a scrolling table on request (remembered) ---------- */
+    function initReportView(root) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-report-view]'), function (btn) {
+            var card = btn.closest('.report-table-card');
+            var table = card && card.querySelector('table.report-table[data-stack]');
+            if (!table || !table.classList.contains('stack')) { return; }
+            var label = btn.querySelector('span');
+            var icon = btn.querySelector('i');
+            function apply(asTable) {
+                table.classList.toggle('stack', !asTable);
+                card.classList.toggle('report-as-table', asTable);
+                btn.setAttribute('aria-pressed', asTable ? 'true' : 'false');
+                label.textContent = asTable ? 'Show as cards' : 'Show as table';
+                icon.className = 'fas ' + (asTable ? 'fa-id-card' : 'fa-table');
+            }
+            var saved = null;
+            try { saved = window.localStorage.getItem('report-view'); } catch (e) { /* storage blocked */ }
+            apply(saved === 'table');
+            btn.hidden = false;
+            btn.addEventListener('click', function () {
+                var asTable = table.classList.contains('stack');
+                apply(asTable);
+                try { window.localStorage.setItem('report-view', asTable ? 'table' : 'cards'); } catch (e) { /* storage blocked */ }
+            });
+        });
+    }
+
     function enhance(root) {
         addPasswordToggles(root);
         addMoneyFormat(root);
         addPlaceholders(root);
         labelTables(root);
+        initReportView(root);
     }
 
     /* ---------- Flash messages ---------- */

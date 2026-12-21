@@ -65,13 +65,17 @@
     <div class="report-table-bar">
         <span><strong>{{ number_format($rowCount) }}</strong> {{ \Illuminate\Support\Str::plural('row', $rowCount) }}</span>
         @if($money)<span class="muted">Amounts in {{ currency() }}</span>@endif
+        @if($rowCount)<button type="button" class="btn small secondary report-view-toggle" data-report-view aria-pressed="false" hidden><i class="fas fa-table" aria-hidden="true"></i> <span>Show as table</span></button>@endif
     </div>
     <div class="report-scroll" data-pager-anchor>
-        <table class="data-table report-table" data-paginate="25">
-            <thead><tr>@foreach($headers as $i => $h)<th scope="col" @class(['num' => in_array($i, $numeric) || in_array($i, $percentCols)])>{{ $h }}</th>@endforeach</tr></thead>
+        <table class="data-table report-table" data-paginate="25" data-stack>
+            <thead><tr>@foreach($headers as $i => $h)<th scope="col" @class(['num' => in_array($i, $numeric) || in_array($i, $percentCols)]) @if($i === ($titleCol ?? 0)) data-cell="title" @endif>{{ $h }}</th>@endforeach</tr></thead>
             <tbody>
-            @forelse($rows as $r)
+            @forelse($rows as $ri => $r)
                 <tr>@foreach($r as $i => $v)
+                    @if($i === ($titleCol ?? 0) && isset($links[$ri]))
+                        <td><a href="{{ $links[$ri] }}">{{ $v }}</a></td>
+                    @else
                     @if(in_array($i, $numeric))
                         <td @class(['num', 'neg' => is_numeric($v) && $v < 0])>{{ is_numeric($v) ? (in_array($i, $money) ? ugx($v) : qty($v)) : $v }}</td>
                     @elseif(in_array($i, $percentCols))
@@ -83,6 +87,7 @@
                         <td>@if($v !== '' && $v !== null)<span class="badge {{ $badgeTone($v) }}">{{ $v === strtolower($v) ? ucfirst(str_replace('_', ' ', $v)) : $v }}</span>@endif</td>
                     @else
                         <td>{{ $v }}</td>
+                    @endif
                     @endif
                 @endforeach</tr>
             @empty

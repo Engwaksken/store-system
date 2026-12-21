@@ -24,12 +24,15 @@ class ReportResult
     /** @var list<int> */
     public array $percent;
 
+    /** @var array<int, string> row index => URL of the record the row is about (screen only, never exported) */
+    public array $links = [];
+
     /** @var list<int> */
     public array $badge;
 
     /**
      * @param  list<string>  $headers
-     * @param  iterable<int, list<mixed>>  $rows
+     * @param  iterable<int, array<int|string, mixed>>  $rows  each row may carry a "_link" (see $links)
      * @param  list<int>  $numeric  right-aligned number columns (quantities unless also in $money)
      * @param  list<int>  $totals  columns summed into the footer
      * @param  list<string>  $filters  filter fields offered: project, store, item, type, dates
@@ -38,6 +41,7 @@ class ReportResult
      * @param  array<string, mixed>|null  $chart  portable chart for the app: key, title, subtitle, type (bar|column|donut), format, series[label, value, tone]
      * @param  array{view: string, data: array<string, mixed>}|null  $webChart  richer chart partial for the web page
      * @param  array{title: int, subtitle?: int, badge?: int, status?: int, figures: list<int>}|null  $card  how the app shows a row as a card (column indexes)
+     * @param  int  $titleCol  the column that names the row: the card title on a phone, and the link to the record
      */
     public function __construct(
         public string $title,
@@ -52,8 +56,22 @@ class ReportResult
         public ?array $chart = null,
         public ?array $webChart = null,
         public ?array $card = null,
+        public int $titleCol = 0,
     ) {
-        $this->rows = collect($rows)->values();
+        // A row may carry '_link': the record it is about. It is lifted out so exports and the API never see it.
+        $this->rows = collect($rows)->values()->map(function ($r, $i) {
+            if (array_key_exists('_link', $r)) {
+                if ($r['_link']) {
+                    $this->links[$i] = $r['_link'];
+                }
+                unset($r['_link']);
+            }
+
+            return array_values($r);
+        });
+        if ($card !== null) {
+            $this->titleCol = $card['title'];
+        }
         foreach ($totals as $i) {
             $this->sum[$i] = $this->rows->reduce(fn ($c, $r) => bcadd($c, (string) ($r[$i] ?: '0'), 2), '0');
         }

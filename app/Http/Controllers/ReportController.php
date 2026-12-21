@@ -15,6 +15,7 @@ use App\Models\StockMovement;
 use App\Models\StockReturnLine;
 use App\Models\Store;
 use App\Reports\ProjectCostReport;
+use App\Reports\RankedChart;
 use App\Reports\ReportExport;
 use App\Reports\ReportResult;
 use App\Services\InsightsService;
@@ -79,8 +80,10 @@ class ReportController extends Controller
         Gate::authorize('view-reports');
         $showValue = Gate::allows('view-stock-value');
         $storeId = $request->filled('store_id') ? $request->integer('store_id') : null;
-        $rows = InventoryItem::with('category', 'unit', 'balances')->orderBy('name')->get()->map(function ($i) use ($showValue, $storeId) {
+        $linkItems = Gate::allows('view-stock');
+        $rows = InventoryItem::with('category', 'unit', 'balances')->orderBy('name')->get()->map(function ($i) use ($showValue, $storeId, $linkItems) {
             $row = [$i->sku, $i->name, $i->category->name, $i->unit->abbreviation, $i->onHand($storeId), (string) $i->min_level, $i->isLowStock() ? 'LOW' : ''];
+            $row['_link'] = $linkItems ? route('items.show', $i) : null;
             if ($showValue) {
                 $row[] = (string) $i->avg_cost;
                 $row[] = bcmul($i->onHand($storeId), (string) $i->avg_cost, 2);
@@ -93,7 +96,7 @@ class ReportController extends Controller
             array_push($headers, 'Avg cost ('.currency().')', 'Stock value ('.currency().')');
         }
 
-        return $this->respond($request, 'Stock summary', $headers, $rows, numeric: [4, 5, 7, 8], totals: $showValue ? [8] : [], money: [7, 8], filters: ['store'],
+        return $this->respond($request, 'Stock summary', $headers, $rows, numeric: [4, 5, 7, 8], totals: $showValue ? [8] : [], money: [7, 8], filters: ['store'], titleCol: 1,
             note: 'Without a store filter, quantities are company-wide. Minimum level and LOW status always use company-wide stock.');
     }
 
@@ -114,7 +117,8 @@ class ReportController extends Controller
             ->tap(fn ($q) => $this->dateRange($q, $request, 'created_at'));
         $total = (clone $q)->count();
         // Latest $limit movements, listed oldest first so the running balance reads downwards.
-        $rows = $q->orderByDesc('id')->limit($limit)->get()->reverse()->map(function ($m) use ($showCost) {
+        $linkItems = Gate::allows('view-stock');
+        $rows = $q->orderByDesc('id')->limit($limit)->get()->reverse()->map(function ($m) use ($showCost, $linkItems) {
             $row = [
                 $m->created_at?->format('Y-m-d H:i') ?? '', $m->store?->code ?? '#'.$m->store_id, $m->item?->sku ?? '#'.$m->item_id, $m->item?->name ?? '(deleted item)',
                 $m->movement_type, (string) $m->qty_delta, (string) $m->balance_after,
@@ -123,7 +127,8 @@ class ReportController extends Controller
                 $row[] = (string) $m->unit_cost;
             }
 
-            return [...$row, $m->project?->code ?? '', strtoupper(str_replace('_', ' ', (string) $m->source_type)).' #'.$m->source_id, $m->actor?->name ?? ''];
+            return [...$row, $m->project?->code ?? '', strtoupper(str_replace('_', ' ', (string) $m->source_type)).' #'.$m->source_id, $m->actor?->name ?? '',
+                '_link' => $linkItems && $m->item ? route('items.show', $m->item_id) : null];
         });
         $headers = ['Date', 'Store', 'SKU', 'Item', 'Type', 'Qty change', 'Store balance after'];
         if ($showCost) {
@@ -136,7 +141,7 @@ class ReportController extends Controller
             : null;
 
         return $this->respond($request, 'Stock movement ledger', $headers,
-            $rows, numeric: $showCost ? [5, 6, 7] : [5, 6], filters: ['store', 'item', 'project', 'type', 'dates'], money: $showCost ? [7] : [], note: $note);
+            $rows, numeric: $showCost ? [5, 6, 7] : [5, 6], filters: ['store', 'item', 'project', 'type', 'dates'], money: $showCost ? [7] : [], note: $note, titleCol: 3);
     }
 
     public function pending(Request $request)
@@ -149,6 +154,7 @@ class ReportController extends Controller
                 $r->request_no, 'v'.$r->version, $r->project->code, $r->requester->name, $r->status->label(),
                 $r->status === RequestStatus::Submitted ? ($r->projectManager?->name ?? '-') : ($r->status === RequestStatus::PmApproved ? 'Overall Manager' : 'Storekeeper'),
                 $r->submitted_at?->format('Y-m-d H:i') ?? '', $r->submitted_at ? (string) $r->submitted_at->diffInDays(now(), true) : '',
+                '_link' => route('requests.show', $r),
             ]);
 
         return $this->respond($request, 'Pending approvals & issues', ['Request', 'Ver.', 'Project', 'Requester', 'Status', 'Waiting on', 'Submitted', 'Days waiting'], $rows, numeric: [7]);
@@ -184,8 +190,10 @@ class ReportController extends Controller
             return [$r->code, $r->project_name, $r->sku, $r->item_name, bcadd((string) $r->qty, '0', 3), $v, $rq, $rv, bcsub($v, $rv, 2)];
         });
 
+        $chart = RankedChart::make('issued_by_project', 'Net material cost by project', 'Issued less returned, highest first', $this->sumBy($rows, 0, 8, sub: 1), 'money');
+
         return $this->respond($request, 'Materials issued by project', ['Project', 'Project name', 'SKU', 'Item', 'Qty issued', 'Issued value', 'Qty returned', 'Returned value', 'Net cost ('.currency().')'],
-            $rows, numeric: [4, 5, 6, 7, 8], totals: [5, 7, 8], filters: ['project', 'dates'], money: [5, 7, 8],
+            $rows, numeric: [4, 5, 6, 7, 8], totals: [5, 7, 8], filters: ['project', 'dates'], money: [5, 7, 8], titleCol: 3, chart: $chart,
             note: 'Returns are credited at the cost on the original voucher. Returns dated outside the filter period are not shown.');
     }
 
@@ -202,8 +210,10 @@ class ReportController extends Controller
             ->selectRaw('projects.code, projects.name as project_name, expense_categories.name as category, COUNT(*) as n, SUM(expenses.amount) as total');
         $rows = $q->get()->map(fn ($r) => [$r->code, $r->project_name, $r->category, (string) $r->n, bcadd((string) $r->total, '0', 2)]);
 
+        $chart = RankedChart::make('expenses_by_category', 'Cash expenses by category', 'All projects in this report, highest first', $this->sumBy($rows, 2, 4), 'money');
+
         return $this->respond($request, 'Cash expenses by project', ['Project', 'Project name', 'Category', 'Entries', 'Amount ('.currency().')'],
-            $rows, numeric: [3, 4], totals: [4], filters: ['project', 'dates'], money: [4]);
+            $rows, numeric: [3, 4], totals: [4], filters: ['project', 'dates'], money: [4], titleCol: 2, chart: $chart);
     }
 
     public function projectCost(Request $request, ProjectCostReport $report)
@@ -221,10 +231,19 @@ class ReportController extends Controller
         $rows = $projects->flatMap(fn ($p) => $costs->byCostCode($p)->map(fn ($r) => [
             $p->code, $r->label, $r->budget, $r->materials, $r->expenses, $r->actual, $r->committed, $r->variance,
             $r->pct === null ? '' : $r->pct.'%', strtoupper($r->flag === 'ok' ? '' : $r->flag),
-        ]));
+        ]))->values();
+        $items = [];
+        foreach ($rows as $r) {
+            if ($r[8] !== '') {
+                $items[] = ['label' => $r[0], 'sub' => $r[1], 'value' => rtrim($r[8], '%'), 'flag' => ['OVER' => 'bad', 'WARN' => 'warn'][$r[9]] ?? '',
+                    'tip' => [['Budget', ugx($r[2])], ['Actual', ugx($r[5])], ['Committed', ugx($r[6])]]];
+            }
+        }
+        $chart = RankedChart::make('cost_code_used', 'Budget used per cost code', 'Actual + committed as a share of the cost code\'s budget, highest first',
+            $items, 'percent', ref: 100, refLabel: 'Budget (100%)', flagText: ['bad' => 'Over budget', 'warn' => 'Near budget']);
 
         return $this->respond($request, 'Budget vs committed vs actual by cost code', ['Project', 'Cost code', 'Budget', 'Materials', 'Expenses', 'Actual', 'Committed', 'Variance', 'Used', 'Flag'],
-            $rows, numeric: [2, 3, 4, 5, 6, 7], totals: [2, 3, 4, 5, 6, 7], filters: ['project'], money: [2, 3, 4, 5, 6, 7],
+            $rows, numeric: [2, 3, 4, 5, 6, 7], totals: [2, 3, 4, 5, 6, 7], filters: ['project'], money: [2, 3, 4, 5, 6, 7], titleCol: 1, chart: $chart,
             note: 'Variance = budget - (actual + committed). Materials are allocated through the BOQ line chosen on the material request; issues without a BOQ line appear as Unallocated.');
     }
 
@@ -235,10 +254,16 @@ class ReportController extends Controller
         $rows = $projects->flatMap(fn ($p) => $costs->boqConsumption($p)->map(fn ($r) => [
             $p->code, $r->boq->ref, $r->boq->description, $r->boq->costCode->code, (string) $r->boq->qty, $r->boq->unit,
             (string) $r->boq->amount, $r->consumed_value, $r->pct === null ? '' : $r->pct.'%',
-        ]));
+        ]))->values();
+        $chart = RankedChart::make('boq_used', 'Most used BOQ lines', 'Materials used as a share of each line\'s BOQ amount, highest first',
+            $rows->filter(fn ($r) => $r[8] !== '')->map(fn ($r) => [
+                'label' => $r[0].' '.$r[1], 'sub' => $r[2], 'value' => rtrim($r[8], '%'),
+                'flag' => (float) rtrim($r[8], '%') > 100 ? 'bad' : ((float) rtrim($r[8], '%') >= ProjectCostService::WARN_PCT ? 'warn' : ''),
+                'tip' => [['BOQ amount', ugx($r[6])], ['Materials used', ugx($r[7])]],
+            ])->values()->all(), 'percent', ref: 100, refLabel: 'BOQ amount (100%)', flagText: ['bad' => 'Over BOQ', 'warn' => 'Near BOQ']);
 
         return $this->respond($request, 'Material consumption per BOQ line', ['Project', 'Ref', 'Description', 'Cost code', 'BOQ qty', 'Unit', 'BOQ amount', 'Materials used (net)', 'Used'],
-            $rows, numeric: [4, 6, 7], totals: [6, 7], filters: ['project'], money: [6, 7]);
+            $rows, numeric: [4, 6, 7], totals: [6, 7], filters: ['project'], money: [6, 7], titleCol: 2, chart: $chart);
     }
 
     /** Open commitments: approved POs not fully received, and approved claims not yet paid. */
@@ -247,13 +272,17 @@ class ReportController extends Controller
         Gate::authorize('view-finance-reports');
         $pos = PurchaseOrder::with('project', 'supplier', 'costCode', 'lines')->whereIn('status', PurchaseOrder::RECEIVABLE)->whereNotNull('project_id')
             ->tap(fn ($q) => $this->scopeProjects($q, $request, 'project_id'))->orderBy('id')->get()
-            ->map(fn ($po) => [$po->project->code, 'Purchase order', $po->po_no, $po->supplier->name, $po->costCode?->code ?? '', $po->order_date->format('Y-m-d'), $po->openValue()]);
+            ->map(fn ($po) => [$po->project->code, 'Purchase order', $po->po_no, $po->supplier->name, $po->costCode?->code ?? '', $po->order_date->format('Y-m-d'), $po->openValue(),
+                '_link' => Gate::allows('view-po', $po) ? route('pos.show', $po) : null]);
         $claims = ExpenseClaim::with('project', 'claimant', 'costCode')->where('status', 'approved')
             ->tap(fn ($q) => $this->scopeProjects($q, $request, 'project_id'))->orderBy('id')->get()
-            ->map(fn ($c) => [$c->project->code, 'Approved claim', $c->claim_no, $c->claimant->name, $c->costCode?->code ?? '', $c->incurred_on->format('Y-m-d'), (string) $c->amount]);
+            ->map(fn ($c) => [$c->project->code, 'Approved claim', $c->claim_no, $c->claimant->name, $c->costCode?->code ?? '', $c->incurred_on->format('Y-m-d'), (string) $c->amount,
+                '_link' => Gate::allows('view-claim', $c) ? route('claims.show', $c) : null]);
+        $rows = $pos->concat($claims)->sortBy(fn ($r) => $r[0])->values();
+        $chart = RankedChart::make('commitments_by_project', 'Open commitments by project', 'Open purchase orders and approved claims not yet paid, highest first', $this->sumBy($rows, 0, 6), 'money');
 
         return $this->respond($request, 'Open commitments', ['Project', 'Type', 'Document', 'Supplier / claimant', 'Cost code', 'Date', 'Open value ('.currency().')'],
-            $pos->concat($claims)->sortBy(fn ($r) => $r[0])->values(), numeric: [6], totals: [6], filters: ['project'], money: [6]);
+            $rows, numeric: [6], totals: [6], filters: ['project'], money: [6], titleCol: 2, chart: $chart);
     }
 
     // ---------------------------------------------------------------- insights
@@ -262,13 +291,20 @@ class ReportController extends Controller
     {
         Gate::authorize('view-finance-reports');
         $ids = Project::query()->tap(fn ($q) => $this->scopeProjects($q, $request, 'projects.id'))->pluck('id')->all();
+        $linkItems = Gate::allows('view-stock');
         $rows = $insights->wastage($ids)->map(fn ($r) => [
             $r->project->code, $r->item->sku, $r->item->name, $r->item->unit->abbreviation, $r->boq_qty ?? '', $r->issued, $r->returned, $r->net,
             $r->variance ?? '', $r->pct === null ? '' : $r->pct.'%', $r->net_value, $r->flag,
-        ]);
+            '_link' => $linkItems ? route('items.show', $r->item) : null,
+        ])->values();
+        $chart = RankedChart::make('wastage_used', 'Most used against the BOQ', 'Net use as a share of the BOQ quantity, highest first (items in the BOQ only)',
+            $rows->filter(fn ($r) => $r[9] !== '')->map(fn ($r) => [
+                'label' => $r[0], 'sub' => $r[2], 'value' => rtrim($r[9], '%'), 'flag' => ['OVER' => 'bad', 'NEAR' => 'warn'][$r[11]] ?? '',
+                'tip' => [['BOQ qty', qty($r[4]).' '.$r[3]], ['Net used', qty($r[7]).' '.$r[3]]],
+            ])->values()->all(), 'percent', ref: 100, refLabel: 'BOQ quantity (100%)', flagText: ['bad' => 'Over', 'warn' => 'Near']);
 
         return $this->respond($request, 'Wastage: issued vs BOQ', ['Project', 'SKU', 'Item', 'Unit', 'BOQ qty', 'Issued', 'Returned', 'Net used', 'Over / (under) BOQ', 'Used', 'Net value ('.currency().')', 'Flag'],
-            $rows, numeric: [4, 5, 6, 7, 8, 10], totals: [10], filters: ['project'], money: [10],
+            $rows, numeric: [4, 5, 6, 7, 8, 10], totals: [10], filters: ['project'], money: [10], titleCol: 2, chart: $chart,
             note: 'OVER: net use more than '.InsightsService::WASTAGE_TOLERANCE_PCT.'% above the BOQ. NEAR: 90% of the BOQ used. NOT IN BOQ: issued to the project but no BOQ line names the item. '
                 .'Compare against progress on site: 80% used on a job 40% done is a warning even without a flag. BOQ lines count when they are linked to a stock item; a BOQ unit that matches one of the item\'s units (e.g. t for steel) is converted.');
     }
@@ -278,9 +314,15 @@ class ReportController extends Controller
         Gate::authorize('view-stock-ledger');
         [$from, $to] = ListPage::rangeFor($request);
         $showValue = Gate::allows('view-stock-value');
+        $linkItems = Gate::allows('view-stock');
         $rows = $insights->shrinkage($request->filled('store_id') ? $request->integer('store_id') : null, $from, $to)->map(fn ($r) => array_merge([
             $r->store->code, $r->item->sku, $r->item->name, $r->item->unit->abbreviation, $r->count_loss, $r->count_gain, $r->write_off, $r->added, $r->net, $r->events,
-        ], $showValue ? [$r->net_value] : [], [$r->flag]));
+        ], $showValue ? [$r->net_value] : [], [$r->flag], ['_link' => $linkItems ? route('items.show', $r->item) : null]))->values();
+        // Value is the only measure that adds up across items; without it there is no chart.
+        $chart = $showValue ? RankedChart::make('losses', 'Biggest losses', 'Net value lost per store and item, largest first',
+            $rows->filter(fn ($r) => (float) $r[10] < 0)->map(fn ($r) => [
+                'label' => $r[0], 'sub' => $r[2], 'value' => ltrim((string) $r[10], '-'), 'tip' => [['Net quantity', qty($r[8]).' '.$r[3]], ['Events', (string) $r[9]]],
+            ])->values()->all(), 'money') : null;
         $headers = ['Store', 'SKU', 'Item', 'Unit', 'Count losses', 'Count gains', 'Written off', 'Added by hand', 'Net', 'Events'];
         if ($showValue) {
             $headers[] = 'Net value ('.currency().')';
@@ -288,7 +330,7 @@ class ReportController extends Controller
         $headers[] = 'Flag';
 
         return $this->respond($request, 'Stock losses', $headers, $rows, numeric: $showValue ? [4, 5, 6, 7, 8, 9, 10] : [4, 5, 6, 7, 8, 9], totals: $showValue ? [10] : [],
-            filters: ['store', 'dates'], money: $showValue ? [10] : [],
+            filters: ['store', 'dates'], money: $showValue ? [10] : [], titleCol: 2, chart: $chart,
             note: 'Count losses and gains come from approved stock counts; written off and added by hand are manual adjustments. Value at today\'s average cost. Repeated losses on the same item or store deserve a closer look.');
     }
 
@@ -296,13 +338,21 @@ class ReportController extends Controller
     {
         Gate::authorize('view-finance-reports');
         [$from, $to] = ListPage::rangeFor($request);
+        $linkSuppliers = Gate::allows('view-suppliers');
         $rows = $insights->supplierScorecard($from, $to)->map(fn ($r) => [
             $r->supplier->code, $r->supplier->name, $r->orders, $r->value, $r->on_time_pct === null ? '' : $r->on_time_pct.'%',
             $r->avg_days_late ?? '', $r->fill_pct === null ? '' : $r->fill_pct.'%', $r->short_closed, $r->price_variance, $r->rating,
-        ]);
+            '_link' => $linkSuppliers ? route('suppliers.show', $r->supplier) : null,
+        ])->values();
+        // Lowest first: the suppliers that let sites down matter most. Suppliers with nothing due yet have no figure.
+        $chart = RankedChart::make('on_time', 'On-time delivery', 'Share of due orders delivered in full on time, lowest first',
+            $rows->filter(fn ($r) => $r[4] !== '')->map(fn ($r) => [
+                'label' => $r[0], 'sub' => $r[1], 'value' => rtrim($r[4], '%'), 'flag' => ['POOR' => 'bad', 'FAIR' => 'warn'][$r[9]] ?? '',
+                'tip' => [['Fill rate', $r[6] === '' ? '-' : $r[6]], ['Orders', (string) $r[2]]],
+            ])->values()->all(), 'percent', ascending: true, flagText: ['bad' => 'Poor', 'warn' => 'Fair']);
 
         return $this->respond($request, 'Supplier scorecard', ['Code', 'Supplier', 'Orders', 'Ordered ('.currency().')', 'On time', 'Avg days late', 'Fill rate', 'Closed short', 'Invoiced above PO price ('.currency().')', 'Rating'],
-            $rows, numeric: [2, 3, 5, 7, 8], totals: [3, 8], filters: ['dates'], money: [3, 8],
+            $rows, numeric: [2, 3, 5, 7, 8], totals: [3, 8], filters: ['dates'], money: [3, 8], titleCol: 1, chart: $chart,
             note: 'Orders placed in the period. On time: delivered in full by the expected date (orders with an expected date that are due). Fill rate: quantity received against quantity ordered on due orders. '
                 .'Rating averages on-time and fill rate: GOOD 90%+, FAIR 75%+, POOR below. NEW: nothing due yet.');
     }
@@ -310,17 +360,32 @@ class ReportController extends Controller
     public function reorder(Request $request, InsightsService $insights)
     {
         Gate::authorize('view-reports');
+        $linkItems = Gate::allows('view-stock');
         $rows = $insights->reorder($request->filled('store_id') ? $request->integer('store_id') : null)->map(fn ($r) => [
             $r->item->sku, $r->item->name, $r->item->unit->abbreviation, $r->on_hand, $r->used, $r->daily, $r->cover_days ?? '', $r->on_order, $r->lead_days, $r->min, $r->suggest, $r->flag,
+            '_link' => $linkItems ? route('items.show', $r->item) : null,
         ]);
 
         return $this->respond($request, 'Reorder suggestions', ['SKU', 'Item', 'Unit', 'On hand', 'Used ('.InsightsService::USAGE_DAYS.' days)', 'Per day', 'Days left', 'On order', 'Lead time (days)', 'Min level', 'Suggested order', 'Flag'],
-            $rows, numeric: [3, 4, 5, 6, 7, 8, 9, 10], filters: ['store'],
+            $rows, numeric: [3, 4, 5, 6, 7, 8, 9, 10], filters: ['store'], titleCol: 1,
             note: 'Use is issues less returns over the last '.InsightsService::USAGE_DAYS.' days. Lead time is the average from order to delivery on past purchase orders ('.InsightsService::DEFAULT_LEAD_DAYS.' days when unknown). '
                 .'The suggestion covers the lead time plus '.InsightsService::COVER_DAYS.' days above the minimum level, less stock on hand and on order. ORDER NOW: stock and open orders run out before a new delivery could arrive.');
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * Ranked-chart items: column $value summed per distinct column $key (e.g. net cost per project).
+     *
+     * @return list<array{label: string, sub: string, value: string}>
+     */
+    private function sumBy($rows, int $key, int $value, ?int $sub = null): array
+    {
+        return collect($rows)->groupBy(fn ($r) => $r[$key])->map(fn ($g, $label) => [
+            'label' => (string) $label, 'sub' => $sub === null ? '' : (string) $g->first()[$sub],
+            'value' => $g->reduce(fn ($s, $r) => bcadd($s, (string) ($r[$value] ?: '0'), 2), '0'),
+        ])->values()->all();
+    }
 
     private function scopeProjects(Builder $q, Request $request, string $column): void
     {
@@ -345,9 +410,12 @@ class ReportController extends Controller
         }
     }
 
-    private function respond(Request $request, string $title, array $headers, $rows, array $numeric = [], array $totals = [], array $filters = [], ?string $note = null, array $money = [])
+    /** @param  array{web: array{view: string, data: array<string, mixed>}, app: array<string, mixed>}|null  $chart  from RankedChart::make() */
+    private function respond(Request $request, string $title, array $headers, $rows, array $numeric = [], array $totals = [], array $filters = [], ?string $note = null, array $money = [],
+        int $titleCol = 0, ?array $chart = null)
     {
-        return $this->render($request, new ReportResult($title, $headers, $rows, numeric: $numeric, totals: $totals, filters: $filters, note: $note, money: $money));
+        return $this->render($request, new ReportResult($title, $headers, $rows, numeric: $numeric, totals: $totals, filters: $filters, note: $note, money: $money,
+            titleCol: $titleCol, chart: $chart['app'] ?? null, webChart: $chart['web'] ?? null));
     }
 
     /** The page or an export (?format=csv|xlsx|pdf) of a report run. */
@@ -369,7 +437,7 @@ class ReportController extends Controller
             'description' => $meta[1] ?? null, 'icon' => $meta[2] ?? 'fa-table',
             'badgeCols' => $r->badge, 'percentCols' => $r->percent,
             'kpis' => $r->kpis !== null ? $r->webKpis() : $this->kpis($route, $r->headers, $r->rows, $r->sum),
-            'webChart' => $r->webChart,
+            'webChart' => $r->webChart, 'links' => $r->links, 'titleCol' => $r->titleCol,
             'projects' => in_array('project', $r->filters) ? Project::visibleTo($user)
                 ->when($user->role === Role::ProjectManager, fn ($q) => $q->where('manager_id', $user->id))->orderBy('code')->get() : collect(),
             'items' => in_array('item', $r->filters) ? InventoryItem::orderBy('name')->get(['id', 'name']) : collect(),
