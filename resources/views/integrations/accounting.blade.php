@@ -12,7 +12,7 @@
     <p class="hint">Supplier invoices that passed the three-way match (or whose exception was approved), supplier payments and cash expenses are sent to your accounting package, one way. Each document is sent once; the package stays the place for tax returns and the full ledger.</p>
 
     @php($next = collect($acct['steps'])->firstWhere('done', false))
-    <section class="card setup-steps" aria-labelledby="acct-steps-h">
+    <section class="setup-box setup-steps" aria-labelledby="acct-steps-h">
         <h2 id="acct-steps-h">Setup checklist <span class="muted">{{ collect($acct['steps'])->where('done', true)->count() }} of {{ count($acct['steps']) }} done</span></h2>
         <ol>
             @foreach($acct['steps'] as $step)
@@ -27,7 +27,7 @@
         @unless($next)<p class="text-ok"><i class="fas fa-circle-check"></i> All set. Documents are sent as they are approved; check the sync log for any failures.</p>@endunless
     </section>
 
-    <details class="card setup-guide" @if(! $acct['ready']) open @endif>
+    <details class="setup-box setup-guide" @if(! $acct['ready']) open @endif>
         <summary><strong>How to set it up{{ $current ? ': '.$providers[$current] : '' }}</strong></summary>
         @if(! $current || $current === 'quickbooks')
             <h3>QuickBooks Online</h3>

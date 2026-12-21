@@ -689,16 +689,25 @@ dl.details dd { margin: 0; }
 .photo-file { display: flex; align-items: center; justify-content: center; gap: .4rem; height: 140px; font-size: .85rem; }
 .photo-input .error { display: block; }
 
-/* Accounting setup checklist and guide (Integrations → Accounting) */
+/* Accounting setup checklist and guide (Integrations → Accounting). Own box: .tab-panel .card strips card borders. */
+.setup-box { background: var(--wash); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem; margin: 0 0 1rem; max-width: 760px; }
+.setup-box h2 { font-size: 1rem; margin-bottom: .6rem; }
+.setup-box > p:last-child { margin-bottom: 0; }
 .setup-steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
 .setup-steps li { display: flex; gap: .6rem; align-items: flex-start; }
-.setup-steps li > i { margin-top: .2rem; color: var(--line-strong); }
-.setup-steps li > div { display: flex; flex-direction: column; gap: .1rem; }
+.setup-steps li > i { flex: none; width: 1.1em; margin-top: .2rem; color: var(--line-strong); }
+.setup-steps li > div { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.setup-steps li .hint { margin-top: 0; }
 .setup-steps li.done > i { color: var(--ok); }
 .setup-steps li.done strong { color: var(--muted); font-weight: 500; }
 .setup-steps li.next > i { color: var(--warn); }
+.setup-steps li.next strong { color: var(--heading); }
 .setup-steps h2 .muted { font-size: .8rem; font-weight: 400; margin-left: .4rem; }
-.setup-guide summary { cursor: pointer; }
-.setup-guide h3 { margin: 1rem 0 .4rem; font-size: .95rem; }
+.setup-steps .text-ok { margin: .75rem 0 0; }
+.setup-guide summary { cursor: pointer; color: var(--heading); }
+.setup-guide[open] summary { margin-bottom: .25rem; }
+.setup-guide h3 { margin: 1rem 0 .4rem; font-size: .95rem; color: var(--heading); }
 .setup-guide ol, .setup-guide ul { margin: 0; padding-left: 1.3rem; display: grid; gap: .35rem; }
-.setup-guide code { word-break: break-all; }
+.setup-guide li { line-height: 1.45; }
+.setup-guide code { overflow-wrap: anywhere; background: var(--wash-2); padding: 0 .25rem; border-radius: 4px; font-size: .88em; }
+@media print { .setup-box { background: none; } }
