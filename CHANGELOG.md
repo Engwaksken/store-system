@@ -1,5 +1,15 @@
 # Changelog
 
+## Dashboard charts (21 Dec 2026)
+No migration.
+- **Budget used per project** (dashboard, *Budget vs cost*): one bar per project with actual and committed cost as a
+  share of its own budget, a dashed budget line at 100%, highest first; *Near* / *Over budget* labels. The axis stops at
+  150% so one overrun does not squash the rest. Projects with no budget stay in the table only.
+- **Monthly spending** tab: the last 12 months, materials issued (less returns) and expenses stacked, with *Show
+  figures* for the exact amounts. Includes finished projects, so past months do not change.
+- Both are plain HTML/CSS (no chart library): they print, work on phones, and show figures on hover and keyboard focus.
+  Seen by the same people as *Budget vs cost* (finance reports, per project).
+
 ## Accounting setup guide (21 Dec 2026)
 No migration.
 - *Integrations > Accounting* now shows a **setup checklist** (7 steps, ticked off from what is saved, with the next step

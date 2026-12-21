@@ -125,10 +125,11 @@
 </x-tabs>
 
 {{-- Money and stock overview (finance roles) --}}
-@if($costRows->isNotEmpty() || $finance || $storeValues->isNotEmpty())
+@if($costRows->isNotEmpty() || $monthlyChart || $finance || $storeValues->isNotEmpty())
 <x-tabs id="dashboard-finance">
     @if($costRows->isNotEmpty())
     <x-tab title="Budget vs cost" icon="fa-scale-balanced" name="budget">
+        @if($budgetChart && $budgetChart['rows'])@include('partials.charts.budget', ['chart' => $budgetChart])@endif
         <p class="hint" style="margin-top:0">Actual = materials issued + cash expenses; committed = open POs + approved claims.</p>
         <div class="table-wrap"><table>
             <thead><tr><th>Project</th><th class="num">Budget</th><th class="num">Materials</th><th class="num">Expenses</th><th class="num">Committed</th><th class="num">Uncommitted</th><th>Actual + committed</th></tr></thead>
@@ -140,6 +141,11 @@
                         @if($c->flag === 'over')<span class="badge rejected">Over budget</span>@elseif($c->flag === 'warn')<span class="badge pending">Near budget</span>@endif</td></tr>
             @endforeach</tbody>
         </table></div>
+    </x-tab>
+    @endif
+    @if($monthlyChart)
+    <x-tab title="Monthly spending" icon="fa-chart-column" name="monthly">
+        @include('partials.charts.monthly', ['chart' => $monthlyChart])
     </x-tab>
     @endif
     @if($finance)

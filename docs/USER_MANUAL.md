@@ -85,6 +85,8 @@ Stock is only deducted when the storekeeper issues. Approval reserves nothing.
 - **System health**: whether backups, scheduled jobs and the server are working, and any unexpected errors.
   *Mark fixed* once dealt with; it comes back only if it happens again.
 - The dashboard shows work waiting, low stock, and each project's budget against cost.
+  *Budget vs cost* starts with a chart of how much of each project's budget is used or committed, and *Monthly
+  spending* charts the last 12 months. Point at (or tab to) a bar for its figures; *Show figures* lists them all.
 
 ## Tools and equipment
 - *Equipment* lists every tool and machine with its status (available, checked out, in maintenance, lost, retired).

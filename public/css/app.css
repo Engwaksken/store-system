@@ -724,3 +724,76 @@ label .muted { font-weight: 400; font-size: .8rem; }
 .field.check-cell .check { margin: 0; }
 .inline-test { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: end; max-width: 720px; margin-top: 1rem; }
 @media (max-width: 900px) { .field.check-cell { padding-bottom: 0; } .inline-test { grid-template-columns: 1fr; } }
+
+/* Dashboard charts (partials/charts, DashboardCharts). Drawn with plain HTML/CSS so they print and work without a
+   chart library. Validated categorical slots 1-2; the figures/table carry every value (contrast relief rule). */
+.viz { min-width: 0; --series-1: #257de0; --series-2: #f47230; --viz-ref: var(--muted); margin: 0 0 1.25rem; max-width: 900px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.viz figcaption h3 { margin: 0 0 .15rem; font-size: 1rem; color: var(--heading); }
+.viz-sub { margin: 0 0 .5rem; color: var(--muted); font-size: .85rem; }
+.viz-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0 0 .75rem; padding: 0; font-size: .82rem; color: var(--text); }
+.viz-legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.viz-key { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; }
+.viz-key.s1, .viz-seg.s1 { background: var(--series-1); }
+.viz-key.s2, .viz-seg.s2 { background: var(--series-2); }
+.viz-key.ref { width: 1.1rem; height: 0; border-top: 1.5px dashed var(--viz-ref); border-radius: 0; }
+.viz [tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+
+/* Horizontal bars: label | track | value */
+.viz-hbars { display: grid; grid-template-columns: minmax(8rem, 15rem) minmax(0, 1fr) auto; column-gap: .75rem; }
+.viz-hrow { display: contents; }
+.viz-hlabel { align-self: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: var(--text); padding: .45rem 0; }
+.viz-hlabel strong { color: var(--heading); }
+.viz-track { position: relative; display: flex; align-items: center; min-height: 2.3rem; border-left: 1px solid var(--line-strong); cursor: default; }
+.viz-track::after { content: ''; position: absolute; top: 0; bottom: 0; left: var(--ref); border-left: 1.5px dashed var(--viz-ref); pointer-events: none; }
+.viz-track .viz-seg { flex: none; height: 16px; }
+.viz-track .viz-seg + .viz-seg { margin-left: 2px; }
+.viz-track .viz-end-cap { border-radius: 0 4px 4px 0; }
+.viz-track:hover .viz-seg, .viz-track:focus-visible .viz-seg { filter: brightness(1.12); }
+.viz-hvalue { align-self: center; display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viz-hvalue .fa-caret-right { color: var(--muted); }
+.viz-hvalue .badge { font-weight: 600; }
+.viz-haxis .viz-ticks { position: relative; height: 1.3rem; border-top: 1px solid var(--line); }
+.viz-ticks span { position: absolute; top: .2rem; transform: translateX(-50%); font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.viz-ticks span:first-child { transform: none; }
+
+/* Stacked columns: y axis | plot, then month labels */
+.viz-cols { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); grid-template-rows: 13rem auto; margin-top: 1.4rem; }
+.viz-yaxis { position: relative; }
+.viz-yaxis span { position: absolute; right: .5rem; transform: translateY(50%); font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.viz-plot { position: relative; display: flex; border-bottom: 1px solid var(--line-strong); }
+.viz-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line); pointer-events: none; }
+.viz-col { position: relative; flex: 1 1 0; min-width: 0; display: flex; justify-content: center; align-items: flex-end; cursor: default; }
+.viz-col:hover { background: var(--wash); }
+.viz-stack { width: min(24px, 70%); height: 100%; display: flex; flex-direction: column-reverse; align-items: stretch; }
+.viz-stack .viz-seg { flex: none; }
+.viz-stack .viz-seg + .viz-seg { margin-bottom: 2px; }
+.viz-stack .viz-end-cap { border-radius: 4px 4px 0 0; }
+.viz-col:hover .viz-seg, .viz-col:focus-visible .viz-seg { filter: brightness(1.12); }
+.viz-cap { flex: none; align-self: center; width: max-content; margin-bottom: .2rem; font-size: .75rem; font-weight: 600; color: var(--text); white-space: nowrap; }
+.viz-xaxis { grid-column: 2; display: flex; padding-top: .3rem; }
+.viz-xaxis span { flex: 1 1 0; min-width: 0; text-align: center; font-size: .72rem; color: var(--muted); line-height: 1.2; }
+.viz-xaxis small { display: block; font-size: .68rem; }
+.viz-figures { margin-top: .9rem; }
+.viz-figures summary { cursor: pointer; color: var(--link); font-size: .88rem; }
+.viz-figures .table-wrap { margin-top: .5rem; }
+
+/* One tooltip for every chart (app.js initChartTips): value strong, label secondary, line keys. */
+.viz-tip { position: fixed; z-index: 1200; pointer-events: none; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: 0 6px 20px rgba(18, 36, 62, .16); padding: .5rem .7rem; font-size: .8rem; min-width: 12rem; max-width: 20rem; }
+.viz-tip[hidden] { display: none; }
+.viz-tip-title { font-weight: 600; color: var(--heading); margin-bottom: .3rem; }
+.viz-tip-row { display: flex; align-items: center; gap: .45rem; padding: .1rem 0; }
+.viz-tip-row .k { flex: none; width: .9rem; height: 0; border-top: 2px solid transparent; }
+.viz-tip-row .k.s1 { border-top-color: #257de0; } .viz-tip-row .k.s2 { border-top-color: #f47230; }
+.viz-tip-row .k.ref { border-top: 1.5px dashed var(--muted); }
+.viz-tip-row strong { font-variant-numeric: tabular-nums; }
+.viz-tip-row span:last-child { color: var(--muted); }
+
+@media (max-width: 600px) {
+  .viz-hbars { grid-template-columns: minmax(0, 1fr) auto; }
+  .viz-hlabel { grid-column: 1 / -1; padding: .5rem 0 0; }
+  .viz-haxis > span:first-child { display: none; }
+  .viz-cols { grid-template-columns: 2.6rem minmax(0, 1fr); grid-template-rows: 11rem auto; }
+  .viz-xaxis span { font-size: .62rem; }
+  .viz-cap { font-size: .65rem; }
+}
+@media print { .viz-tip { display: none !important; } .viz-col:hover { background: none; } }

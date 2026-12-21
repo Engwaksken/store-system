@@ -22,6 +22,7 @@
  *  - Live:         [data-live-refresh] regions (e.g. Stock & items) refresh themselves every minute.
  *  - Phone rows:   table cells carry their column heading, so app.css can stack each row on a phone.
  *  - Tabs:         <x-tabs>/<x-tab> panels become a tab bar; the last tab used is remembered.
+ *  - Charts:       [data-tip] marks on the dashboard charts show their figures on hover and keyboard focus.
  *  - Notifications: the bell polls once a minute and pops up new alerts; push on/off per device (sw.js).
  *  - Install app:  registers sw.js on every page and offers "Install app" (Android/desktop prompt, iPhone/iPad
  *                  Add to Home Screen steps). Hidden when already installed; "Not now" hides it for 14 days.
@@ -1375,6 +1376,65 @@
         }
     }
 
+    // Chart tooltips: any [data-tip] mark (partials/charts) shows its figures on hover and on keyboard focus.
+    // data-tip is JSON [[key class, label, value], ...]; text goes in with textContent (project names are user input).
+    function initChartTips() {
+        var marks = document.querySelectorAll('[data-tip]');
+        if (!marks.length) { return; }
+        var tip = document.createElement('div');
+        tip.className = 'viz-tip';
+        tip.hidden = true;
+        tip.setAttribute('aria-hidden', 'true'); // the mark's aria-label already says the same
+        document.body.appendChild(tip);
+
+        function fill(el) {
+            var rows = [];
+            try { rows = JSON.parse(el.getAttribute('data-tip')) || []; } catch (e) { rows = []; }
+            tip.textContent = '';
+            var title = document.createElement('div');
+            title.className = 'viz-tip-title';
+            title.textContent = el.getAttribute('data-tip-title') || '';
+            tip.appendChild(title);
+            rows.forEach(function (r) {
+                var row = document.createElement('div');
+                row.className = 'viz-tip-row';
+                var k = document.createElement('i');
+                k.className = 'k ' + (r[0] || '');
+                var v = document.createElement('strong');
+                v.textContent = r[2];
+                var l = document.createElement('span');
+                l.textContent = r[1];
+                row.appendChild(k); row.appendChild(v); row.appendChild(l);
+                tip.appendChild(row);
+            });
+            tip.hidden = false;
+        }
+        function place(x, y) {
+            var w = tip.offsetWidth, h = tip.offsetHeight, pad = 12;
+            var left = x + pad, top = y - h - pad;
+            if (left + w > window.innerWidth - 4) { left = x - w - pad; }
+            if (left < 4) { left = 4; }
+            if (top < 4) { top = y + pad; }
+            tip.style.left = left + 'px';
+            tip.style.top = top + 'px';
+        }
+        function hide() { tip.hidden = true; }
+
+        marks.forEach(function (el) {
+            el.addEventListener('pointerenter', function (e) { fill(el); place(e.clientX, e.clientY); });
+            el.addEventListener('pointermove', function (e) { if (!tip.hidden) { place(e.clientX, e.clientY); } });
+            el.addEventListener('pointerleave', hide);
+            el.addEventListener('focus', function () {
+                fill(el);
+                var r = el.getBoundingClientRect();
+                place(r.left + r.width / 2, r.top);
+            });
+            el.addEventListener('blur', hide);
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hide(); } });
+        window.addEventListener('scroll', hide, { passive: true });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         initSidebar();
         initFlash();
@@ -1396,5 +1456,6 @@
         enhance(document);
         initModals();
         initConfirm();
+        initChartTips();
     });
 })();

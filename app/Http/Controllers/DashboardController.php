@@ -5,21 +5,22 @@ namespace App\Http\Controllers;
 use App\Enums\RequestStatus;
 use App\Enums\Role;
 use App\Models\InventoryItem;
-use App\Models\PurchaseInvoice;
-use App\Models\PurchaseOrder;
-use Illuminate\Support\Facades\DB;
 use App\Models\MaterialIssue;
 use App\Models\MaterialRequest;
 use App\Models\Project;
+use App\Models\PurchaseInvoice;
+use App\Models\PurchaseOrder;
+use App\Services\DashboardCharts;
 use App\Services\ProjectCostService;
 use App\Services\RequestWorkflow;
 use App\Services\WorkQueue;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, ProjectCostService $costs, RequestWorkflow $wf, WorkQueue $work)
+    public function __invoke(Request $request, ProjectCostService $costs, RequestWorkflow $wf, WorkQueue $work, DashboardCharts $charts)
     {
         $user = $request->user();
 
@@ -62,13 +63,22 @@ class DashboardController extends Controller
                 ->selectRaw('stores.id, stores.code, stores.name, SUM(inventory_balances.on_hand * inventory_items.avg_cost) as value')->get()
             : collect();
 
+        // Budget and monthly charts: the same projects and the same people as the Budget vs cost table.
+        $financeProjects = Gate::allows('view-finance-reports') ? $projects->filter(fn ($p) => Gate::allows('view-project-finance', $p)) : collect();
+        $costRows = $financeProjects->isNotEmpty() ? $costs->summary($financeProjects) : collect();
+
         return view('dashboard', [
+            'budgetChart' => $costRows->isNotEmpty() ? $charts->budget($costRows) : null,
+            // All projects, finished ones too: spending last spring stays in last spring's column.
+            'monthlyChart' => Gate::allows('view-finance-reports')
+                ? $charts->monthly(Project::visibleTo($user)->get()->filter(fn ($p) => Gate::allows('view-project-finance', $p))->pluck('id'))
+                : null,
             'queues' => $queues,
             'issued' => MaterialIssue::statsFor($user),
             'finance' => $finance,
             'storeValues' => $storeValues,
             'projects' => $projects,
-            'costRows' => Gate::allows('view-finance-reports') ? $costs->summary($projects->filter(fn ($p) => Gate::allows('view-project-finance', $p))) : collect(),
+            'costRows' => $costRows,
             'lowStock' => $lowStock,
             'outOfStock' => $outOfStock,
             'awaitingMe' => $awaitingMe,
