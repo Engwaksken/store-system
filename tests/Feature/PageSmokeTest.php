@@ -2,7 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Models\ExpenseClaim;
+use App\Models\InventoryItem;
+use App\Models\MaterialIssue;
+use App\Models\MaterialRequest;
 use App\Models\Project;
+use App\Models\PurchaseInvoice;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseRequisition;
+use App\Models\SiteReport;
+use App\Models\StockCount;
+use App\Models\StockReceipt;
+use App\Models\StockReturn;
+use App\Models\StockTransfer;
+use App\Models\Store;
+use App\Models\Supplier;
 use App\Models\User;
 use Database\Seeders\BaseSeeder;
 use Database\Seeders\DemoSeeder;
@@ -26,25 +40,25 @@ class PageSmokeTest extends TestCase
             'claims.index', 'claims.create', 'site-reports.index', 'cost-codes.index', 'reports.cost-codes', 'reports.boq', 'reports.commitments', 'notifications.index'];
         $detail = [
             fn () => route('projects.show', Project::first()),
-            fn () => route('requests.show', \App\Models\MaterialRequest::first()),
-            fn () => route('issues.show', \App\Models\MaterialIssue::first()),
-            fn () => route('items.show', \App\Models\InventoryItem::first()),
-            fn () => route('receipts.show', \App\Models\StockReceipt::first()),
-            fn () => route('stores.show', \App\Models\Store::first()),
-            fn () => route('transfers.show', \App\Models\StockTransfer::first()),
-            fn () => route('returns.show', \App\Models\StockReturn::first()),
-            fn () => route('counts.show', \App\Models\StockCount::first()),
-            fn () => route('prs.show', \App\Models\PurchaseRequisition::first()),
-            fn () => route('pos.show', \App\Models\PurchaseOrder::first()),
-            fn () => route('pos.show', \App\Models\PurchaseOrder::latest('id')->first()),
-            fn () => route('suppliers.show', \App\Models\Supplier::first()),
-            fn () => route('invoices.show', \App\Models\PurchaseInvoice::first()),
+            fn () => route('requests.show', MaterialRequest::first()),
+            fn () => route('issues.show', MaterialIssue::first()),
+            fn () => route('items.show', InventoryItem::first()),
+            fn () => route('receipts.show', StockReceipt::first()),
+            fn () => route('stores.show', Store::first()),
+            fn () => route('transfers.show', StockTransfer::first()),
+            fn () => route('returns.show', StockReturn::first()),
+            fn () => route('counts.show', StockCount::first()),
+            fn () => route('prs.show', PurchaseRequisition::first()),
+            fn () => route('pos.show', PurchaseOrder::first()),
+            fn () => route('pos.show', PurchaseOrder::latest('id')->first()),
+            fn () => route('suppliers.show', Supplier::first()),
+            fn () => route('invoices.show', PurchaseInvoice::first()),
             fn () => route('projects.controls', Project::first()),
             fn () => route('site-reports.create', ['type' => 'monthly']), // today's daily one is already started in the demo data
-            fn () => route('site-reports.show', \App\Models\SiteReport::first()),
-            fn () => route('site-reports.edit', \App\Models\SiteReport::latest('id')->first()),
-            fn () => route('claims.show', \App\Models\ExpenseClaim::first()),
-            fn () => route('claims.show', \App\Models\ExpenseClaim::latest('id')->first()),
+            fn () => route('site-reports.show', SiteReport::first()),
+            fn () => route('site-reports.edit', SiteReport::latest('id')->first()),
+            fn () => route('claims.show', ExpenseClaim::first()),
+            fn () => route('claims.show', ExpenseClaim::latest('id')->first()),
         ];
         foreach (['owner', 'overall', 'pm1', 'store', 'sitestore', 'accounts', 'buyer', 'auditor', 'staff1'] as $who) {
             $user = User::where('email', "{$who}@demo.test")->sole();

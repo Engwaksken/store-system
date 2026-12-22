@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\ExpenseClaim;
 use App\Models\MaterialIssue;
 use App\Models\MaterialRequest;
+use App\Models\Project;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
@@ -128,7 +129,7 @@ class WorkflowNotifier
             "Your purchase requisition {$pr->pr_no} was {$pr->status}".($pr->decision_reason ? ": {$pr->decision_reason}" : '.'), route('prs.show', $pr), 'Open requisition', $pr->status === 'approved' ? 'ok' : 'bad');
         if ($pr->material_request_id && ($req = $pr->materialRequest)) {
             $this->send(User::whereKey($req->requester_id)->get(), "Restock for {$req->request_no}: {$pr->status}",
-                \App\Services\RestockService::stage($pr), route('requests.show', $req), 'Track request', $pr->status === 'approved' ? 'ok' : 'bad');
+                RestockService::stage($pr), route('requests.show', $req), 'Track request', $pr->status === 'approved' ? 'ok' : 'bad');
         }
         if ($pr->status === 'approved') {
             $this->send($this->role(Role::Procurement), "Ready to quote / order: {$pr->pr_no}", "Purchase requisition {$pr->pr_no} is approved. Record quotes and raise the purchase order.", route('prs.show', $pr), 'Open requisition');
@@ -215,7 +216,7 @@ class WorkflowNotifier
     /** Active storekeepers who serve the request's project (Project::visibleTo). */
     public function storekeepersFor(MaterialRequest $req): Collection
     {
-        return $this->role(Role::Storekeeper)->filter(fn (User $u) => \App\Models\Project::visibleTo($u)->whereKey($req->project_id)->exists())->values();
+        return $this->role(Role::Storekeeper)->filter(fn (User $u) => Project::visibleTo($u)->whereKey($req->project_id)->exists())->values();
     }
 
     public function role(Role ...$roles): Collection
