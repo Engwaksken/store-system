@@ -477,14 +477,15 @@ Future<bool> confirmDialog(
 }
 
 /// Asks for a (required) rejection reason. Returns null when cancelled.
-Future<String?> askReason(BuildContext context, {String title = 'Reject', String hint = 'Reason for rejecting'}) {
-  return showDialog<String>(context: context, builder: (_) => _ReasonDialog(title: title, hint: hint));
+Future<String?> askReason(BuildContext context, {String title = 'Reject', String hint = 'Reason for rejecting', String confirmLabel = 'Reject'}) {
+  return showDialog<String>(context: context, builder: (_) => _ReasonDialog(title: title, hint: hint, confirmLabel: confirmLabel));
 }
 
 class _ReasonDialog extends StatefulWidget {
-  const _ReasonDialog({required this.title, required this.hint});
+  const _ReasonDialog({required this.title, required this.hint, required this.confirmLabel});
   final String title;
   final String hint;
+  final String confirmLabel;
 
   @override
   State<_ReasonDialog> createState() => _ReasonDialogState();
@@ -523,7 +524,7 @@ class _ReasonDialogState extends State<_ReasonDialog> {
             onPressed: () {
               if (_form.currentState!.validate()) Navigator.pop(context, _text.text.trim());
             },
-            child: const Text('Reject'),
+            child: Text(widget.confirmLabel),
           ),
         ],
       );

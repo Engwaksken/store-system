@@ -16,6 +16,7 @@ class NotificationTarget {
       'issue' => '/issues/$id',
       'transfer' => '/transfers/$id',
       'requisition' => '/purchasing/pr/$id',
+      'site_report' => '/site-reports/$id',
       'order' => '/purchasing/po/$id',
       _ => null,
     };

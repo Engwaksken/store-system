@@ -149,6 +149,7 @@ class ProjectController extends Controller
             $p->expenses()->exists() || $p->claims()->exists() => 'has expenses or claims',
             $p->purchaseOrders()->exists() || \App\Models\PurchaseRequisition::where('project_id', $p->id)->exists() => 'has purchasing documents',
             $p->budgets()->exists() || $p->boqItems()->exists() || $p->milestones()->exists() => 'has budgets, BOQ lines or milestones',
+            \App\Models\SiteReport::where('project_id', $p->id)->exists() => 'has site reports',
             \App\Models\Store::where('project_id', $p->id)->exists() => 'has a site store',
             default => null,
         }), 'project', 'deleted');

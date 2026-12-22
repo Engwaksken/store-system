@@ -9,6 +9,7 @@ use App\Models\MaterialRequest;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
+use App\Models\SiteReport;
 use App\Models\StockCount;
 use App\Models\StockTransfer;
 use App\Models\User;
@@ -168,6 +169,29 @@ class WorkflowNotifier
         if ($c->status === 'approved') {
             $this->send($this->role(Role::Accountant), "Claim to pay: {$c->claim_no}", "Expense claim {$c->claim_no} ({$c->claimant->name}, ".ugx($c->amount).' '.currency().') is approved and waiting for payment.', route('claims.show', $c), 'Open claim');
         }
+    }
+
+    // ---------------------------------------------------------------- site reports
+
+    public function siteReportSubmitted(SiteReport $r): void
+    {
+        $to = app(SiteReportService::class)->reviewers($r->project)->where('id', '!=', $r->submitted_by);
+        $this->send($to, "Site report to review: {$r->report_no}", "{$r->submitter?->name} submitted the ".mb_strtolower($r->typeLabel())." report of {$r->project->code} for {$r->periodLabel()}.", route('site-reports.show', $r), 'Review report');
+    }
+
+    public function siteReportReviewed(SiteReport $r): void
+    {
+        $returned = $r->status === 'returned';
+        $this->send(User::whereKey([$r->author_id, $r->submitted_by])->where('id', '!=', $r->reviewed_by)->get(),
+            'Site report '.($returned ? 'returned' : 'accepted').": {$r->report_no}",
+            "{$r->reviewer?->name} ".($returned ? 'returned' : 'accepted')." the report of {$r->project->code} for {$r->periodLabel()}".($r->review_comment ? ": {$r->review_comment}" : '.').($returned ? ' Correct it and submit it again.' : ''),
+            route('site-reports.show', $r), 'Open report', $returned ? 'bad' : 'ok');
+    }
+
+    public function siteReportSent(SiteReport $r): void
+    {
+        $this->send($this->role(Role::OverallManager)->where('id', '!=', $r->sent_by), "{$r->typeLabel()} site report: {$r->project->code}",
+            "{$r->sender?->name} sent the ".mb_strtolower($r->typeLabel())." report of {$r->project->code} for {$r->periodLabel()}.".($r->manager_summary ? ' '.mb_strimwidth($r->manager_summary, 0, 300, '...') : ''), route('site-reports.show', $r), 'Open report');
     }
 
     // ---------------------------------------------------------------- generic

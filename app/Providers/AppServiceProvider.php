@@ -17,6 +17,7 @@ use App\Models\Project;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
+use App\Models\SiteReport;
 use App\Models\StockCount;
 use App\Models\StockTransfer;
 use App\Models\Store;
@@ -26,6 +27,7 @@ use App\Services\EquipmentService;
 use App\Services\ExpenseClaimService;
 use App\Services\PurchasingService;
 use App\Services\RequestWorkflow;
+use App\Services\SiteReportService;
 use App\Support\Theme;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -80,10 +82,11 @@ class AppServiceProvider extends ServiceProvider
             $claimCount = $user && $user->hasRole(Role::Admin, Role::OverallManager, Role::ProjectManager)
                 ? ExpenseClaim::with('project')->where('status', 'submitted')->get()->filter(fn ($c) => Gate::allows('decide-claim', $c))->count()
                 : ($user && $user->hasRole(Role::Accountant) ? ExpenseClaim::where('status', 'approved')->count() : 0);
+            $siteReportCount = $user ? app(SiteReportService::class)->awaitingReviewBy($user)->count() : 0;
             $outOfStockCount = $user && Gate::allows('view-stock')
                 ? InventoryItem::where('is_active', true)->whereRaw('(select coalesce(sum(b.on_hand), 0) from inventory_balances b where b.item_id = inventory_items.id) <= 0')->count()
                 : 0;
-            $view->with(compact('approvalCount', 'issueQueueCount', 'transferInboxCount', 'purchaseApprovalCount', 'claimCount', 'outOfStockCount'));
+            $view->with(compact('approvalCount', 'issueQueueCount', 'transferInboxCount', 'purchaseApprovalCount', 'claimCount', 'siteReportCount', 'outOfStockCount'));
         });
     }
 
@@ -189,6 +192,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('delete-claim', fn (User $u, ExpenseClaim $c) => app(ExpenseClaimService::class)->canDelete($u, $c));
         Gate::define('decide-claim', fn (User $u, ExpenseClaim $c) => app(ExpenseClaimService::class)->canDecide($u, $c));
         Gate::define('pay-claim', fn (User $u, ExpenseClaim $c) => $c->status === 'approved' && $u->hasRole(Role::Admin, Role::Accountant));
+
+        // Site reports: written by the site team, reviewed by the project manager, sent on to the Overall Manager (SiteReportService)
+        Gate::define('view-site-reports', $is(Role::Admin, Role::OverallManager, Role::ProjectManager, Role::Staff, Role::Storekeeper, Role::Auditor));
+        Gate::define('create-site-report', fn (User $u) => app(SiteReportService::class)->writableProjects($u)->exists());
+        Gate::define('view-site-report', fn (User $u, SiteReport $r) => SiteReport::visibleTo($u)->whereKey($r->id)->exists());
+        Gate::define('edit-site-report', fn (User $u, SiteReport $r) => app(SiteReportService::class)->canEdit($u, $r));
+        Gate::define('delete-site-report', fn (User $u, SiteReport $r) => app(SiteReportService::class)->canDelete($u, $r));
+        Gate::define('review-site-report', fn (User $u, SiteReport $r) => app(SiteReportService::class)->canReview($u, $r));
+        Gate::define('send-site-report', fn (User $u, SiteReport $r) => app(SiteReportService::class)->canSend($u, $r));
 
         // Reports
         Gate::define('view-reports', $is(Role::Admin, Role::OverallManager, Role::Accountant, Role::ProjectManager, Role::Storekeeper, Role::Auditor));

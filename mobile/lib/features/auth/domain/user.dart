@@ -21,6 +21,8 @@ class UserCan {
     this.decidePurchasing = false,
     this.viewEquipment = false,
     this.registerEquipment = false,
+    this.viewSiteReports = false,
+    this.createSiteReport = false,
   });
 
   final bool approveRequests;
@@ -55,6 +57,10 @@ class UserCan {
   final bool viewEquipment;
   final bool registerEquipment;
 
+  /// Site reports: read them, and write them for a site the person is assigned to.
+  final bool viewSiteReports;
+  final bool createSiteReport;
+
   /// Anything for the Store menu.
   bool get anyStoreOps => issueStock || manageStock || viewReceipts || viewTransfers || viewReturns || viewPurchasing;
 
@@ -78,6 +84,8 @@ class UserCan {
         decidePurchasing: asBool(json['decide_purchasing']),
         viewEquipment: asBool(json['view_equipment']),
         registerEquipment: asBool(json['register_equipment']),
+        viewSiteReports: asBool(json['view_site_reports']),
+        createSiteReport: asBool(json['create_site_report']),
       );
 
   Json toJson() => {
@@ -100,6 +108,8 @@ class UserCan {
         'decide_purchasing': decidePurchasing,
         'view_equipment': viewEquipment,
         'register_equipment': registerEquipment,
+        'view_site_reports': viewSiteReports,
+        'create_site_report': createSiteReport,
       };
 }
 

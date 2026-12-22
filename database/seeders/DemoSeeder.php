@@ -22,6 +22,8 @@ use App\Services\IssueService;
 use App\Services\PurchaseInvoiceService;
 use App\Services\PurchasingService;
 use App\Services\RequestWorkflow;
+use App\Services\SiteMaterials;
+use App\Services\SiteReportService;
 use App\Services\StockCountService;
 use App\Services\StockReturnService;
 use App\Services\StockService;
@@ -199,6 +201,15 @@ class DemoSeeder extends Seeder
         $late->forceFill(['due_on' => now()->subDays(3)->toDateString()])->save(); // overdue for the demo
         $eqs->sendForRepair($sk, $mkEq('EQ-0003', 'Angle grinder 230mm', 'Power tools'), 'Worn brushes');
         $mkEq('EQ-0004', 'Laser level', 'Survey');
+
+        // Site reports: yesterday's is with the project manager; today's is a draft with the materials used so far.
+        $sites = app(SiteReportService::class);
+        $today = SiteReportService::today();
+        $sites->submit($s1, $sites->create($s1, ['project_id' => $p1->id, 'type' => 'daily', 'date' => $today->subDay()->toDateString(), 'workers' => 14, 'weather' => 'Dry',
+            'work_done' => 'Formwork for the first-floor slab, grid A to C.', 'successes' => 'Finished grid A a day early.', 'challenges' => 'Mixer stopped for two hours.', 'next_plan' => 'Fix steel on grid A.']));
+        $onSite = app(SiteMaterials::class)->statement($p1, $today, $today)->first(fn ($r) => bccomp($r->balance, '1', 3) >= 0);
+        $sites->create($s1, ['project_id' => $p1->id, 'type' => 'daily', 'date' => $today->toDateString(), 'workers' => 16, 'work_done' => 'Steel fixing on grid A.',
+            'lines' => $onSite ? [['item_id' => $onSite->item->id, 'used_qty' => 1]] : []]);
 
         $this->command?->info('Demo data loaded. All demo accounts use password Demo12345: owner@, overall@, pm1@, pm2@, store@, sitestore@, accounts@, buyer@, auditor@, staff1@, staff2@demo.test');
     }

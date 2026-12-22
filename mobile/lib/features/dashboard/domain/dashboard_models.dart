@@ -25,6 +25,7 @@ class DashboardCard {
     'pos_to_receive',
     'claims_awaiting',
     'claims_unpaid',
+    'site_reports_to_review',
   };
 
   /// Work without a screen in this app.

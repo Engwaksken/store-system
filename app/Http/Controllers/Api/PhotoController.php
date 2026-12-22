@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\DocumentPhoto;
 use App\Models\MaterialIssue;
+use App\Models\SiteReport;
 use App\Models\StockReceipt;
 use App\Services\PhotoProof;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +32,13 @@ class PhotoController extends ApiController
         return $this->attach($request, $issue);
     }
 
+    public function storeForSiteReport(Request $request, SiteReport $siteReport): JsonResponse
+    {
+        Gate::authorize('edit-site-report', $siteReport);
+
+        return $this->attach($request, $siteReport);
+    }
+
     public function show(Request $request, DocumentPhoto $photo)
     {
         abort_unless($this->proof->canView($request->user(), $photo), 403);
@@ -39,7 +47,7 @@ class PhotoController extends ApiController
         return Storage::disk('local')->response($photo->path, $photo->original_name, ['Content-Type' => $photo->mime, 'X-Content-Type-Options' => 'nosniff']);
     }
 
-    private function attach(Request $request, StockReceipt|MaterialIssue $doc): JsonResponse
+    private function attach(Request $request, StockReceipt|MaterialIssue|SiteReport $doc): JsonResponse
     {
         abort_unless($this->proof->canAttach($request->user(), $doc), 403);
         $data = $request->validate([

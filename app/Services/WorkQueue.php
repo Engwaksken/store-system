@@ -34,6 +34,8 @@ class WorkQueue
                 $decides ? PurchaseOrder::where('status', 'pending_approval')->get()->filter(fn ($p) => $gate->allows('decide-po', $p))->count() : 0],
             ['claims_to_approve', 'Expense claims to approve', route('claims.index', ['status' => 'submitted']),
                 $user->hasRole(Role::Admin, Role::OverallManager, Role::ProjectManager) ? ExpenseClaim::with('project')->where('status', 'submitted')->get()->filter(fn ($c) => $gate->allows('decide-claim', $c))->count() : 0],
+            ['site_reports_to_review', 'Site reports to review', route('site-reports.index', ['status' => 'submitted']),
+                app(SiteReportService::class)->awaitingReviewBy($user)->count()],
             ['claims_to_pay', 'Claims to pay', route('claims.index', ['status' => 'approved']), $gate->allows('record-expense') ? ExpenseClaim::where('status', 'approved')->count() : 0],
             ['counts_to_approve', 'Stock counts to approve', route('counts.index', ['status' => 'submitted']),
                 $decides ? StockCount::where('status', 'submitted')->where('counted_by', '!=', $user->id)->count() : 0],

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\PhotoController;
 use App\Http\Controllers\Api\PurchasingController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ReportTableController;
+use App\Http\Controllers\Api\SiteReportController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StoreOpsController;
 use App\Http\Controllers\Api\UserController;
@@ -104,6 +105,19 @@ Route::prefix('v1')->name('api.')->group(function () {
         Route::get('claims/{claim}', [ClaimController::class, 'show'])->whereNumber('claim')->name('claims.show');
         Route::get('claims/{claim}/receipt', [ClaimController::class, 'receipt'])->whereNumber('claim')->name('claims.receipt');
         Route::post('claims/{claim}/decision', [ClaimController::class, 'decide'])->whereNumber('claim')->middleware('throttle:60,1')->name('claims.decision');
+
+        // Site reports
+        Route::get('site-reports/options', [SiteReportController::class, 'options'])->name('site-reports.options');
+        Route::get('site-reports', [SiteReportController::class, 'index'])->name('site-reports.index');
+        Route::post('site-reports', [SiteReportController::class, 'store'])->middleware('throttle:30,1')->name('site-reports.store');
+        Route::get('site-reports/{siteReport}', [SiteReportController::class, 'show'])->whereNumber('siteReport')->name('site-reports.show');
+        Route::put('site-reports/{siteReport}', [SiteReportController::class, 'update'])->whereNumber('siteReport')->middleware('throttle:30,1')->name('site-reports.update');
+        Route::delete('site-reports/{siteReport}', [SiteReportController::class, 'destroy'])->whereNumber('siteReport')->name('site-reports.destroy');
+        Route::post('site-reports/{siteReport}/photos', [PhotoController::class, 'storeForSiteReport'])->whereNumber('siteReport')->middleware('throttle:60,1')->name('site-reports.photos.store');
+        Route::post('site-reports/{siteReport}/submit', [SiteReportController::class, 'submit'])->whereNumber('siteReport')->middleware('throttle:30,1')->name('site-reports.submit');
+        Route::post('site-reports/{siteReport}/review', [SiteReportController::class, 'review'])->whereNumber('siteReport')->middleware('throttle:60,1')->name('site-reports.review');
+        Route::post('site-reports/{siteReport}/send', [SiteReportController::class, 'send'])->whereNumber('siteReport')->middleware('throttle:30,1')->name('site-reports.send');
+        Route::get('site-reports/{siteReport}/pdf', [SiteReportController::class, 'pdf'])->whereNumber('siteReport')->middleware('throttle:10,1')->name('site-reports.pdf');
 
         Route::get('users/options', [UserController::class, 'options'])->name('users.options');
         Route::get('users', [UserController::class, 'index'])->name('users.index');

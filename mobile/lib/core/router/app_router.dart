@@ -30,6 +30,9 @@ import '../../features/requests/presentation/new_request_screen.dart';
 import '../../features/requests/presentation/request_detail_screen.dart';
 import '../../features/requests/presentation/requests_list_screen.dart';
 import '../../features/shell/presentation/home_shell.dart';
+import '../../features/site_reports/presentation/site_report_detail_screen.dart';
+import '../../features/site_reports/presentation/site_report_form_screen.dart';
+import '../../features/site_reports/presentation/site_reports_screen.dart';
 import '../../features/stock/presentation/item_detail_screen.dart';
 import '../../features/stock/presentation/stock_screen.dart';
 import '../../features/users/presentation/user_form_screen.dart';
@@ -146,6 +149,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(path: 'new', builder: (_, _) => const NewClaimScreen()),
           GoRoute(path: ':id', builder: (_, s) => ClaimDetailScreen(id: _intParam(s, 'id'))),
+        ],
+      ),
+      GoRoute(
+        path: '/site-reports',
+        builder: (_, s) => SiteReportsScreen(initialStatus: s.uri.queryParameters['status']),
+        routes: [
+          GoRoute(path: 'new', builder: (_, _) => const SiteReportFormScreen()),
+          GoRoute(path: ':id', builder: (_, s) => SiteReportDetailScreen(id: _intParam(s, 'id'))),
+          GoRoute(path: ':id/edit', builder: (_, s) => SiteReportFormScreen(id: _intParam(s, 'id'))),
         ],
       ),
       GoRoute(

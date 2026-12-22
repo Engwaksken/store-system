@@ -69,6 +69,10 @@ const _routes = [
   '/profile',
   '/profile/edit',
   '/reports',
+  '/site-reports',
+  '/site-reports/new',
+  '/site-reports/1',
+  '/site-reports/1/edit',
 ];
 
 /// Lets loading finish without waiting on animations that never stop (progress spinners).

@@ -71,6 +71,14 @@ Foreign keys use `RESTRICT` on delete for anything with financial or stock histo
 | `expenses` (+) | `cost_code_id` nullable, `expense_claim_id` nullable **unique** | A paid claim becomes exactly one expense. |
 | `expense_claims` | `claim_no` unique, `project_id`, `category_id`, `cost_code_id`, `claimant_id`, `incurred_on`, `amount`, `description`, `receipt_path` (private), `status`, `approver_id`, `decided_at`, `decision_reason` | Status: submitted → approved / rejected → paid. |
 
+## Site reports
+| Table | Key columns | Notes |
+|---|---|---|
+| `site_reports` | `report_no` unique (`SR-YYYY-00001`), `project_id`, `type` (daily, weekly, monthly), `period_start`, `period_end`, texts, `workers`, `weather`, `status` (draft, submitted, returned, accepted, sent), author / submitter / reviewer / sender, `manager_summary` | Unique (`project_id`, `type`, `period_start`): one shared report per period. Photos in `document_photos`. |
+| `site_report_lines` | `site_report_id`, `item_id`, `used_qty`, `counted_qty` nullable, `note` | Daily reports only. |
+
+Balances are computed, not stored (`App\Services\SiteMaterials`), from issue vouchers, returns and the lines of submitted daily reports. The stock ledger is never touched.
+
 ## Requisitions & approvals
 | Table | Key columns | Notes |
 |---|---|---|

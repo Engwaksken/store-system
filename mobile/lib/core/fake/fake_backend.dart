@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:decimal/decimal.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+part 'fake_site_reports.dart';
 part 'fake_store_ops.dart';
 
 /// Response produced by [FakeBackend.handle].
@@ -39,6 +40,7 @@ class FakeBackend {
       : _now = now ?? DateTime.now() {
     _seed();
     _ops.seed();
+    _siteReports.seed();
   }
 
   static const password = 'password1';
@@ -78,6 +80,7 @@ class FakeBackend {
   int _nextFeedbackId = 1;
   int _tokenSeq = 1;
   late final _ops = _FakeStoreOps(this);
+  late final _siteReports = _FakeSiteReports(this);
 
   // ---------------------------------------------------------------- routing
 
@@ -267,6 +270,8 @@ class FakeBackend {
           }
           return res;
       }
+      final site = _siteReports.handle(method, segs, userId, query, json, fields, files);
+      if (site != null) return site;
       final ops = _ops.handle(method, segs, userId, query, json);
       if (ops != null) return ops;
     } on _Validation catch (v) {
@@ -1710,6 +1715,8 @@ class FakeBackend {
       'decide_purchasing': true,
       'view_equipment': true,
       'register_equipment': true,
+      'view_site_reports': true,
+      'create_site_report': true,
     };
     _users[3] = user(3, 'Brian Okello', 'brian@kemmy.test', 'project_manager', 'Project Manager', pmCan);
     _users[5] = user(5, 'Jane Akello', 'engineer@kemmy.test', 'site_engineer', 'Site Engineer', const {
@@ -1720,6 +1727,8 @@ class FakeBackend {
       'view_stock_value': false,
       'view_claims': true,
       'view_issues': true,
+      'view_site_reports': true,
+      'create_site_report': true,
     });
     _users[8] = user(8, 'Peter Ssemwogerere', 'peter@kemmy.test', 'site_engineer', 'Site Engineer', const {});
     _users[9] = user(9, 'Grace Nansubuga', 'new@kemmy.test', 'project_manager', 'Project Manager', pmCan,

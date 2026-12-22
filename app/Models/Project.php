@@ -23,6 +23,7 @@ class Project extends Model
         return ['start_date' => 'date', 'end_date' => 'date', 'budget' => 'decimal:2', 'manager_id' => 'integer'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function manager(): BelongsTo
     {
         return $this->belongsTo(User::class, 'manager_id');

@@ -55,6 +55,17 @@ class MoreScreen extends ConsumerWidget {
                     onTap: () => context.push((user?.can.anyStoreOps ?? false) ? '/store' : '/issues'),
                   ),
                   const Divider(height: 1),
+                  if (user?.can.viewSiteReports ?? false) ...[
+                    ListTile(
+                      key: const Key('more-site-reports'),
+                      leading: const IconTile(Icons.assignment_ind_outlined),
+                      title: const Text('Site reports'),
+                      subtitle: const Text('Daily, weekly and monthly: materials used, balance, photos'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/site-reports'),
+                    ),
+                    const Divider(height: 1),
+                  ],
                   if (user?.can.viewEquipment ?? false) ...[
                     ListTile(
                       key: const Key('more-equipment'),

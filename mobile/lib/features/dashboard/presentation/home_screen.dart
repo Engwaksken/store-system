@@ -158,6 +158,7 @@ VoidCallback? _cardAction(BuildContext context, WidgetRef ref, DashboardCard car
     'prs_to_approve' => '/purchasing?status=submitted',
     'pos_to_approve' => '/purchasing?tab=orders&status=pending_approval',
     'pos_to_receive' => '/purchasing?tab=orders&status=receivable',
+    'site_reports_to_review' => '/site-reports?status=submitted',
     'transfers_to_receive' => '/transfers?status=in_transit',
     _ => null,
   };
@@ -187,6 +188,7 @@ IconData _cardIcon(String key) => switch (key) {
   'transfers_to_receive' => Icons.local_shipping_outlined,
   'pos_to_receive' => Icons.move_to_inbox_outlined,
   'claims_awaiting' => Icons.receipt_long_outlined,
+  'site_reports_to_review' => Icons.assignment_ind_outlined,
   'claims_unpaid' => Icons.payments_outlined,
   _ => Icons.insights_outlined,
 };
@@ -209,6 +211,7 @@ class _QuickActions extends ConsumerWidget {
     final actions = <(IconData, String, VoidCallback)>[
       if (can?.createRequest ?? false) (Icons.add, 'New request', () => context.push('/request/new')),
       if (can?.submitClaim ?? false) (Icons.receipt_long_outlined, 'New claim', () => context.push('/claims/new')),
+      if (can?.createSiteReport ?? false) (Icons.assignment_ind_outlined, 'Site report', () => context.push('/site-reports/new')),
       (Icons.search, 'Check stock', () => context.go('/stock')),
       (Icons.insights_outlined, 'Reports', () => context.push('/reports')),
     ];

@@ -23,6 +23,7 @@ use App\Models\ProjectMilestone;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
+use App\Models\SiteReport;
 use App\Models\StockCount;
 use App\Models\StockReceipt;
 use App\Models\StockReturn;
@@ -53,7 +54,7 @@ class AuditorAccessTest extends TestCase
         'claim' => ExpenseClaim::class, 'boq' => BoqItem::class, 'milestone' => ProjectMilestone::class,
         'costCode' => CostCode::class, 'category' => InventoryCategory::class, 'unit' => InventoryUnit::class,
         'expenseCategory' => ExpenseCategory::class, 'id' => InventoryCategory::class,
-        'customRole' => CustomRole::class, 'feedback' => Feedback::class,
+        'customRole' => CustomRole::class, 'feedback' => Feedback::class, 'siteReport' => SiteReport::class,
     ];
 
     /** Route parameters that are fixed words rather than records. */
@@ -81,7 +82,7 @@ class AuditorAccessTest extends TestCase
         ErrorReport::create(['signature' => 'x', 'class' => 'E', 'message' => 'm', 'file' => 'f', 'line' => 1, 'first_seen_at' => now(), 'last_seen_at' => now()]);
 
         foreach (['dashboard', 'projects.index', 'requests.index', 'issues.index', 'items.index', 'receipts.index', 'stores.index', 'transfers.index',
-            'returns.index', 'counts.index', 'prs.index', 'pos.index', 'suppliers.index', 'invoices.index', 'claims.index', 'expenses.index',
+            'returns.index', 'counts.index', 'prs.index', 'pos.index', 'suppliers.index', 'invoices.index', 'claims.index', 'expenses.index', 'site-reports.index',
             'cost-codes.index', 'activity.index', 'reports.index', 'reports.stock', 'reports.movements', 'reports.issued', 'reports.expenses',
             'reports.project-cost', 'reports.cost-codes', 'reports.boq', 'reports.commitments'] as $page) {
             $this->actingAs($auditor)->get(route($page))->assertOk();

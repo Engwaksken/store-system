@@ -89,7 +89,7 @@ class OutboxScreen extends ConsumerWidget {
                       subtitle: Text(
                         [
                           'Saved ${_when(e.savedAt)}',
-                          if (e.photoPath != null) 'with photo',
+                          if (e.photoCount > 0) e.photoCount == 1 ? 'with photo' : 'with ${e.photoCount} photos',
                           if (e.needsAttention) 'Refused: ${e.problem}' else if (e.attempts > 0) 'Tried ${e.attempts} time(s)',
                         ].join(' · '),
                       ),

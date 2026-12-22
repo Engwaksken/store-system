@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DocumentPhoto;
 use App\Models\MaterialIssue;
+use App\Models\SiteReport;
 use App\Models\StockReceipt;
 use App\Services\PhotoProof;
 use Illuminate\Http\Request;
@@ -42,7 +43,7 @@ class DocumentPhotoController extends Controller
         ], $photo->isImage() ? 'inline' : 'attachment');
     }
 
-    private function attach(Request $request, StockReceipt|MaterialIssue $doc): void
+    private function attach(Request $request, StockReceipt|MaterialIssue|SiteReport $doc): void
     {
         abort_unless($this->proof->canAttach($request->user(), $doc), 403);
         $data = $request->validate([

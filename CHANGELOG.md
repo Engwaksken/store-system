@@ -1,5 +1,19 @@
 # Changelog
 
+## Site reports: daily, weekly and monthly (22 Dec 2026)
+**Migration needed** (`site_reports`, `site_report_lines`). Rebuild the app.
+- The team assigned to a site writes one shared report per day, week (Monday to Sunday) or month: work done, successes,
+  challenges, plan, workers, weather, photos and, on a daily report, the materials used.
+- Balance per material = balance before + issued to the site - returned to store - used. The team may also count what is
+  left; a count becomes the balance from that day on and the difference is shown. More used than was on site, or a
+  count that differs, needs a note. A daily report with materials needs a photo of the balance or of the materials used.
+- Weekly and monthly reports are added up from the submitted daily ones: text prefilled, materials, balance and photos.
+- Submit -> the project manager accepts, or returns it with a comment -> sends it to the Overall Manager with an optional
+  summary. The manager's own report needs no review; with no active manager the Overall Manager reviews.
+- Web page and PDF (with the photos), app screens (also written with no signal, photos included), notifications, a count
+  in the menu, "My work" and the app's home screen.
+- Reports never change store stock, and show quantities only, no prices.
+
 ## Times in Kampala time; bigger logo on PDFs (21 Dec 2026)
 No migration. Optional `.env`: `APP_DISPLAY_TIMEZONE` (default `Africa/Kampala`).
 - Pages, PDFs and Excel / CSV exports showed times in UTC, 3 hours behind Kampala (a PDF made at 14:22 said 11:22).

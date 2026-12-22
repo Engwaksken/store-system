@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\AppSetting;
 use App\Models\DocumentPhoto;
 use App\Models\MaterialIssue;
+use App\Models\SiteReport;
 use App\Models\StockReceipt;
 use App\Models\Store;
 use App\Models\User;
@@ -17,7 +18,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Photo proof: delivery notes and goods on arrival for receipts, the handover for issue vouchers. Files go to the
+ * Photo proof: delivery notes and goods on arrival for receipts, the handover for issue vouchers, and materials used,
+ * the balance left, progress and challenges for site reports. Files go to the
  * private disk and are served only through an authorised route. Proof is append-only.
  */
 class PhotoProof
@@ -56,7 +58,7 @@ class PhotoProof
 
     /** Attaches photos sent with a new document; a replayed (already posted) document gets none. */
     /** @param array<int, UploadedFile> $files */
-    public function attachNew(User $user, StockReceipt|MaterialIssue $doc, array $files, string $kind): void
+    public function attachNew(User $user, StockReceipt|MaterialIssue|SiteReport $doc, array $files, string $kind): void
     {
         if ($files !== [] && $doc->wasRecentlyCreated) {
             $this->attach($user, $doc, $files, $kind);
@@ -69,10 +71,13 @@ class PhotoProof
     }
 
     /** Who may add proof: the storekeeper of the document's store or the Owner/Admin; for issues also the requester. */
-    public function canAttach(User $user, StockReceipt|MaterialIssue $doc): bool
+    public function canAttach(User $user, StockReceipt|MaterialIssue|SiteReport $doc): bool
     {
         if (! $user->is_active || $user->role === Role::Auditor) {
             return false;
+        }
+        if ($doc instanceof SiteReport) {
+            return app(SiteReportService::class)->canEdit($user, $doc);
         }
         if ($user->isAdmin()) {
             return true;
@@ -89,10 +94,12 @@ class PhotoProof
      * @param  array<int, UploadedFile>  $files
      * @return array<int, DocumentPhoto>
      */
-    public function attach(User $user, StockReceipt|MaterialIssue $doc, array $files, string $kind, ?string $caption = null): array
+    public function attach(User $user, StockReceipt|MaterialIssue|SiteReport $doc, array $files, string $kind, ?string $caption = null): array
     {
         if (! $this->canAttach($user, $doc)) {
-            throw new AuthorizationException('Only the storekeeper, the person who issued or requested it, or the Owner/Admin can add photos.');
+            throw new AuthorizationException($doc instanceof SiteReport
+                ? 'Photos can be added by the site team until the report is submitted.'
+                : 'Only the storekeeper, the person who issued or requested it, or the Owner/Admin can add photos.');
         }
         $allowed = DocumentPhoto::KINDS_FOR[$doc::class] ?? [];
         if (! in_array($kind, $allowed, true)) {
@@ -104,7 +111,9 @@ class PhotoProof
         if ($doc->photos()->count() + count($files) > 30) {
             throw new WorkflowException('This document already has the maximum number of photos.');
         }
-        $folder = 'photo-proof/'.($doc instanceof StockReceipt ? 'receipts' : 'issues').'/'.$doc->getKey();
+        $folder = 'photo-proof/'.match (true) {
+            $doc instanceof StockReceipt => 'receipts', $doc instanceof SiteReport => 'site-reports', default => 'issues',
+        }.'/'.$doc->getKey();
         $saved = [];
         foreach ($files as $file) {
             $path = $file->store($folder, 'local');
@@ -117,7 +126,9 @@ class PhotoProof
                 'size' => (int) $file->getSize(), 'caption' => $caption ? mb_substr($caption, 0, 255) : null, 'uploaded_by' => $user->id,
             ]);
         }
-        $number = $doc instanceof StockReceipt ? $doc->receipt_no : $doc->issue_no;
+        $number = match (true) {
+            $doc instanceof StockReceipt => $doc->receipt_no, $doc instanceof SiteReport => $doc->report_no, default => $doc->issue_no,
+        };
         ActivityLog::record('photo.added', count($files).' '.mb_strtolower(DocumentPhoto::KINDS[$kind]).' photo(s) added to '.$number, $doc);
 
         return $saved;
@@ -128,7 +139,11 @@ class PhotoProof
     {
         $doc = $photo->attachable;
 
-        return $doc instanceof StockReceipt ? $user->can('view-stock-ledger') : $user->can('view-issue', $doc);
+        return match (true) {
+            $doc instanceof StockReceipt => $user->can('view-stock-ledger'),
+            $doc instanceof SiteReport => $user->can('view-site-report', $doc),
+            default => $user->can('view-issue', $doc),
+        };
     }
 
     public function exists(DocumentPhoto $photo): bool

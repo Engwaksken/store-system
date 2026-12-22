@@ -28,6 +28,7 @@ use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SiteReportController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockCountController;
 use App\Http\Controllers\StockReturnController;
@@ -139,6 +140,18 @@ Route::middleware(['auth', 'usable', 'throttle:300,1'])->group(function () {
     Route::get('cost-codes', [CostCodeController::class, 'index'])->name('cost-codes.index');
     Route::post('cost-codes', [CostCodeController::class, 'store'])->name('cost-codes.store');
     Route::put('cost-codes/{costCode}', [CostCodeController::class, 'update'])->name('cost-codes.update');
+
+    // Site reports: daily / weekly / monthly, from the site team to the project manager to the Overall Manager
+    Route::get('site-reports', [SiteReportController::class, 'index'])->name('site-reports.index');
+    Route::get('site-reports/create', [SiteReportController::class, 'create'])->name('site-reports.create');
+    Route::post('site-reports', [SiteReportController::class, 'store'])->middleware('throttle:30,1')->name('site-reports.store');
+    Route::get('site-reports/{siteReport}', [SiteReportController::class, 'show'])->whereNumber('siteReport')->name('site-reports.show');
+    Route::get('site-reports/{siteReport}/edit', [SiteReportController::class, 'edit'])->whereNumber('siteReport')->name('site-reports.edit');
+    Route::put('site-reports/{siteReport}', [SiteReportController::class, 'update'])->whereNumber('siteReport')->middleware('throttle:30,1')->name('site-reports.update');
+    Route::delete('site-reports/{siteReport}', [SiteReportController::class, 'destroy'])->whereNumber('siteReport')->name('site-reports.destroy');
+    Route::post('site-reports/{siteReport}/review', [SiteReportController::class, 'review'])->whereNumber('siteReport')->name('site-reports.review');
+    Route::post('site-reports/{siteReport}/send', [SiteReportController::class, 'send'])->whereNumber('siteReport')->name('site-reports.send');
+    Route::get('site-reports/{siteReport}/pdf', [SiteReportController::class, 'pdf'])->whereNumber('siteReport')->middleware('throttle:30,1')->name('site-reports.pdf');
 
     // Catalog
     Route::get('catalog/setup', [CatalogController::class, 'setup'])->name('catalog.setup');

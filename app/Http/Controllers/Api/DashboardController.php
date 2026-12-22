@@ -39,7 +39,7 @@ class DashboardController extends ApiController
         }
         // Purchasing, stock counts and transfers: only kinds with something waiting. Claims have their own cards below;
         // invoice exceptions are handled on the web only.
-        foreach ($work->for($user)->whereIn('key', ['prs_to_approve', 'pos_to_approve', 'counts_to_approve', 'transfers_to_receive', 'pos_to_receive']) as $q) {
+        foreach ($work->for($user)->whereIn('key', ['prs_to_approve', 'pos_to_approve', 'counts_to_approve', 'transfers_to_receive', 'pos_to_receive', 'site_reports_to_review']) as $q) {
             $cards[] = ['key' => $q['key'], 'label' => $q['label'], 'value' => $q['count'], 'tone' => 'gold'];
         }
         if (Gate::allows('view-stock-ledger')) {

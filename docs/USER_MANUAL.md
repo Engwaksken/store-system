@@ -25,7 +25,17 @@ Stock is only deducted when the storekeeper issues. Approval reserves nothing.
 3. If a request is **rejected**, read the reason, click **Revise & resubmit**, correct it and submit again. It becomes a new version and must be approved again.
 4. When materials are issued, open the voucher and click **Confirm materials received**. Note any shortage in *Remarks*.
 
+### Site reports (daily, weekly, monthly)
+1. Open **Site reports → New report** (in the app: More → Site reports, or the button on Home). Choose the site, *Daily* and the day.
+2. Each material on the site is listed with what should be there. Enter what was **used**. If you counted what is left, enter it too; when it does not match, write why in the note.
+3. Write the work done, successes, challenges and the plan. Add a **photo of the balance left or of the materials used**.
+4. **Submit report** sends it to your project manager. If it comes back, read the comment, correct it and submit again.
+
+The team shares one report per day, so a colleague can finish what you started. For a **weekly** or **monthly** report the text, materials, balance and photos are filled in from the daily reports: check, shorten, submit. With no signal the app keeps a new report with its photos and sends it later.
+"Balance" is material issued to the site and not yet used or returned. Stock in a site store is on the Stock page.
+
 ## Project Manager
+- **Site reports** to review are counted in the menu. *Accept* one, or *Return* it with a comment. **Send to Overall Manager** passes it on with your own summary; the PDF has the materials table and photos.
 - **Budget, BOQ & milestones** (button on your project): enter the budget per cost code, the BOQ lines and milestones. The table shows, per cost code, the budget, actual cost, committed cost (open purchase orders and approved claims) and the variance. Amber means 90 % or more is used or committed; red means over budget.
 - When staff raise a material request they can link each line to a BOQ line, so consumption is reported per BOQ line.
 - **Expense claims** from your team wait for your approval. You cannot approve your own claim; it goes to the Overall Manager.

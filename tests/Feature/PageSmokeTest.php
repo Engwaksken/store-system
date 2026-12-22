@@ -23,7 +23,7 @@ class PageSmokeTest extends TestCase
             'adjustments.create', 'requests.create', 'password.change',
             'stores.index', 'stores.create', 'transfers.index', 'transfers.create', 'returns.index', 'counts.index', 'counts.create',
             'prs.index', 'prs.create', 'pos.index', 'pos.create', 'suppliers.index', 'suppliers.create', 'invoices.index',
-            'claims.index', 'claims.create', 'cost-codes.index', 'reports.cost-codes', 'reports.boq', 'reports.commitments', 'notifications.index'];
+            'claims.index', 'claims.create', 'site-reports.index', 'cost-codes.index', 'reports.cost-codes', 'reports.boq', 'reports.commitments', 'notifications.index'];
         $detail = [
             fn () => route('projects.show', Project::first()),
             fn () => route('requests.show', \App\Models\MaterialRequest::first()),
@@ -40,6 +40,9 @@ class PageSmokeTest extends TestCase
             fn () => route('suppliers.show', \App\Models\Supplier::first()),
             fn () => route('invoices.show', \App\Models\PurchaseInvoice::first()),
             fn () => route('projects.controls', Project::first()),
+            fn () => route('site-reports.create', ['type' => 'monthly']), // today's daily one is already started in the demo data
+            fn () => route('site-reports.show', \App\Models\SiteReport::first()),
+            fn () => route('site-reports.edit', \App\Models\SiteReport::latest('id')->first()),
             fn () => route('claims.show', \App\Models\ExpenseClaim::first()),
             fn () => route('claims.show', \App\Models\ExpenseClaim::latest('id')->first()),
         ];

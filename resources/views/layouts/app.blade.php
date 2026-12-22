@@ -17,8 +17,11 @@
         <a href="{{ route('dashboard') }}" class="brand">@if($logoPath)<img src="{{ asset('storage/'.$logoPath) }}" alt="" class="brand-logo">@else<i class="fas fa-helmet-safety brand-icon" aria-hidden="true"></i>@endif<span>{{ $companyName }}<small>{{ $appSubtitle }}</small></span></a>
         <a href="{{ route('dashboard') }}" @class(['nav-link', 'active' => $is('dashboard')])><span><i class="fas fa-gauge-high fa-fw"></i> Dashboard</span></a>
 
-        <x-nav-group id="projects" icon="fa-diagram-project" label="Projects" :open="$is('projects.*')">
+        <x-nav-group id="projects" icon="fa-diagram-project" label="Projects" :open="$is('projects.*', 'site-reports.*')" :count="$siteReportCount">
             <a href="{{ route('projects.index') }}" @class(['nav-link', 'active' => $is('projects.*')])><span><i class="fas fa-folder-open fa-fw"></i> Projects</span></a>
+            @can('view-site-reports')
+                <a href="{{ route('site-reports.index') }}" @class(['nav-link', 'active' => $is('site-reports.*')])><span><i class="fas fa-clipboard-user fa-fw"></i> Site reports</span>@if($siteReportCount)<span class="count">{{ $siteReportCount }}</span>@endif</a>
+            @endcan
         </x-nav-group>
 
         <x-nav-group id="materials" icon="fa-truck-ramp-box" label="Materials" :open="$is('requests.*', 'approvals.*', 'issues.*')" :count="$approvalCount + $issueQueueCount">

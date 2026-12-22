@@ -64,6 +64,8 @@ final class Present
                 // Tools & equipment: everyone except plain staff sees the list; storekeepers/admin check items out.
                 'view_equipment' => $u->role !== Role::Staff,
                 'register_equipment' => $as->allows('register-equipment'),
+                'view_site_reports' => $as->allows('view-site-reports'),
+                'create_site_report' => $as->allows('create-site-report'),
                 'manage_feedback' => $as->allows('manage-feedback'),
                 // Store operations and purchasing (mobile Store menu).
                 'issue_stock' => $as->allows('issue-stock'),
@@ -185,6 +187,7 @@ final class Present
             (bool) preg_match('#/transfers/(\d+)$#', $path, $m) => ['type' => 'transfer', 'id' => (int) $m[1]],
             (bool) preg_match('#/purchase-requisitions/(\d+)$#', $path, $m) => ['type' => 'requisition', 'id' => (int) $m[1]],
             (bool) preg_match('#/purchase-orders/(\d+)$#', $path, $m) => ['type' => 'order', 'id' => (int) $m[1]],
+            (bool) preg_match('#/site-reports/(\d+)$#', $path, $m) => ['type' => 'site_report', 'id' => (int) $m[1]],
             default => ['type' => null, 'id' => null],
         };
 

@@ -6,6 +6,7 @@ use App\Models\DocumentPhoto;
 use App\Models\MaterialIssue;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
+use App\Models\SiteReport;
 use App\Models\StockReceipt;
 use App\Models\StockReturn;
 use App\Models\StockTransfer;
@@ -241,7 +242,7 @@ final class PresentOps
     }
 
     /** Photo proof on a receipt / issue, and whether the viewer may add more. */
-    public static function photos(StockReceipt|MaterialIssue $doc, User $viewer): array
+    public static function photos(StockReceipt|MaterialIssue|SiteReport $doc, User $viewer): array
     {
         $doc->loadMissing('photos.uploader');
 

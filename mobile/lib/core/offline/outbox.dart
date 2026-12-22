@@ -11,6 +11,19 @@ import '../util/data_revision.dart';
 import '../../features/auth/data/auth_controller.dart';
 import 'offline_store.dart';
 
+/// A photo waiting with its document, sent in form field [field] (e.g. `photos_balance`).
+class OutboxPhoto {
+  const OutboxPhoto({required this.field, required this.path, required this.name});
+  final String field;
+  final String path;
+  final String name;
+
+  Map<String, dynamic> toJson() => {'field': field, 'path': path, 'name': name};
+
+  factory OutboxPhoto.fromJson(Map<String, dynamic> j) =>
+      OutboxPhoto(field: j['field'] as String, path: j['path'] as String, name: j['name'] as String);
+}
+
 /// A document saved on the phone because the server could not be reached. It is sent later with the same
 /// one-time key, so the server never records it twice, even if the first attempt did arrive.
 class OutboxEntry {
@@ -24,6 +37,7 @@ class OutboxEntry {
     required this.savedAt,
     this.photoPath,
     this.photoName,
+    this.photos = const [],
     this.attempts = 0,
     this.problem,
   });
@@ -31,7 +45,7 @@ class OutboxEntry {
   final String key;
   final int userId;
 
-  /// issue | return | receipt | transfer
+  /// issue | return | receipt | transfer | site_report
   final String kind;
 
   /// What the user sees, e.g. "Issue on MR-00042".
@@ -43,12 +57,17 @@ class OutboxEntry {
   /// Delivery-note photo sent with a receipt, kept in the app's own folder until sent.
   final String? photoPath;
   final String? photoName;
+
+  /// Photos of a site report, kept the same way.
+  final List<OutboxPhoto> photos;
   final int attempts;
 
   /// Set when the server refused it (e.g. not enough stock any more): it waits for the user, it is never retried blindly.
   final String? problem;
 
   bool get needsAttention => problem != null;
+  int get photoCount => photos.length + (photoPath == null ? 0 : 1);
+  Iterable<String> get _files => [?photoPath, for (final p in photos) p.path];
 
   OutboxEntry copyWith({int? attempts, String? problem, bool clearProblem = false}) => OutboxEntry(
     key: key,
@@ -60,6 +79,7 @@ class OutboxEntry {
     savedAt: savedAt,
     photoPath: photoPath,
     photoName: photoName,
+    photos: photos,
     attempts: attempts ?? this.attempts,
     problem: clearProblem ? null : (problem ?? this.problem),
   );
@@ -74,6 +94,7 @@ class OutboxEntry {
     'saved_at': savedAt.toIso8601String(),
     'photo_path': photoPath,
     'photo_name': photoName,
+    'photos': [for (final p in photos) p.toJson()],
     'attempts': attempts,
     'problem': problem,
   };
@@ -88,6 +109,7 @@ class OutboxEntry {
     savedAt: DateTime.parse(j['saved_at'] as String),
     photoPath: j['photo_path'] as String?,
     photoName: j['photo_name'] as String?,
+    photos: [for (final p in (j['photos'] as List?) ?? const []) OutboxPhoto.fromJson((p as Map).cast<String, dynamic>())],
     attempts: (j['attempts'] as int?) ?? 0,
     problem: j['problem'] as String?,
   );
@@ -187,6 +209,7 @@ class Outbox extends Notifier<OutboxState> {
     String? noteField,
     String? photoPath,
     String? photoName,
+    List<OutboxPhoto> photos = const [],
   }) async {
     await _load();
     final uid = _userId;
@@ -207,6 +230,14 @@ class Outbox extends Notifier<OutboxState> {
         kept = photoPath;
       }
     }
+    final keptPhotos = <OutboxPhoto>[];
+    for (final p in photos) {
+      var path = p.path;
+      try {
+        path = await _store.keep(p.path, p.name);
+      } catch (_) {}
+      keptPhotos.add(OutboxPhoto(field: p.field, path: path, name: p.name));
+    }
     final entry = OutboxEntry(
       key: key,
       userId: uid,
@@ -217,6 +248,7 @@ class Outbox extends Notifier<OutboxState> {
       savedAt: DateTime.now(),
       photoPath: kept,
       photoName: photoName,
+      photos: keptPhotos,
     );
     _all = [
       for (final e in _all)
@@ -246,7 +278,9 @@ class Outbox extends Notifier<OutboxState> {
           await _send(e);
           sent++;
           _all.removeWhere((x) => x.key == e.key);
-          if (e.photoPath != null) unawaited(_store.deleteFile(e.photoPath!).catchError((_) {}));
+          for (final f in e._files) {
+            unawaited(_store.deleteFile(f).catchError((_) {}));
+          }
           await _persist();
         } catch (err) {
           if (isUnreachable(err) || err is ApiException && _transient(err.kind)) {
@@ -279,19 +313,26 @@ class Outbox extends Notifier<OutboxState> {
     final e = _all.where((x) => x.key == key).firstOrNull;
     if (e == null) return;
     _all.removeWhere((x) => x.key == key);
-    if (e.photoPath != null) await _store.deleteFile(e.photoPath!).catchError((_) {});
+    for (final f in e._files) {
+      await _store.deleteFile(f).catchError((_) {});
+    }
     await _persist();
     _publish();
   }
 
   Future<void> _send(OutboxEntry e) async {
-    if (e.photoPath == null) {
+    if (e.photoCount == 0) {
       await _api.post(e.path, body: e.body);
       return;
     }
     final form = FormData.fromMap({
       ...e.body,
-      'photos': [await MultipartFile.fromFile(e.photoPath!, filename: e.photoName ?? 'photo.jpg')],
+      if (e.photoPath != null) 'photos': [await MultipartFile.fromFile(e.photoPath!, filename: e.photoName ?? 'photo.jpg')],
+      for (final field in {for (final p in e.photos) p.field})
+        field: [
+          for (final p in e.photos)
+            if (p.field == field) await MultipartFile.fromFile(p.path, filename: p.name),
+        ],
     }, ListFormat.multiCompatible);
     await _api.postMultipart(e.path, form);
   }

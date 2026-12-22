@@ -73,6 +73,16 @@ Full policy: `docs/PROCUREMENT.md`.
 | Pay claim (creates the expense) | ✅ | — | — | — | — | ✅ | — |
 | Cost-code, BOQ and commitment reports | all | all | managed projects | — | — | all | — |
 
+## Site reports
+| Action | Who |
+|---|---|
+| Write, edit, submit a daily / weekly / monthly report | people assigned to the project (staff, storekeeper) and its project manager; only a draft or a returned report can be edited |
+| Read | the same people for their own projects, drafts included; Owner/Admin, Overall Manager and Auditor all submitted ones (Owner/Admin also drafts) |
+| Accept / return | the project's manager; the Overall Manager when the project has no active manager; Owner/Admin |
+| Send to the Overall Manager | the project's manager, Owner/Admin |
+| Delete | a draft, by the person who started it, or Owner/Admin |
+| No access | Accountant, Procurement Officer |
+
 ## Auditor (Phase 5)
 Read-only: dashboard, projects (all), budget/BOQ pages (no edit), requests, issues/vouchers, stock, stores, transfers, returns, counts, receipts, requisitions, POs, suppliers, supplier invoices, claims, expenses, cost codes, every report and export (CSV / Excel / PDF), and the activity log with export. **No** create, edit, approve, post or pay action anywhere — `AuditorAccessTest` calls every mutating route and expects 403.
 

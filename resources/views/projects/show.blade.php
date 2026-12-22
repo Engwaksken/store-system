@@ -4,6 +4,7 @@
 <div class="page-head"><div><x-back-link :href="route('projects.index')">Projects</x-back-link><h1>{{ $project->code }} · {{ $project->name }}</h1><p>{{ $project->client }} @if($project->location) · {{ $project->location }} @endif</p></div>
     <div class="actions">
         @can('create-request')<a class="btn" data-modal href="{{ route('requests.create', ['project_id' => $project->id]) }}"><i class="fas fa-plus"></i> Request materials</a>@endcan
+        @can('view-site-reports')<a class="btn secondary" href="{{ route('site-reports.index', ['project_id' => $project->id]) }}"><i class="fas fa-clipboard-user"></i> Site reports</a>@endcan
         @can('view-project-finance', $project)<a class="btn secondary" href="{{ route('projects.controls', $project) }}">Budget, BOQ &amp; milestones</a>@endcan
         @can('manage-projects')<a class="btn secondary" data-modal href="{{ route('projects.edit', $project) }}"><i class="fas fa-pen"></i> Edit</a>@endcan
     </div></div>

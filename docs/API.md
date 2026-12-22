@@ -89,6 +89,8 @@ and status cannot be changed here. → `200 { "user": {...User} }`; logged as `a
     "decide_claims": true,         // may approve/reject claims (still checked per claim)
     "view_stock_value": false,     // avg cost / stock value visible
     "view_claims": true,
+    "view_site_reports": true,
+    "create_site_report": true,   // assigned to an open project
     "manage_users": false,         // admin: Users screens (/users)
     "manage_feedback": false       // admin: sees all feedback and replies
   }
@@ -258,13 +260,25 @@ Body:
 ### `POST /claims/{id}/decision` — `{ "decision": "approved" | "rejected", "reason": "required when rejected", "seen_at": "<updated_at the user saw>" }` → `200 { "data": Claim }`; edited since → 409.
 ### `GET /claims/options` → `{ "projects": [...], "categories": [ { "id", "name" } ], "cost_codes": [ { "id", "code", "name" } ] }`
 
+## Site reports
+Quantities are decimal strings in the item's base unit. One report per project, type and period.
+
+**SiteReport**: `id`, `report_no`, `type` (`daily|weekly|monthly`), `period_start`, `period_end`, `period_label`, `status` (`draft|submitted|returned|accepted|sent`), `status_label`, `status_tone`, `project`, `author`, `updated_at`; in detail also `work_done`, `successes`, `challenges`, `next_plan`, `weather`, `workers`, `submitted_by/at`, `reviewed_by/at`, `review_comment`, `sent_by/at`, `manager_summary`, `materials` (`item`, `opening`, `received`, `returned`, `used`, `expected`, `counted`, `difference`, `balance`, `note`), `daily_reports`, `can` (`edit`, `delete`, `review`, `send`) and the photo-proof fields.
+
+- `GET /site-reports`: paginated. Filters: `type`, `status`, `project_id`, `q`.
+- `GET /site-reports/options`: sites I may report on; with `project_id`, `type`, `date` also `form` (`period_label`, `existing_id`, `materials`, `texts`, `daily_reports`).
+- `POST /site-reports`: `project_id`, `type`, `date`, texts, `lines: [{ item_id, used_qty, counted_qty?, note? }]`, `idempotency_key`, `submit=1`, `offline=1`; as a form also `photos_{balance|used|progress|challenge}[]` (up to 4 each) → `201 { "data", "submit_error" }`. An incomplete report stays a draft and `submit_error` says why.
+- `GET | PUT | DELETE /site-reports/{id}`; `PUT` takes `seen_at` (edited since → 409).
+- `POST /site-reports/{id}/photos` (`photo`, `kind`), `/submit`, `/review` (`decision: accepted|returned`, `comment` when returned, `seen_at`), `/send` (`manager_summary?`, `seen_at`).
+- `GET /site-reports/{id}/pdf`.
+
 ## Notifications
 
 **Notification**
 ```json
 { "id": "uuid", "subject": "Request MR-0012 needs your approval", "body": "...", "kind": "info | warn | bad | ok",
   "read": false, "created_at": "...",
-  "target": { "type": "request" | "claim" | null, "id": 12 } }   // where to navigate in the app, when known
+  "target": { "type": "request" | "claim" | "site_report" | null, "id": 12 } }   // where to navigate in the app, when known
 ```
 ### `GET /notifications` — paginated, newest first; `?unread=1`.
 ### `POST /notifications/{id}/read` → `204`

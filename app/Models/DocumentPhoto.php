@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A photo (or scanned PDF) proving a delivery or a handover. Append-only: proof is never edited or removed.
+ * A photo (or scanned PDF) proving a delivery, a handover or the work on a site report.
+ * Append-only: proof is never edited or removed (only deleting an unsent draft site report takes its photos along).
  *
  * @property int $id
  * @property string $attachable_type
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $uploaded_by
  * @property Carbon $created_at
  * @property-read User $uploader
- * @property-read StockReceipt|MaterialIssue $attachable
+ * @property-read StockReceipt|MaterialIssue|SiteReport $attachable
  */
 class DocumentPhoto extends Model
 {
@@ -36,6 +37,10 @@ class DocumentPhoto extends Model
         'goods' => 'Goods on arrival',
         'handover' => 'Handover',
         'damage' => 'Damage',
+        'balance' => 'Balance on site',
+        'used' => 'Materials used',
+        'progress' => 'Work progress',
+        'challenge' => 'Challenge',
         'other' => 'Other',
     ];
 
@@ -43,6 +48,7 @@ class DocumentPhoto extends Model
     public const KINDS_FOR = [
         StockReceipt::class => ['delivery_note', 'goods', 'damage', 'other'],
         MaterialIssue::class => ['handover', 'damage', 'other'],
+        SiteReport::class => ['balance', 'used', 'progress', 'challenge'],
     ];
 
     protected $fillable = ['attachable_type', 'attachable_id', 'kind', 'path', 'original_name', 'mime', 'size', 'caption', 'uploaded_by'];
