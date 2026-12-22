@@ -17,6 +17,8 @@
  *  - Filters:      list and report filters apply by themselves as the person types or selects (no buttons).
  *  - Passwords:    every password field gets a show/hide (eye) button.
  *  - Messages:     flash messages fade out after 5 seconds (paused while the mouse is over them).
+ *  - Photos:       a photo field shows thumbnails of the chosen files, each with a remove button; a[data-lightbox] in a
+ *                  .photo-grid opens the full-screen viewer (arrows, swipe, Esc).
  *  - Placeholders: fields without a placeholder get one from their label.
  *  - Amounts:      money fields show thousands separators while typing (removed again on submit).
  *  - Live:         [data-live-refresh] regions (e.g. Stock & items) refresh themselves every minute.
@@ -1501,6 +1503,131 @@
         window.addEventListener('scroll', hide, { passive: true });
     }
 
+    /* ---------- Photos: thumbnails of chosen files, and a full-screen viewer for galleries ---------- */
+    // Drawn on a canvas: the Content-Security-Policy does not allow blob: pictures. One at a time, so a phone with
+    // little memory never holds several full-size photos.
+    function drawThumb(file, holder) {
+        function fallback() { holder.innerHTML = '<i class="fas ' + (file.type === 'application/pdf' ? 'fa-file-pdf' : 'fa-image') + '" aria-hidden="true"></i>'; }
+        if (!/^image\//.test(file.type) || !window.createImageBitmap) { fallback(); return Promise.resolve(); }
+        return window.createImageBitmap(file, { resizeWidth: 280, resizeQuality: 'medium' }).then(function (bmp) {
+            var c = document.createElement('canvas');
+            c.width = bmp.width;
+            c.height = bmp.height;
+            c.getContext('2d').drawImage(bmp, 0, 0);
+            if (bmp.close) { bmp.close(); }
+            holder.replaceWith(c);
+        }).catch(fallback);
+    }
+    function showChosen(input) {
+        var list = input.nextElementSibling;
+        if (!list || !list.classList.contains('photo-previews')) {
+            list = el('ul', 'photo-previews');
+            list.setAttribute('aria-label', 'Chosen files');
+            input.insertAdjacentElement('afterend', list);
+        }
+        list.textContent = '';
+        var files = Array.prototype.slice.call(input.files || []);
+        list.hidden = !files.length;
+        files.reduce(function (before, file) {
+            var li = el('li');
+            var holder = el('span', 'photo-file');
+            var name = el('small');
+            name.textContent = file.name;
+            name.title = file.name;
+            li.appendChild(holder);
+            li.appendChild(name);
+            if (window.DataTransfer) {
+                var x = el('button', '', '<i class="fas fa-xmark" aria-hidden="true"></i>');
+                x.type = 'button';
+                x.setAttribute('aria-label', 'Remove ' + file.name);
+                x.addEventListener('click', function () {
+                    var keep = new DataTransfer();
+                    Array.prototype.forEach.call(input.files, function (f) { if (f !== file) { keep.items.add(f); } });
+                    input.files = keep.files;
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    input.focus();
+                });
+                li.appendChild(x);
+            }
+            list.appendChild(li);
+            return before.then(function () { return li.isConnected ? drawThumb(file, holder) : null; });
+        }, Promise.resolve());
+    }
+    function initLightbox() {
+        var box, img, text, count, open, links, at, from;
+        function show(i) {
+            at = (i + links.length) % links.length;
+            var card = links[at].closest('figure');
+            var cap = card && card.querySelector('figcaption');
+            img.src = links[at].href;
+            img.alt = links[at].querySelector('img').alt;
+            text.innerHTML = cap ? cap.innerHTML : '';
+            open.href = links[at].href;
+            count.textContent = (at + 1) + ' of ' + links.length;
+        }
+        function build() {
+            box = el('dialog', 'lightbox', '<div class="lightbox-bar"><span aria-live="polite"></span><div><a target="_blank" rel="noopener" aria-label="Open the photo in a new tab" title="Open in a new tab"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>' +
+                '<button type="button" data-close aria-label="Close" title="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button></div></div>' +
+                '<div class="lightbox-stage"><img alt=""><button type="button" class="lightbox-prev" aria-label="Previous photo"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>' +
+                '<button type="button" class="lightbox-next" aria-label="Next photo"><i class="fas fa-chevron-right" aria-hidden="true"></i></button></div><p class="lightbox-text"></p>');
+            box.setAttribute('aria-label', 'Photo');
+            img = box.querySelector('img');
+            text = box.querySelector('.lightbox-text');
+            count = box.querySelector('.lightbox-bar span');
+            open = box.querySelector('.lightbox-bar a');
+            box.addEventListener('click', function (e) {
+                if (e.target.closest('.lightbox-prev')) { show(at - 1); } else if (e.target.closest('.lightbox-next')) { show(at + 1); }
+                else if (e.target.closest('[data-close]') || e.target.classList.contains('lightbox-stage')) { box.close(); }
+            });
+            box.addEventListener('keydown', function (e) {
+                if (links.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); show(at + (e.key === 'ArrowLeft' ? -1 : 1)); }
+            });
+            box.addEventListener('touchstart', function (e) { from = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+            box.addEventListener('touchend', function (e) {
+                var d = from === null ? 0 : e.changedTouches[0].clientX - from;
+                if (links.length > 1 && Math.abs(d) > 60) { show(at + (d < 0 ? 1 : -1)); }
+            });
+            box.addEventListener('close', function () { img.removeAttribute('src'); links[at].focus(); });
+            document.body.appendChild(box);
+        }
+        document.addEventListener('click', function (e) {
+            var a = e.target.closest && e.target.closest('a[data-lightbox]');
+            if (!a || e.ctrlKey || e.metaKey || e.shiftKey || !window.HTMLDialogElement) { return; }
+            e.preventDefault();
+            if (!box) { build(); }
+            links = Array.prototype.slice.call(a.closest('.photo-grid').querySelectorAll('a[data-lightbox]'));
+            box.querySelector('.lightbox-prev').hidden = box.querySelector('.lightbox-next').hidden = links.length < 2;
+            show(links.indexOf(a));
+            box.showModal();
+            box.querySelector('[data-close]').focus();
+        });
+    }
+    function initPhotos() {
+        document.addEventListener('change', function (e) {
+            if (e.target.matches && e.target.matches('input[type=file][accept*="image/"]')) { showChosen(e.target); }
+        });
+        initLightbox();
+    }
+
+    /* ---------- Material bars (components/material-bar): redrawn while used / counted quantities are typed ---------- */
+    function initMaterialBars() {
+        document.addEventListener('input', function (e) {
+            var row = e.target.closest && e.target.closest('tr');
+            var bar = row && row.querySelector('[data-material-bar]');
+            if (!bar) { return; }
+            var on = parseFloat(bar.dataset.materialBar) || 0;
+            var used = Math.max(0, parseFloat(row.querySelector('[name$="[used_qty]"]').value) || 0);
+            var counted = parseFloat(row.querySelector('[name$="[counted_qty]"]').value);
+            var left = Math.max(0, isNaN(counted) ? on - used : counted);
+            var parts = [used, left, Math.max(0, on - used - left)];
+            var all = parts[0] + parts[1] + parts[2];
+            Array.prototype.forEach.call(bar.children, function (s, i) {
+                s.hidden = parts[i] <= 0;
+                s.style.width = (all ? parts[i] / all * 100 : 0) + '%';
+            });
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         initSidebar();
         initFlash();
@@ -1523,6 +1650,8 @@
         initModals();
         initConfirm();
         initChartTips();
+        initPhotos();
+        initMaterialBars();
         initTabLinks();
     });
 })();

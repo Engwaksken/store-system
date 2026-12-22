@@ -18,8 +18,8 @@
     <div><label for="f_status">Status</label><select id="f_status" name="status"><option value="">All statuses</option>@foreach(\App\Models\SiteReport::STATUSES as $k => $v)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $v }}</option>@endforeach</select></div>
 </x-list-filters>
 <div class="card table-wrap">
-    <table class="data-table">
-        <thead><tr><th>Report</th><th>Type</th><th>Period</th><th>Project</th><th>Started by</th><th>Work done</th><th class="num">Photos</th><th>Status</th></tr></thead>
+    <table class="data-table stack-dense">
+        <thead><tr><th>Report</th><th>Type</th><th>Period</th><th>Project</th><th>Started by</th><th class="num">Photos</th><th>Work done</th><th>Status</th></tr></thead>
         <tbody>@forelse($reports as $r)
             <tr>
                 <td class="nowrap"><a href="{{ route('site-reports.show', $r) }}"><strong>{{ $r->report_no }}</strong></a></td>
@@ -27,8 +27,8 @@
                 <td class="nowrap">{{ $r->periodLabel() }}</td>
                 <td>{{ $r->project->code }}</td>
                 <td>{{ $r->author->name }}</td>
-                <td class="muted">{{ \Illuminate\Support\Str::limit($r->work_done, 60) ?: '-' }}</td>
                 <td class="num">{{ $r->photos_count }}</td>
+                <td class="muted">{{ \Illuminate\Support\Str::limit($r->work_done, 60) ?: '-' }}</td>
                 <td><span class="badge {{ $r->tone() }}">{{ $r->statusLabel() }}</span></td>
             </tr>
         @empty <tr><td colspan="8" class="empty">No site reports{{ $list->isFiltered() ? ' match these filters' : ' yet' }}.</td></tr> @endforelse</tbody>

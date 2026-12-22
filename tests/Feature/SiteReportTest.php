@@ -183,6 +183,25 @@ class SiteReportTest extends TestCase
         $this->assertSame(2, SiteReport::count());
     }
 
+    public function test_the_progress_line_follows_the_report_and_photos_open_in_the_viewer(): void
+    {
+        $states = fn (SiteReport $r) => array_column($r->fresh()->progress(), 'state');
+        $this->issue(40);
+        $report = $this->daily('2026-12-14', ['used_qty' => 10], ['action' => 'draft']);
+        $this->assertSame(['current', 'next', 'next', 'next'], $states($report));
+        $this->actingAs($this->staff)->put(route('site-reports.update', $report), ['work_done' => 'Walls', 'action' => 'submit', 'lines' => [['item_id' => $this->cement->id, 'used_qty' => 10]]])->assertSessionHasNoErrors();
+        $this->assertSame(['done', 'current', 'next', 'next'], $states($report));
+
+        $this->actingAs($this->pm)->get(route('site-reports.show', $report))->assertOk()
+            ->assertSee('aria-label="Progress of this report"', false)->assertSee('data-lightbox', false)
+            ->assertSee('<span class="mat-used" style="width:25%"', false)->assertSee('<span class="mat-left" style="width:75%"', false);
+
+        $this->actingAs($this->pm)->post(route('site-reports.review', $report), ['decision' => 'returned', 'comment' => 'Count again'])->assertSessionHasNoErrors();
+        $this->assertSame(['done', 'back', 'next', 'next'], $states($report));
+        $this->assertSame('Returned', $report->fresh()->progress()[1]['label']);
+        $this->actingAs($this->staff)->get(route('site-reports.edit', $report))->assertOk()->assertSee('name="photos_balance[]"', false)->assertSee('1 already on the report');
+    }
+
     public function test_project_manager_returns_accepts_and_sends_to_the_overall_manager(): void
     {
         $report = $this->daily('2026-12-14');

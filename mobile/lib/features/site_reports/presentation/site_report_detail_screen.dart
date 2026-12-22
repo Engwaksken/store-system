@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/util/data_revision.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/graphics.dart';
 import '../../../core/widgets/pdf_viewer_screen.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../operations/presentation/photo_proof.dart';
@@ -207,7 +208,9 @@ class _Body extends ConsumerWidget {
                 title: Text(s.periodLabel, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 badge: StatusBadge.status(label: s.statusLabel, statusTone: s.statusTone),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 18),
+              StepLine(steps: _steps(s.status)),
+              const Divider(height: 28),
               InfoField(label: '${s.typeLabel} report', value: s.project?.label ?? '', icon: Icons.apartment_outlined),
               const SizedBox(height: 12),
               InfoField(
@@ -230,14 +233,15 @@ class _Body extends ConsumerWidget {
       if ((r.reviewComment ?? '').isNotEmpty) _Text('Comment from ${r.reviewedBy?.name ?? 'the project manager'}', r.reviewComment!),
       if ((r.managerSummary ?? '').isNotEmpty) _Text("Project manager's summary", r.managerSummary!),
       for (final e in siteReportSections.entries)
-        if (r.texts[e.key]!.isNotEmpty) _Text(e.value, r.texts[e.key]!),
-      const SectionTitle('Materials used and balance'),
+        if (r.texts[e.key]!.isNotEmpty) _Text(e.value, r.texts[e.key]!, icon: siteReportIcons[e.key]),
+      const SectionTitle('Materials used and balance', icon: Icons.inventory_2_outlined),
+      if (r.materials.isNotEmpty) const MaterialBarLegend(),
       if (r.materials.isEmpty) const Padding(padding: EdgeInsets.all(4), child: Text('No materials on site in this period.')),
-      for (final m in r.materials) _MaterialCard(material: m),
+      for (final m in r.materials) Padding(padding: const EdgeInsets.only(bottom: 10), child: _MaterialCard(material: m)),
       if (!s.isDaily) ...[
-        SectionTitle('Daily reports (${r.dailyReports.length})'),
+        SectionTitle('Daily reports (${r.dailyReports.length})', icon: Icons.event_available_outlined),
         if (r.dailyReports.isEmpty) const Padding(padding: EdgeInsets.all(4), child: Text('None was submitted in this period.')),
-        for (final d in r.dailyReports) SiteReportCard(report: d),
+        for (final d in r.dailyReports) Padding(padding: const EdgeInsets.only(bottom: 10), child: SiteReportCard(report: d)),
       ],
       PhotoProofSection(proof: r.proof, docPath: '/site-reports/${s.id}', onChanged: onPhotoAdded),
     ];
@@ -249,16 +253,32 @@ class _Body extends ConsumerWidget {
   }
 }
 
+/// The way of a report from draft to the Overall Manager.
+List<(String, StepStatus)> _steps(String status) {
+  final returned = status == 'returned';
+  final reached = switch (status) {
+    'submitted' || 'returned' => 1,
+    'accepted' => 2,
+    'sent' => 3,
+    _ => 0,
+  };
+  return [
+    for (final (i, label) in ['Draft', returned ? 'Returned' : 'Submitted', 'Accepted', 'Sent on'].indexed)
+      (label, i < reached ? StepStatus.done : (i > reached ? StepStatus.next : (returned ? StepStatus.back : StepStatus.current))),
+  ];
+}
+
 class _Text extends StatelessWidget {
-  const _Text(this.title, this.text);
+  const _Text(this.title, this.text, {this.icon});
   final String title;
+  final IconData? icon;
   final String text;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SectionTitle(title),
+      SectionTitle(title, icon: icon),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(text))),
     ],
   );
@@ -282,7 +302,9 @@ class _MaterialCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(m.item.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
+            MaterialBar(available: m.available.toDouble(), used: double.tryParse(m.used) ?? 0, left: double.tryParse(m.balance)),
+            const SizedBox(height: 8),
             Text('Used ${f.qty(m.used)} · Balance ${f.qty(m.balance)} $unit', style: theme.textTheme.bodyLarge),
             Text('Before ${f.qty(m.opening)} · received ${f.qty(m.received)} · returned ${f.qty(m.returned)}', style: muted),
             if (m.counted != null) Text('Counted ${f.qty(m.counted)}', style: muted),

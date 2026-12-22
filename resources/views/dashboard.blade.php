@@ -17,7 +17,8 @@
         default => 'fa-file-signature',
     }, $q[1]]))->filter(fn ($t) => $t[1] > 0)->values();
 @endphp
-<div class="page-head">
+<div class="page-head hero">
+    @include('partials.skyline')
     <div><h1>Hello, {{ \Illuminate\Support\Str::before($u->name, ' ') }}</h1><p>{{ now()->format('l, j F Y') }}</p></div>
     <div class="actions">
         @can('create-request')<a class="btn" data-modal href="{{ route('requests.create') }}"><i class="fas fa-plus"></i> Material request</a>@endcan

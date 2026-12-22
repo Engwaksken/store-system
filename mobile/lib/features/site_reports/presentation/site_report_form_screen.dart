@@ -10,11 +10,13 @@ import '../../../core/format/formatters.dart';
 import '../../../core/offline/outbox.dart';
 import '../../../core/util/data_revision.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/graphics.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../operations/data/ops_repository.dart';
 import '../../operations/presentation/photo_proof.dart';
 import '../data/site_reports_repository.dart';
 import '../domain/site_report_models.dart';
+import 'site_reports_screen.dart';
 
 /// New site report, or ([id]) a draft / returned one to finish. Works with no signal for a new report.
 class SiteReportFormScreen extends ConsumerStatefulWidget {
@@ -390,11 +392,17 @@ class _SiteReportFormScreenState extends ConsumerState<SiteReportFormScreen> {
                 ...head,
                 if (ready) ...[
                   if (_daily) ...[
-                    const SectionTitle('Materials used and balance'),
+                    const SectionTitle('Materials used and balance', icon: Icons.inventory_2_outlined),
+                    if (materials.isNotEmpty) const MaterialBarLegend(),
                     if (materials.isEmpty) const Text('No materials have been issued to this site up to this day.'),
-                    for (final m in materials) _MaterialInput(key: ValueKey(m.item.id), material: m, line: _line(m.item.id), enabled: !_busy, noteRequired: () => _submitting),
+                    for (final m in materials)
+                      Padding(
+                        key: ValueKey(m.item.id),
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _MaterialInput(material: m, line: _line(m.item.id), enabled: !_busy, noteRequired: () => _submitting),
+                      ),
                   ],
-                  const SectionTitle('Report'),
+                  const SectionTitle('Report', icon: Icons.edit_note),
                   for (final e in siteReportSections.entries) ...[
                     TextFormField(
                       key: Key('site-report-${e.key}'),
@@ -404,7 +412,7 @@ class _SiteReportFormScreenState extends ConsumerState<SiteReportFormScreen> {
                       maxLines: 8,
                       textCapitalization: TextCapitalization.sentences,
                       inputFormatters: [LengthLimitingTextInputFormatter(20000)],
-                      decoration: InputDecoration(labelText: e.key == 'work_done' ? e.value : '${e.value} (optional)', alignLabelWithHint: true),
+                      decoration: InputDecoration(labelText: e.key == 'work_done' ? e.value : '${e.value} (optional)', alignLabelWithHint: true, prefixIcon: Icon(siteReportIcons[e.key])),
                       validator: e.key != 'work_done'
                           ? null
                           : (v) => _submitting && (v ?? '').trim().isEmpty ? 'Describe the work done' : null,
@@ -427,6 +435,7 @@ class _SiteReportFormScreenState extends ConsumerState<SiteReportFormScreen> {
                   ),
                   SectionTitle(
                     'Photos',
+                    icon: Icons.photo_camera_outlined,
                     trailing: TextButton.icon(
                       key: const Key('site-report-add-photo'),
                       onPressed: _busy ? null : _addPhoto,
@@ -436,18 +445,50 @@ class _SiteReportFormScreenState extends ConsumerState<SiteReportFormScreen> {
                   ),
                   if (_report?.proof.photos.isNotEmpty ?? false) Text('${_report!.proof.photos.length} already on the report.'),
                   if (_photos.isEmpty && _daily) const Text('When materials were used, add a photo of the balance left or of the materials used.'),
-                  for (final (i, p) in _photos.indexed)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.image_outlined),
-                      title: Text(siteReportPhotoKinds[p.$1]!),
-                      subtitle: Text(p.$2.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      trailing: IconButton(
-                        tooltip: 'Remove photo',
-                        onPressed: _busy ? null : () => setState(() => _photos.removeAt(i)),
-                        icon: const Icon(Icons.close),
-                      ),
+                  if (_photos.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    PhotoGrid(
+                      children: [
+                        for (final (i, p) in _photos.indexed)
+                          Card(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AspectRatio(
+                                  aspectRatio: 4 / 3,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      PickedPhotoThumb(photo: p.$2),
+                                      Align(
+                                        alignment: Alignment.topRight,
+                                        child: IconButton(
+                                          tooltip: 'Remove photo',
+                                          onPressed: _busy ? null : () => setState(() => _photos.removeAt(i)),
+                                          icon: const CircleAvatar(
+                                            radius: 14,
+                                            backgroundColor: Color(0xCC0F172A),
+                                            foregroundColor: Colors.white,
+                                            child: Icon(Icons.close, size: 18),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                                  child: Text(
+                                    siteReportPhotoKinds[p.$1]!,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
+                  ],
                 ],
               ],
             ),
@@ -493,7 +534,7 @@ class _SiteReportFormScreenState extends ConsumerState<SiteReportFormScreen> {
 
 /// One material: what is on site, and fields for what was used, what was counted and a note.
 class _MaterialInput extends ConsumerWidget {
-  const _MaterialInput({super.key, required this.material, required this.line, required this.enabled, required this.noteRequired});
+  const _MaterialInput({required this.material, required this.line, required this.enabled, required this.noteRequired});
   final SiteMaterial material;
   final _Line line;
   final bool enabled;
@@ -533,6 +574,12 @@ class _MaterialInput extends ConsumerWidget {
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 10),
+                MaterialBar(
+                  available: m.available.toDouble(),
+                  used: double.tryParse(line.used.text.trim()) ?? 0,
+                  left: double.tryParse(line.counted.text.trim()),
+                ),
+                const SizedBox(height: 14),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

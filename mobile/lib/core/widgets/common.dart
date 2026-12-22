@@ -23,7 +23,11 @@ class StatusBadge extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10, vertical: dense ? 2 : 4),
-        decoration: BoxDecoration(color: c.background, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(
+          color: c.background,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: c.foreground.withValues(alpha: 0.18)),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -375,8 +379,9 @@ class InfoField extends StatelessWidget {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key, this.trailing});
+  const SectionTitle(this.text, {super.key, this.trailing, this.icon});
   final String text;
+  final IconData? icon;
   final Widget? trailing;
 
   @override
@@ -384,6 +389,10 @@ class SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
         child: Row(
           children: [
+            if (icon != null) ...[
+              Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+            ],
             Expanded(
               child: Semantics(
                 header: true,

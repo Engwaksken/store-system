@@ -8,6 +8,7 @@
 </head>
 <body>
 <div class="auth">
+    @include('partials.skyline')
     <main class="auth-main">
         <div class="auth-panel">
             <div class="brand">

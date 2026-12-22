@@ -141,6 +141,31 @@ class SiteReport extends Model
         };
     }
 
+    /**
+     * The way of the report from draft to the Overall Manager, for the progress line on the page and the PDF.
+     *
+     * @return list<array{label: string, state: string, by: string|null, at: Carbon|null}>
+     */
+    public function progress(): array
+    {
+        $returned = $this->status === 'returned';
+        $reached = ['draft' => 0, 'submitted' => 1, 'returned' => 1, 'accepted' => 2, 'sent' => 3][$this->status] ?? 0;
+        $steps = [
+            ['Draft', $this->author->name, null],
+            $returned ? ['Returned', $this->reviewer?->name, $this->reviewed_at] : ['Submitted', $this->submitter?->name, $this->submitted_at],
+            // The project manager's own report is accepted as it is submitted, without a review.
+            ['Accepted', $this->reviewer?->name, $this->reviewed_at],
+            ['Sent to the Overall Manager', $this->sender?->name, $this->sent_at],
+        ];
+        $out = [];
+        foreach ($steps as $i => [$label, $by, $at]) {
+            $state = $i < $reached ? 'done' : ($i > $reached ? 'next' : ($returned ? 'back' : 'current'));
+            $out[] = ['label' => $label, 'state' => $state, 'by' => $state === 'next' ? null : $by, 'at' => $state === 'next' ? null : $at];
+        }
+
+        return $out;
+    }
+
     /** "Tue 22 Dec 2026", "21 - 27 Dec 2026", "December 2026". */
     public function periodLabel(): string
     {

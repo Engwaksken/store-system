@@ -47,8 +47,16 @@ class _SiteReportsScreenState extends ConsumerState<SiteReportsScreen> {
       body: Column(
         children: [
           SearchField(hint: 'Search number or words in the report', onChanged: (v) => setState(() => _q = v)),
-          FilterChipsBar<String?>(options: SiteReportFilters.types, selected: _type, onSelected: (v) => setState(() => _type = v)),
-          FilterChipsBar<String?>(options: SiteReportFilters.statuses, selected: _status, onSelected: (v) => setState(() => _status = v)),
+          FilterChipsBar<String?>(
+            options: SiteReportFilters.types,
+            selected: _type,
+            onSelected: (v) => setState(() => _type = v),
+          ),
+          FilterChipsBar<String?>(
+            options: SiteReportFilters.statuses,
+            selected: _status,
+            onSelected: (v) => setState(() => _status = v),
+          ),
           Expanded(
             child: PagedListView<SiteReportSummary>(
               controller: _controller,
@@ -56,7 +64,9 @@ class _SiteReportsScreenState extends ConsumerState<SiteReportsScreen> {
               fetch: (page) => repo.list(page: page, type: _type, status: _status, q: _q),
               emptyIcon: Icons.assignment_ind_outlined,
               emptyTitle: 'No site reports',
-              emptyMessage: (_type != null || _status != null || _q.isNotEmpty) ? 'Nothing matches these filters.' : null,
+              emptyMessage: (_type != null || _status != null || _q.isNotEmpty)
+                  ? 'Nothing matches these filters.'
+                  : null,
               itemBuilder: (context, r) => SiteReportCard(report: r),
             ),
           ),
@@ -65,6 +75,14 @@ class _SiteReportsScreenState extends ConsumerState<SiteReportsScreen> {
     );
   }
 }
+
+/// Icon of each written part of a report.
+const siteReportIcons = <String, IconData>{
+  'work_done': Icons.construction,
+  'successes': Icons.check_circle_outline,
+  'challenges': Icons.warning_amber_rounded,
+  'next_plan': Icons.event_note_outlined,
+};
 
 class SiteReportCard extends StatelessWidget {
   const SiteReportCard({super.key, required this.report});
@@ -80,18 +98,34 @@ class SiteReportCard extends StatelessWidget {
         onTap: () => context.push('/site-reports/${r.id}'),
         child: Padding(
           padding: const EdgeInsets.all(14),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TitleWithBadge(
-                title: Text(r.periodLabel, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                badge: StatusBadge.status(label: r.statusLabel, statusTone: r.statusTone, dense: true),
-              ),
-              const SizedBox(height: 4),
-              Text('${r.typeLabel} · ${r.project?.label ?? ''}'),
-              Text(
-                [r.reportNo, r.author?.name].whereType<String>().join(' · '),
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              IconTile(switch (r.type) {
+                'weekly' => Icons.date_range_outlined,
+                'monthly' => Icons.calendar_month_outlined,
+                _ => Icons.today_outlined,
+              }),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TitleWithBadge(
+                      title: Text(
+                        r.periodLabel,
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      badge: StatusBadge.status(label: r.statusLabel, statusTone: r.statusTone, dense: true),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('${r.typeLabel} · ${r.project?.label ?? ''}'),
+                    Text(
+                      [r.reportNo, r.author?.name].whereType<String>().join(' · '),
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

@@ -117,8 +117,8 @@ class _DashboardBody extends ConsumerWidget {
             children: [
               Text(
                 DateFormat('EEEE, d MMMM').format(DateTime.now()),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: BrandHeader.foreground(context).withValues(alpha: 0.85),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: BrandHeader.foreground(context).withValues(alpha: 0.9),
                 ),
               ),
               const SizedBox(height: 12),
@@ -382,7 +382,7 @@ class _Figure extends ConsumerWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconTile(_cardIcon(card.key), tone: tone, size: 32),
+              IconTile(_cardIcon(card.key), tone: tone, size: 38),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

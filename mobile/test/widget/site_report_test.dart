@@ -98,6 +98,10 @@ void main() {
     await _tap(tester, find.byKey(const Key('site-report-submit')));
     expect(find.textContaining('Add at least one photo'), findsOneWidget);
     await _addPhoto(tester, 'balance');
+    await _addPhoto(tester, 'progress');
+    expect(find.byType(PickedPhotoThumb), findsNWidgets(2));
+    await _tap(tester, find.byTooltip('Remove photo').last);
+    expect(find.byType(PickedPhotoThumb), findsOneWidget);
     await _tap(tester, find.byKey(const Key('site-report-submit')));
 
     final r = _get(backend, 'site-reports/2');
@@ -138,6 +142,10 @@ void main() {
   testWidgets('the project manager returns a report, and the site team corrects it', (tester) async {
     final backend = FakeBackend();
     await _open(tester, backend, 'brian@kemmy.test', '/site-reports/1');
+    expect(find.bySemanticsLabel('Step 2 of 4: Submitted, now'), findsOneWidget);
+    await _tap(tester, find.bySemanticsLabel(RegExp('^Open photo')).first);
+    expect(find.text('1 of 1'), findsOneWidget); // the full-screen viewer
+    await _tap(tester, find.byType(CloseButton));
     await _tap(tester, find.byKey(const Key('site-report-return')));
     await tester.enterText(find.byType(TextField).last, 'How many bags are left?');
     await tester.pumpAndSettle();

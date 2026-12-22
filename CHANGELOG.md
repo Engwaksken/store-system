@@ -1,5 +1,19 @@
 # Changelog
 
+## A fresher look on the web and in the app (22 Dec 2026)
+No migration. Rebuild the app. Looks only: rules, permissions, figures and forms work as before, and everything follows
+the colours in Settings > Appearance.
+- Every page: figures on separate tiles, shaded table headings, clearer badges, buttons, menu and empty lists. With
+  very large text on a phone the tiles go one to a row and the top and bottom bars no longer overlap.
+- Sign-in page and dashboard greeting: the brand colour with a building-site drawing.
+- Site reports: a progress line (draft, submitted, accepted, sent; a returned report is marked in red), the written
+  parts side by side, and a bar per material for used, left and missing in the count. It moves while you type.
+- Photos, also on receipts and issues: a gallery that opens full screen (arrows, swipe). Photo fields show small
+  pictures of the chosen files, and one can be removed before sending.
+- App: the same progress line, material bars and photo gallery (swipe and pinch to zoom), and pictures instead of
+  file names on the site report form.
+- Site report PDF: progress boxes, material bars and framed photos.
+
 ## Site reports: daily, weekly and monthly (22 Dec 2026)
 **Migration needed** (`site_reports`, `site_report_lines`). Rebuild the app.
 - The team assigned to a site writes one shared report per day, week (Monday to Sunday) or month: work done, successes,

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -121,7 +123,7 @@ class _PhotoProofSectionState extends ConsumerState<PhotoProofSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(children: [
-          const Expanded(child: SectionTitle('Photos')),
+          const Expanded(child: SectionTitle('Photos', icon: Icons.photo_camera_outlined)),
           if (p.canAdd)
             _busy
                 ? const Padding(padding: EdgeInsets.all(8), child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)))
@@ -138,27 +140,29 @@ class _PhotoProofSectionState extends ConsumerState<PhotoProofSection> {
             child: Text('No photos yet.', style: TextStyle(color: muted)),
           )
         else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          PhotoGrid(
             children: [
               for (final photo in p.photos)
-                SizedBox(
-                  width: 150,
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    margin: EdgeInsets.zero,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(height: 110, width: double.infinity, child: _Thumb(photo: photo)),
+                Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AspectRatio(aspectRatio: 4 / 3, child: _Thumb(photo: photo, all: p.photos)),
                       Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Text(
-                          '${photo.kindLabel}\n${photo.by ?? ''} · ${f.date(photo.at?.substring(0, 10))}',
+                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: photo.kindLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              TextSpan(text: '\n${photo.by ?? ''} · ${f.date(photo.at?.substring(0, 10))}', style: TextStyle(color: muted)),
+                            ],
+                          ),
                           style: Theme.of(context).textTheme.bodySmall,
-                          maxLines: 3,
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ]),
+                    ],
                   ),
                 ),
             ],
@@ -168,26 +172,185 @@ class _PhotoProofSectionState extends ConsumerState<PhotoProofSection> {
   }
 }
 
+/// Equal tiles across the full width: two on a phone, more on a tablet, one when the text is very large.
+class PhotoGrid extends StatelessWidget {
+  const PhotoGrid({super.key, required this.children});
+  final List<Widget> children;
+
+  static const _gap = 10.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final room = c.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+      final columns = (room / 150).floor().clamp(1, 4);
+      final width = (c.maxWidth - _gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: _gap,
+        runSpacing: _gap,
+        children: [for (final child in children) SizedBox(width: width, child: child)],
+      );
+    },
+  );
+}
+
+/// A photo decoded at the size it is shown, so a page of photos stays light on a small phone.
+Widget _picture(BuildContext context, ImageProvider image, {required double width}) => Image(
+  image: ResizeImage(image, width: (width * MediaQuery.devicePixelRatioOf(context)).round(), policy: ResizeImagePolicy.fit),
+  fit: BoxFit.cover,
+  width: double.infinity,
+  height: double.infinity,
+  errorBuilder: (_, _, _) => const _NoPicture(Icons.broken_image_outlined),
+);
+
+class _NoPicture extends StatelessWidget {
+  const _NoPicture(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+    child: SizedBox.expand(child: Icon(icon, size: 32, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+  );
+}
+
+/// Thumbnail of a photo chosen on the device, before it is sent.
+class PickedPhotoThumb extends StatelessWidget {
+  const PickedPhotoThumb({super.key, required this.photo});
+  final PickedPhoto photo;
+
+  @override
+  Widget build(BuildContext context) => _picture(
+    context,
+    photo.bytes != null ? MemoryImage(Uint8List.fromList(photo.bytes!)) : FileImage(File(photo.path)),
+    width: 200,
+  );
+}
+
 class _Thumb extends ConsumerWidget {
-  const _Thumb({required this.photo});
+  const _Thumb({required this.photo, required this.all});
   final DocPhoto photo;
+  final List<DocPhoto> all;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!photo.isImage) return const Center(child: Icon(Icons.picture_as_pdf_outlined, size: 36));
-    final async = ref.watch(photoBytesProvider(photo.url));
-    return async.when(
-      loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      error: (_, _) => const Center(child: Icon(Icons.broken_image_outlined)),
+    if (!photo.isImage) return const _NoPicture(Icons.picture_as_pdf_outlined);
+    return ref.watch(photoBytesProvider(photo.url)).when(
+      loading: () => const Skeleton(height: double.infinity, radius: 0),
+      error: (_, _) => const _NoPicture(Icons.broken_image_outlined),
       data: (file) => Semantics(
-        label: photo.kindLabel,
+        label: 'Open photo: ${photo.kindLabel}',
         image: true,
-        child: InkWell(
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => Dialog(child: InteractiveViewer(child: Image.memory(file.bytes))),
+        button: true,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _picture(context, MemoryImage(file.bytes), width: 220),
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () {
+                  final images = all.where((p) => p.isImage).toList();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      fullscreenDialog: true,
+                      builder: (_) => PhotoViewer(photos: images, start: images.indexOf(photo)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-screen photos: swipe between them, pinch to zoom.
+class PhotoViewer extends ConsumerStatefulWidget {
+  const PhotoViewer({super.key, required this.photos, required this.start});
+  final List<DocPhoto> photos;
+  final int start;
+
+  @override
+  ConsumerState<PhotoViewer> createState() => _PhotoViewerState();
+}
+
+class _PhotoViewerState extends ConsumerState<PhotoViewer> {
+  late final _pages = PageController(initialPage: widget.start);
+  final _zoom = TransformationController();
+  late int _at = widget.start;
+  bool _zoomed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // While zoomed in, a drag moves the picture instead of turning the page.
+    _zoom.addListener(() {
+      final zoomed = _zoom.value.getMaxScaleOnAxis() > 1.01;
+      if (zoomed != _zoomed) setState(() => _zoomed = zoomed);
+    });
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = ref.watch(formattersProvider);
+    final photo = widget.photos[_at];
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        titleTextStyle: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white),
+        title: Text('${_at + 1} of ${widget.photos.length}'),
+      ),
+      body: PageView.builder(
+        controller: _pages,
+        physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+        itemCount: widget.photos.length,
+        onPageChanged: (i) {
+          _zoom.value = Matrix4.identity();
+          setState(() => _at = i);
+        },
+        itemBuilder: (context, i) => ref.watch(photoBytesProvider(widget.photos[i].url)).when(
+          loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+          error: (_, _) => const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white70, size: 48)),
+          data: (file) => InteractiveViewer(
+            transformationController: i == _at ? _zoom : null,
+            maxScale: 5,
+            child: Center(
+              child: Image.memory(
+                file.bytes,
+                semanticLabel: widget.photos[i].kindLabel,
+                errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, color: Colors.white70, size: 48),
+              ),
+            ),
           ),
-          child: Image.memory(file.bytes, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            [
+              photo.kindLabel,
+              if ((photo.caption ?? '').isNotEmpty) photo.caption!,
+              if (photo.by != null) photo.by!,
+              f.date(photo.at?.substring(0, 10)),
+            ].join(' · '),
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white),
+          ),
         ),
       ),
     );

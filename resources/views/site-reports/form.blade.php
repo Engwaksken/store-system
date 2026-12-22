@@ -40,18 +40,20 @@
 
     @if($type === 'daily')
     <div class="card">
-        <h2>Materials used today and balance on site</h2>
-        <p class="muted" style="margin-top:0">On site = left from the day before + issued to the site - returned to store. Enter what was used; if you counted what is left, enter that too.</p>
+        <div class="card-head"><span class="card-icon"><i class="fas fa-cubes" aria-hidden="true"></i></span><div><h2>Materials used today and balance on site</h2>
+        <p>On site = left from the day before + issued to the site - returned to store. Enter what was used; if you counted what is left, enter that too.</p></div></div>
         @if($rows->isEmpty())
             <p class="empty">No materials have been issued to this site up to this day.</p>
         @else
+        @include('partials.material-legend')
         <div class="table-wrap"><table class="data-table">
             <thead><tr><th>Material</th><th class="num">Before</th><th class="num">Received</th><th class="num">Returned</th><th class="num">On site</th><th>Used</th><th>Counted left <span class="muted">(optional)</span></th><th>Note</th></tr></thead>
             <tbody>@foreach($rows->values() as $i => $row)
                 @php($line = $lines->get($row->item->id))
                 @php($unit = $row->item->unit->abbreviation)
                 <tr>
-                    <td><strong>{{ $row->item->name }}</strong> <small class="muted">{{ $unit }}</small><input type="hidden" name="lines[{{ $i }}][item_id]" value="{{ $row->item->id }}"></td>
+                    <td><strong>{{ $row->item->name }}</strong> <small class="muted">{{ $unit }}</small>
+                        <x-material-bar :available="bcsub(bcadd($row->opening, $row->received, 3), $row->returned, 3)" :used="old('lines.'.$i.'.used_qty', $line?->used_qty)" :left="old('lines.'.$i.'.counted_qty', $line?->counted_qty)" live /><input type="hidden" name="lines[{{ $i }}][item_id]" value="{{ $row->item->id }}"></td>
                     <td class="num">{{ qty($row->opening) }}</td><td class="num">{{ qty($row->received) }}</td><td class="num">{{ qty($row->returned) }}</td>
                     <td class="num"><strong>{{ qty(bcsub(bcadd($row->opening, $row->received, 3), $row->returned, 3)) }}</strong></td>
                     <td><input type="number" step="any" min="0" inputmode="decimal" name="lines[{{ $i }}][used_qty]" value="{{ old("lines.$i.used_qty", $line && (float) $line->used_qty > 0 ? (float) $line->used_qty : '') }}" style="min-width:6rem" aria-label="{{ $row->item->name }} used, {{ $unit }}"></td>
@@ -65,17 +67,16 @@
     </div>
     @else
     <div class="card">
-        <h2>Daily reports in this {{ $type === 'weekly' ? 'week' : 'month' }}</h2>
+        <div class="card-head"><span class="card-icon"><i class="fas fa-calendar-check" aria-hidden="true"></i></span><div><h2>Daily reports in this {{ $type === 'weekly' ? 'week' : 'month' }}</h2>
+        @if($dailies->isNotEmpty())<p>{{ $dailies->count() }} submitted: {{ $dailies->map(fn ($d) => $d->period_start->format('D j M'))->implode(', ') }}. The materials used, the balance and the photos are added up from them; the text below starts with what they say, so shorten it as you like.</p>@endif</div></div>
         @if($dailies->isEmpty())
             <p class="empty">No daily report was submitted for this period, so there are no materials to add up. You can still write the report.</p>
-        @else
-            <p class="muted" style="margin-top:0">{{ $dailies->count() }} submitted: {{ $dailies->map(fn ($d) => $d->period_start->format('D j M'))->implode(', ') }}. The materials used, the balance and the photos are added up from them; the text below starts with what they say, so shorten it as you like.</p>
         @endif
     </div>
     @endif
 
     <div class="card">
-        <h2>Report</h2>
+        <div class="card-head"><span class="card-icon"><i class="fas fa-pen-to-square" aria-hidden="true"></i></span><h2>Report</h2></div>
         <div class="form-grid">
             <div class="field"><label for="workers">Workers on site <span class="muted">(optional)</span></label><input id="workers" type="number" min="0" step="1" name="workers" value="{{ old('workers', $report->workers) }}"></div>
             <div class="field"><label for="weather">Weather <span class="muted">(optional)</span></label><input id="weather" type="text" maxlength="100" name="weather" value="{{ old('weather', $report->weather) }}" placeholder="e.g. Rain from 2 pm"></div>
@@ -88,12 +89,13 @@
     </div>
 
     <div class="card">
-        <h2>Photos</h2>
-        @if($type === 'daily')<p class="muted" style="margin-top:0">When materials were used, add a photo of the balance left on site or of the materials used.</p>@endif
-        @if($editing && $report->photos->isNotEmpty())<p>{{ $report->photos->count() }} already on the report: {{ $report->photos->countBy(fn ($p) => $p->kindLabel())->map(fn ($n, $k) => "$k ($n)")->implode(', ') }}.</p>@endif
-        <div class="form-grid">
+        <div class="card-head"><span class="card-icon"><i class="fas fa-camera" aria-hidden="true"></i></span><div><h2>Photos</h2>
+        @if($type === 'daily')<p>When materials were used, add a photo of the balance left on site or of the materials used.</p>@endif</div></div>
+        {{-- Folded: on a slow connection the pictures load only when somebody opens them. --}}
+        @if($editing && $report->photos->isNotEmpty())<details class="photo-have"><summary>{{ $report->photos->count() }} already on the report: {{ $report->photos->countBy(fn ($p) => $p->kindLabel())->map(fn ($n, $k) => "$k ($n)")->implode(', ') }}.</summary>@include('partials.photo-grid', ['photos' => $report->photos])</details>@endif
+        <div class="photo-picks">
             @foreach(\App\Models\DocumentPhoto::KINDS_FOR[\App\Models\SiteReport::class] as $kind)
-                <div class="field"><label for="photos_{{ $kind }}">{{ \App\Models\DocumentPhoto::KINDS[$kind] }}</label>
+                <div class="photo-pick"><label for="photos_{{ $kind }}"><i class="fas {{ ['balance' => 'fa-scale-balanced', 'used' => 'fa-cubes', 'progress' => 'fa-building', 'challenge' => 'fa-triangle-exclamation'][$kind] ?? 'fa-image' }}" aria-hidden="true"></i> {{ \App\Models\DocumentPhoto::KINDS[$kind] }}</label>
                     <input id="photos_{{ $kind }}" type="file" name="photos_{{ $kind }}[]" accept="image/jpeg,image/png,image/webp,application/pdf" multiple>
                     @error("photos_$kind")<span class="error">{{ $message }}</span>@enderror @error("photos_$kind.*")<span class="error">{{ $message }}</span>@enderror</div>
             @endforeach
@@ -101,7 +103,7 @@
         <span class="hint">Up to 4 of each at a time, 8 MB each.</span>
     </div>
 
-    <div class="actions">
+    <div class="actions form-actions">
         <button class="btn" name="action" value="submit"><i class="fas fa-paper-plane"></i> Submit report</button>
         <button class="btn secondary" name="action" value="draft"><i class="fas fa-floppy-disk"></i> Save draft</button>
     </div>

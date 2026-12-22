@@ -1,0 +1,9 @@
+{{-- Building site in outline (tower crane, frame under construction), drawn in the text colour. Decoration only. --}}
+<svg class="skyline" viewBox="0 0 640 220" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="M0 218.5h640"/>
+    <path d="M196 218V30h16v188M196 60l16 20-16 20 16 20-16 20 16 20-16 20 16 20M196 30l8-22 8 22M150 30h270M150 30v14h30V30M204 8l-40 22M204 8l150 22M212 42h200l8-12M232 42l10-12 10 12 10-12 10 12 10-12 10 12 10-12 10 12 10-12 10 12 10-12 10 12 10-12 10 12 10-12 10 12 10-12 10 12"/>
+    <path d="M372 42v42M358 96l14-12 14 12M350 96h44v9h-44z"/>
+    <path d="M290 218v-84M340 218v-84M390 218v-84M440 218v-84M490 218v-50M282 134h166M282 176h216M282 168h216M282 142h166M298 134v-16M340 134v-16M390 134v-16"/>
+    <path d="M540 218v-96h70v96M555 140h12M583 140h12M555 160h12M583 160h12M555 180h12M583 180h12M568 218v-18h14v18"/>
+    <path d="M30 218V96h84v122M46 116h14M84 116h14M46 138h14M84 138h14M46 160h14M84 160h14M46 182h14M84 182h14M64 218v-20h16v20M52 96V82h40v14"/>
+</svg>

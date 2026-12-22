@@ -5,17 +5,7 @@
     @if($photos->isEmpty())
         <p class="empty">No photos yet.@if($doc instanceof \App\Models\StockReceipt && $doc->type === 'purchase') A photo of the signed delivery note proves what arrived.@endif</p>
     @else
-        <div class="photo-grid">
-            @foreach($photos as $p)
-                <figure class="photo-card">
-                    <a href="{{ route('photos.show', $p) }}" target="_blank" rel="noopener">
-                        @if($p->isImage())<img src="{{ route('photos.show', $p) }}" alt="{{ $p->kindLabel() }}{{ $p->caption ? ': '.$p->caption : '' }}" loading="lazy">
-                        @else<span class="photo-file"><i class="fas fa-file-pdf"></i> {{ $p->original_name ?: 'PDF' }}</span>@endif
-                    </a>
-                    <figcaption><strong>{{ $p->kindLabel() }}</strong>@if($p->caption) · {{ $p->caption }}@endif<br><span class="muted">{{ $p->uploader->name }} · {{ local_time($p->created_at) }}</span></figcaption>
-                </figure>
-            @endforeach
-        </div>
+        @include('partials.photo-grid', ['photos' => $photos])
     @endif
     @if($canAttach)
         <form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="form-grid no-print" style="margin-top:1rem;align-items:end">

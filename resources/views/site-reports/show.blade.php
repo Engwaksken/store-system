@@ -5,6 +5,7 @@
     $photos = $report->photos->concat($dailies->flatMap->photos);
     $days = $report->isDaily() ? 0 : (int) $report->period_start->diffInDays($report->period_end) + 1;
     $gaps = $rows->filter(fn ($r) => bccomp($r->difference, '0', 3) !== 0 || bccomp($r->balance, '0', 3) < 0)->count();
+    $icons = ['work_done' => 'fa-trowel-bricks', 'successes' => 'fa-circle-check', 'challenges' => 'fa-triangle-exclamation', 'next_plan' => 'fa-calendar-day'];
     $canReview = Gate::allows('review-site-report', $report);
     $canSend = Gate::allows('send-site-report', $report);
 @endphp
@@ -18,6 +19,8 @@
             <button class="btn danger" data-confirm="Delete draft {{ $report->report_no }} and its photos? This cannot be undone." data-confirm-ok="Yes, delete"><i class="fas fa-trash-can"></i> Delete draft</button></form>@endcan
     </div></div>
 
+<x-steps :steps="$report->progress()" label="Progress of this report" />
+
 <x-stats :cards="[
     ['Workers on site', $report->workers ?? '-', 'fa-people-group', 'navy', '#report'],
     ['Materials used', $rows->filter(fn ($r) => bccomp($r->used, '0', 3) > 0)->count(), 'fa-cubes', '', '#materials'],
@@ -26,11 +29,11 @@
 ]" />
 
 @if($report->review_comment)<div class="alert {{ $report->status === 'returned' ? 'bad' : 'warn' }}"><strong>{{ $report->reviewer?->name }}:</strong> {{ $report->review_comment }}</div>@endif
-@if($report->manager_summary)<div class="card"><h2>Project manager's summary</h2><p style="white-space:pre-line">{{ $report->manager_summary }}</p></div>@endif
+@if($report->manager_summary)<div class="card"><div class="card-head"><span class="card-icon"><i class="fas fa-user-tie" aria-hidden="true"></i></span><h2>Project manager's summary</h2></div><p style="white-space:pre-line;margin:0">{{ $report->manager_summary }}</p></div>@endif
 
 @if($canReview || $canSend)
 <div class="card">
-    <h2>{{ $canReview ? 'Review this report' : 'Send to the Overall Manager' }}</h2>
+    <div class="card-head"><span class="card-icon"><i class="fas {{ $canReview ? 'fa-clipboard-check' : 'fa-paper-plane' }}" aria-hidden="true"></i></span><h2>{{ $canReview ? 'Review this report' : 'Send to the Overall Manager' }}</h2></div>
     @if($canSend)
     <form method="POST" action="{{ route('site-reports.send', $report) }}">@csrf
         <input type="hidden" name="seen_at" value="{{ $report->updated_at?->toIso8601String() }}">
@@ -51,8 +54,10 @@
 
 <x-tabs id="site-report-show">
     <x-tab title="Report" icon="fa-clipboard-user" name="report">
+        <div class="parts">
+            @foreach(\App\Models\SiteReport::SECTIONS as $field => $label)<section class="part"><h3><i class="fas {{ $icons[$field] ?? 'fa-pen' }}" aria-hidden="true"></i> {{ $label }}</h3><p>{{ $report->{$field} ?: '-' }}</p></section>@endforeach
+        </div>
         <dl class="meta">
-            @foreach(\App\Models\SiteReport::SECTIONS as $field => $label)<dt>{{ $label }}</dt><dd style="white-space:pre-line">{{ $report->{$field} ?: '-' }}</dd>@endforeach
             <dt>Weather</dt><dd>{{ $report->weather ?: '-' }}</dd>
             <dt>Started by</dt><dd>{{ $report->author->name }}</dd>
             @if($report->submitted_at)<dt>Submitted</dt><dd>{{ $report->submitter?->name }}, {{ local_time($report->submitted_at) }}</dd>@endif
@@ -62,11 +67,13 @@
     </x-tab>
     <x-tab title="Materials and balance" icon="fa-cubes" :count="$rows->count()" name="materials">
         @if($rows->isEmpty())<p class="empty">No materials on site in this period.</p>@else
+        @include('partials.material-legend')
         <div class="table-wrap"><table class="data-table">
             <thead><tr><th>Material</th><th class="num">Before</th><th class="num">Received</th><th class="num">Returned</th><th class="num">Used</th><th class="num">Should be left</th><th class="num">Counted</th><th class="num">Difference</th><th class="num">Balance</th>@if($report->isDaily())<th>Note</th>@endif</tr></thead>
             <tbody>@foreach($rows as $r)
                 @php($gap = bccomp($r->difference, '0', 3))
-                <tr><td><strong>{{ $r->item->name }}</strong> <small class="muted">{{ $r->item->unit->abbreviation }}</small></td>
+                <tr><td><strong>{{ $r->item->name }}</strong> <small class="muted">{{ $r->item->unit->abbreviation }}</small>
+                        <x-material-bar :available="bcsub(bcadd($r->opening, $r->received, 3), $r->returned, 3)" :used="$r->used" :left="$r->balance" /></td>
                     <td class="num">{{ qty($r->opening) }}</td><td class="num">{{ qty($r->received) }}</td><td class="num">{{ qty($r->returned) }}</td><td class="num"><strong>{{ qty($r->used) }}</strong></td>
                     <td class="num">{{ qty($r->expected) }}</td><td class="num">{{ $r->counted === null ? '-' : qty($r->counted) }}</td>
                     <td class="num">@if($gap)<span class="badge {{ $gap < 0 ? 'rejected' : 'pending' }}">{{ $gap > 0 ? '+' : '' }}{{ qty($r->difference) }}</span>@else - @endif</td>
@@ -79,12 +86,7 @@
     </x-tab>
     <x-tab title="Photos" icon="fa-camera" :count="$photos->count()" name="photos">
         @if($photos->isEmpty())<p class="empty">No photos.</p>@else
-        <div class="photo-grid">@foreach($photos as $p)
-            <figure class="photo-card"><a href="{{ route('photos.show', $p) }}" target="_blank" rel="noopener">
-                @if($p->isImage())<img src="{{ route('photos.show', $p) }}" alt="{{ $p->kindLabel() }}{{ $p->caption ? ': '.$p->caption : '' }}" loading="lazy">
-                @else<span class="photo-file"><i class="fas fa-file-pdf"></i> {{ $p->original_name ?: 'PDF' }}</span>@endif</a>
-                <figcaption><strong>{{ $p->kindLabel() }}</strong>@if($p->caption) · {{ $p->caption }}@endif<br><span class="muted">{{ $p->uploader->name }} · {{ local_time($p->created_at) }}</span></figcaption></figure>
-        @endforeach</div>
+        @include('partials.photo-grid', ['photos' => $photos])
         @endif
     </x-tab>
     @unless($report->isDaily())

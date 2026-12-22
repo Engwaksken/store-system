@@ -1,0 +1,1 @@
+<ul class="mat-legend" aria-label="What the bars show"><li><span class="mat-used" aria-hidden="true"></span> Used</li><li><span class="mat-left" aria-hidden="true"></span> Left on site</li><li><span class="mat-gap" aria-hidden="true"></span> Missing in the count</li></ul>
