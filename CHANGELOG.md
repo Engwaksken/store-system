@@ -1,5 +1,9 @@
 # Changelog
 
+## App: its own signing key (23 Dec 2026)
+Release builds use the key in `mobile/android/key.properties` (not in Git). Phones with an older build must uninstall it
+once: Android does not update an app across keys.
+
 ## App: starts from the Archways server (23 Dec 2026)
 Rebuild the app. It now starts from `https://archwaysholdings.com/api/v1` instead of store.kemmytech.com, so it follows
 the address set there in Settings > Mobile app. Everyone signs in again once.

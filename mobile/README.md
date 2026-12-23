@@ -51,7 +51,7 @@ Fake mode keeps the token in memory (not the keystore), so every app start begin
 # Android debug APK -> build/app/outputs/flutter-apk/app-debug.apk
 flutter build apk --debug
 
-# Android release (configure signing first, see TODO) -> app-release.apk / app-release.aab
+# Android release (needs android/key.properties, see Release signing) -> app-release.apk / app-release.aab
 flutter build apk --release --dart-define=API_BASE_URL=https://archwaysholdings.com/api/v1
 flutter build appbundle --release
 
@@ -62,6 +62,12 @@ flutter build ipa --release
 Note for Windows: if the project and the pub cache are on different drives, Kotlin incremental compilation
 fails ("this and base files have different roots"); `android/gradle.properties` sets `kotlin.incremental=false`
 to avoid that.
+
+### Release signing
+
+Release builds are signed with the key named in `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`,
+`keyPassword`). That file and the keystore are not in Git: keep a private backup of both. Without the same key nobody can
+update the app on phones that have it. With no `key.properties` the debug key is used; do not share such a build.
 
 ## Tests
 
@@ -124,8 +130,7 @@ screen; 403 `deactivated` signs out with a message.
 - **Push notifications (FCM/APNs):** needs a Firebase project. Hook points: `HomeShell` lifecycle listener
   (where the badge is refreshed on resume), `dataRevisionProvider.bump()` on message receipt, and
   `NotificationTarget.route` for tap-to-open. The API will need a device-token endpoint.
-- **Release signing:** add `android/key.properties` + a `signingConfigs.release` block in
-  `android/app/build.gradle.kts` (release currently signs with the debug key), and set the iOS team in Xcode.
+- **iOS signing:** set the team in Xcode.
 - **Launcher icon:** `assets/icon/*.png` is a generated placeholder (gold tile, navy "K"). Replace it with
   the real artwork and run `dart run flutter_launcher_icons`.
 - Edit / resubmit drafts and rejected requests, and editing/deleting claims (`can.edit` / `can.delete` are
