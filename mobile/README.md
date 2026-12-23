@@ -15,7 +15,7 @@ It talks to the Laravel JSON API described in [`../docs/API.md`](../docs/API.md)
 cd mobile
 flutter pub get
 
-# Against the real API (default base URL https://store.kemmytech.com/api/v1)
+# Against the real API (default base URL https://archwaysholdings.com/api/v1)
 flutter run
 
 # Against another server (staging, local Laravel via LAN IP, ...)
@@ -27,7 +27,7 @@ flutter run --dart-define=USE_FAKE_API=true
 
 | dart-define | Default | Meaning |
 |---|---|---|
-| `API_BASE_URL` | `https://store.kemmytech.com/api/v1` | API root, without trailing slash |
+| `API_BASE_URL` | `https://archwaysholdings.com/api/v1` | API root, without trailing slash |
 | `USE_FAKE_API` | `false` | `true` answers every call from `lib/core/fake/fake_backend.dart` |
 
 ### Fake (demo) mode
@@ -52,7 +52,7 @@ Fake mode keeps the token in memory (not the keystore), so every app start begin
 flutter build apk --debug
 
 # Android release (configure signing first, see TODO) -> app-release.apk / app-release.aab
-flutter build apk --release --dart-define=API_BASE_URL=https://store.kemmytech.com/api/v1
+flutter build apk --release --dart-define=API_BASE_URL=https://archwaysholdings.com/api/v1
 flutter build appbundle --release
 
 # iOS (on a Mac with Xcode; open ios/Runner.xcworkspace once to set the signing team)

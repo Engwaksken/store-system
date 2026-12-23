@@ -1,5 +1,9 @@
 # Changelog
 
+## App: starts from the Archways server (23 Dec 2026)
+Rebuild the app. It now starts from `https://archwaysholdings.com/api/v1` instead of store.kemmytech.com, so it follows
+the address set there in Settings > Mobile app. Everyone signs in again once.
+
 ## Clearer screens (23 Dec 2026)
 No migration. Rebuild the app. Looks only.
 - Material requests: a progress line from draft to issued, on the web and in the app; a rejection is marked in red.

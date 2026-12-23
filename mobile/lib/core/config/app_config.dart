@@ -12,7 +12,7 @@ class AppConfig {
   static const AppConfig fromEnvironment = AppConfig(
     apiBaseUrl: String.fromEnvironment(
       'API_BASE_URL',
-      defaultValue: 'https://store.kemmytech.com/api/v1',
+      defaultValue: 'https://archwaysholdings.com/api/v1',
     ),
     useFakeApi: bool.fromEnvironment('USE_FAKE_API', defaultValue: false),
   );
