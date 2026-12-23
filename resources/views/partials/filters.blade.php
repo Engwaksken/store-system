@@ -1,6 +1,6 @@
 {{-- expects: $fields (array of 'store','project','item','type','dates'), $stores, $projects, $items. Results update by themselves on every change (public/js/app.js initListFilters). --}}
 <form method="GET" class="list-filters filters" data-list-filters autocomplete="off">
-    <div class="filter-row"><div class="filter-more">{{-- phones: one row that swipes sideways --}}
+    <div class="filter-row"><div class="filter-more">{{-- phones: folded behind a "Filters" button (app.js) --}}
         @if(in_array('store', $fields))
             <div><label>Store</label><select name="store_id"><option value="">All stores</option>
                 @foreach($stores as $s)<option value="{{ $s->id }}" @selected(request('store_id') == $s->id)>{{ $s->code }} - {{ $s->name }}</option>@endforeach

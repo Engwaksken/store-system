@@ -7,10 +7,32 @@ import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/util/data_revision.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/graphics.dart';
 import '../../auth/data/auth_controller.dart';
 import '../data/requests_repository.dart';
 import '../domain/request_models.dart';
 import 'approve_editor_screen.dart';
+
+/// The way of a request from draft to issued, for the progress line.
+List<(String, StepStatus)> requestSteps(String status) {
+  final rejected = status == 'pm_rejected' || status == 'overall_rejected';
+  final reached = switch (status) {
+    'pm_approved' || 'pm_rejected' => 1,
+    'overall_approved' || 'overall_rejected' => 2,
+    'partially_issued' || 'fully_issued' => 3,
+    _ => 0,
+  };
+  final labels = [
+    status == 'draft' ? 'Draft' : 'Submitted',
+    status == 'pm_rejected' ? 'PM rejected' : 'PM approved',
+    status == 'overall_rejected' ? 'Rejected' : 'Approved',
+    status == 'partially_issued' ? 'Partly issued' : 'Issued',
+  ];
+  return [
+    for (final (i, label) in labels.indexed)
+      (label, i < reached ? StepStatus.done : (i > reached ? StepStatus.next : (rejected ? StepStatus.back : StepStatus.current))),
+  ];
+}
 
 class RequestDetailScreen extends ConsumerStatefulWidget {
   const RequestDetailScreen({super.key, required this.id});
@@ -235,6 +257,7 @@ class _RequestBody extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(r.purpose.isEmpty ? '(no purpose given)' : r.purpose, style: theme.textTheme.bodyLarge),
+                  if (r.status != 'cancelled') ...[const SizedBox(height: 18), StepLine(steps: requestSteps(r.status))],
                   const Divider(height: 28),
                   LayoutBuilder(builder: (context, c) {
                     final two = c.maxWidth > 460;

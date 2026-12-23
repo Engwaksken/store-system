@@ -15,14 +15,6 @@
     ['Categories', $stats['categories'], 'fa-tags', 'gold', Gate::allows('manage-catalog') ? route('catalog.setup').'#item-categories' : null],
 ]" />
 </div>
-@can('manage-items')
-<details class="card"><summary><strong>Import items from a spreadsheet (CSV)</strong></summary>
-    <form method="POST" action="{{ route('items.import') }}" enctype="multipart/form-data" style="margin-top:.75rem">@csrf
-        <p class="muted">1. <a href="{{ route('items.import-template') }}">Download the template</a>. 2. One row per new item: sku, name, category (exact name), unit (abbreviation), min_level. 3. Save as CSV and upload. If any row is wrong nothing is imported and the errors are listed.</p>
-        <div class="grid grid-4"><div style="grid-column:span 2"><label for="items_file">CSV file</label><input id="items_file" type="file" name="file" accept=".csv,text/csv" required></div>
-            <div><label>&nbsp;</label><button class="btn secondary">Import items</button></div></div>
-    </form></details>
-@endcan
 @include('partials.scan-bar', ['mode' => 'open', 'placeholder' => 'Scan a barcode to open the item'])
 <x-list-filters :list="$list">
     <div><label for="f_category">Category</label><select id="f_category" name="category_id"><option value="">All categories</option>@foreach($categories as $c)<option value="{{ $c->id }}" @selected(request('category_id') == $c->id)>{{ $c->name }}</option>@endforeach</select></div>
@@ -51,4 +43,12 @@
 <p class="hint live-hint"><i class="fas fa-rotate"></i> Quantities update automatically every minute{{ $canDelete ? ' (paused while rows are ticked)' : '' }}.</p>
 </div>
 </div>
+@can('manage-items')
+<details class="card"><summary><strong>Import items from a spreadsheet (CSV)</strong></summary>
+    <form method="POST" action="{{ route('items.import') }}" enctype="multipart/form-data" style="margin-top:.75rem">@csrf
+        <p class="muted">1. <a href="{{ route('items.import-template') }}">Download the template</a>. 2. One row per new item: sku, name, category (exact name), unit (abbreviation), min_level. 3. Save as CSV and upload. If any row is wrong nothing is imported and the errors are listed.</p>
+        <div class="grid grid-4"><div style="grid-column:span 2"><label for="items_file">CSV file</label><input id="items_file" type="file" name="file" accept=".csv,text/csv" required></div>
+            <div><label>&nbsp;</label><button class="btn secondary">Import items</button></div></div>
+    </form></details>
+@endcan
 @endsection

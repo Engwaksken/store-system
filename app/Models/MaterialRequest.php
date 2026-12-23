@@ -95,6 +95,42 @@ class MaterialRequest extends Model
             ->whereIn('project_id', Project::visibleTo($user)->select('id'));
     }
 
+    /**
+     * The way of this version from draft to issued, for the progress line. Empty for a cancelled request.
+     *
+     * @return list<array{label: string, state: string, by: string|null, at: Carbon|null}>
+     */
+    public function progress(): array
+    {
+        $status = $this->status;
+        if ($status === RequestStatus::Cancelled) {
+            return [];
+        }
+        $reached = match ($status) {
+            RequestStatus::Draft, RequestStatus::Submitted => 0,
+            RequestStatus::PmApproved, RequestStatus::PmRejected => 1,
+            RequestStatus::OverallApproved, RequestStatus::OverallRejected => 2,
+            default => 3,
+        };
+        $pm = $this->currentApproval(MaterialApproval::STEP_PM);
+        $overall = $this->currentApproval(MaterialApproval::STEP_OVERALL);
+        /** @var MaterialIssue|null $lastIssue */
+        $lastIssue = $this->issues->sortByDesc('id')->first();
+        $steps = [
+            $status === RequestStatus::Draft ? ['Draft', null, null] : ['Submitted', $this->requester->name, $this->submitted_at],
+            [$status === RequestStatus::PmRejected ? 'Rejected by PM' : 'PM approved', $pm?->approver->name, $pm?->decided_at],
+            [$status === RequestStatus::OverallRejected ? 'Rejected' : 'Approved', $overall?->approver->name, $overall?->decided_at],
+            [$status === RequestStatus::PartiallyIssued ? 'Partly issued' : 'Issued', null, $lastIssue?->issued_at],
+        ];
+        $out = [];
+        foreach ($steps as $i => [$label, $by, $at]) {
+            $state = $i < $reached ? 'done' : ($i > $reached ? 'next' : ($status->isRejected() ? 'back' : 'current'));
+            $out[] = ['label' => $label, 'state' => $state, 'by' => $state === 'next' ? null : $by, 'at' => $state === 'next' ? null : $at];
+        }
+
+        return $out;
+    }
+
     public function currentApproval(string $step): ?MaterialApproval
     {
         return $this->approvals->first(fn ($a) => $a->version === $this->version && $a->step === $step);

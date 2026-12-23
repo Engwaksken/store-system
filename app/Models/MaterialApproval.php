@@ -12,6 +12,7 @@ class MaterialApproval extends Model
     use Immutable;
 
     public const STEP_PM = 'pm';
+
     public const STEP_OVERALL = 'overall';
 
     protected $fillable = ['material_request_id', 'version', 'step', 'approver_id', 'decision', 'reason', 'was_substitute', 'lines_snapshot', 'decided_at'];
@@ -21,6 +22,7 @@ class MaterialApproval extends Model
         return ['lines_snapshot' => 'array', 'decided_at' => 'datetime', 'was_substitute' => 'boolean', 'version' => 'integer', 'approver_id' => 'integer'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approver_id');

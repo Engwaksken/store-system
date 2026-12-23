@@ -80,9 +80,7 @@
         </x-nav-group>
 
         @can('view-reports')
-            <x-nav-group id="reports" icon="fa-chart-column" label="Reports" :open="$is('reports.*')">
-                <a href="{{ route('reports.index') }}" @class(['nav-link', 'active' => $is('reports.*')])><span><i class="fas fa-chart-line fa-fw"></i> Reports</span></a>
-            </x-nav-group>
+            <a href="{{ route('reports.index') }}" @class(['nav-link', 'active' => $is('reports.*')])><span><i class="fas fa-chart-column fa-fw"></i> Reports</span></a>
         @endcan
 
         @php($newFeedbackCount = Gate::allows('manage-feedback') ? \App\Models\Feedback::where('status', 'new')->count() : 0)

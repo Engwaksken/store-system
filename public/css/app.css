@@ -403,6 +403,7 @@ template { display: none; }
 .list-filters .check { min-height: 2.4rem; margin: 0; color: var(--text); font-size: .9rem; }
 .list-filters .filter-buttons { display: flex; gap: .4rem; align-items: center; margin-left: auto; flex: 0 0 auto; }
 .list-filters .filter-buttons .btn { height: 2.4rem; }
+.list-filters .filter-fold { display: none; }
 .content.filtering > :not(.list-filters) { opacity: .55; transition: opacity .15s .15s; }
 .filter-summary { margin-top: .55rem; font-size: .8rem; color: var(--muted); }
 .input-icon { position: relative; }
@@ -601,13 +602,15 @@ tbody tr.row-selected td, tbody tr.row-selected:hover td { background: var(--inf
   .page-head .actions .inline-form .btn { width: 100%; }
   .page-head .actions .btn { padding-inline: .6rem; }
 
-  /* Filters: search, then one row to swipe. A field cut off at the edge shows there is more. */
+  /* Filters: search, then the rest in two columns behind the "Filters" button (always shown without JavaScript). */
   .list-filters { padding: .7rem .8rem; }
   .list-filters .filter-search { flex: 1 1 100%; }
-  .list-filters .filter-more { display: flex; gap: .6rem; align-items: flex-end; flex: 1 1 calc(100% + 1.6rem); min-width: 0; max-width: calc(100% + 1.6rem); margin: 0 -.8rem; padding: 2px .8rem .3rem; scroll-padding: 0 .8rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-  .list-filters .filter-more > div:not(.filter-buttons):not(.period-dates) { flex: 1 0 9.5rem; }
-  .list-filters .period-dates { display: flex; flex: none; gap: .6rem; }
-  .list-filters .period-dates > div { flex: 0 0 10rem; }
+  .list-filters .filter-more { display: flex; gap: .6rem; align-items: flex-end; flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+  .list-filters.can-fold:not(.fold-open) .filter-more { display: none; }
+  .list-filters .filter-fold { display: inline-flex; flex: 1 1 100%; }
+  .list-filters .filter-more > div:not(.filter-buttons):not(.period-dates) { flex: 1 1 calc(50% - .3rem); min-width: 8rem; }
+  .list-filters .period-dates { display: flex; flex: 1 1 100%; gap: .6rem; }
+  .list-filters .period-dates > div { flex: 1 1 0; min-width: 0; }
   .list-filters .check { min-height: var(--tap); white-space: nowrap; }
   .list-filters .filter-buttons .btn { height: var(--tap); min-width: var(--tap); }
 
@@ -820,6 +823,11 @@ body:has(.lightbox[open]) { overflow: hidden; }
   .step-dot { grid-row: 1 / span 2; margin: 0; }
   .step strong { align-self: center; } .step strong:last-of-type:last-child { grid-row: 1 / span 2; }
   .step::before { left: calc(1rem - 1.5px); right: auto; top: -.8rem; width: 3px; height: .65rem; }
+  .steps.compact { grid-auto-flow: column; gap: 0; padding: .9rem .4rem .75rem; }
+  .compact .step { display: block; padding: 0 .1rem; text-align: center; overflow-wrap: anywhere; }
+  .compact .step-dot { margin: 0 auto .35rem; }
+  .compact .step::before { top: .95rem; left: calc(-50% + 1.3rem); right: calc(50% + 1.3rem); width: auto; height: 3px; }
+  .compact .step strong { font-size: .74rem; } .compact .step small { display: none; }
 }
 @media print {
   .hero { background: none; color: #000; padding: 0; } .skyline, .lightbox, .photo-previews { display: none !important; }

@@ -568,7 +568,7 @@ class _MaterialInput extends ConsumerWidget {
       enabled: enabled,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-      decoration: InputDecoration(labelText: label, helperText: helper),
+      decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 3),
       onChanged: onChanged,
       validator: _qty,
     );
@@ -606,7 +606,7 @@ class _MaterialInput extends ConsumerWidget {
                         'Counted left',
                         line.counted,
                         (v) => line.calculated = v.trim().isEmpty, // emptied: calculated again
-                        helper: line.calculated && line.counted.text.isNotEmpty ? 'Calculated. Change it if you counted.' : null,
+                        helper: line.calculated && line.counted.text.isNotEmpty ? 'Calculated. Edit if you counted.' : null,
                       ),
                     ),
                   ],

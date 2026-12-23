@@ -17,7 +17,7 @@
     <div class="table-wrap"><table id="lines" class="line-table">
         <thead><tr><th>Item (on hand at source)</th><th class="num">Quantity</th></tr></thead>
         <tbody>@for($n = 0; $n < max(3, count(old('lines', []))); $n++)
-            <tr><td><select name="lines[{{ $n }}][item_id]" aria-label="Item"><option value="">None</option>@foreach($items as $i)@if((float) $i->onHand($fromId) > 0)<option value="{{ $i->id }}" @selected(old("lines.$n.item_id") == $i->id)>{{ $i->sku }} - {{ $i->name }} ({{ qty($i->onHand($fromId)) }} {{ $i->unit->abbreviation }})</option>@endif @endforeach</select></td>
+            <tr><td><select name="lines[{{ $n }}][item_id]" aria-label="Item"><option value="">Select item</option>@foreach($items as $i)@if((float) $i->onHand($fromId) > 0)<option value="{{ $i->id }}" @selected(old("lines.$n.item_id") == $i->id)>{{ $i->sku }} - {{ $i->name }} ({{ qty($i->onHand($fromId)) }} {{ $i->unit->abbreviation }})</option>@endif @endforeach</select></td>
                 <td class="num"><input type="number" step="0.001" min="0" name="lines[{{ $n }}][qty]" value="{{ old("lines.$n.qty") }}" aria-label="Quantity"></td></tr>
         @endfor</tbody>
     </table></div>

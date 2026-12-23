@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use App\Enums\RequestStatus;
 use App\Exceptions\WorkflowException;
 use App\Models\MaterialApproval;
+use App\Models\MaterialRequest;
+use App\Services\IssueService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LogicException;
 use Tests\Feature\Concerns\BuildsFixtures;
@@ -41,6 +44,19 @@ class ApprovalWorkflowTest extends TestCase
         $req = $this->submittedRequest();
         $this->assertSame(RequestStatus::Submitted, $req->status);
         $this->assertSame($this->pm->id, $req->project_manager_id);
+    }
+
+    public function test_the_progress_line_follows_the_request(): void
+    {
+        $line = fn ($r) => collect($r->fresh()->progress())->map(fn ($s) => $s['label'].':'.$s['state'])->implode(' ');
+        $req = $this->submittedRequest();
+        $this->assertSame('Submitted:current PM approved:next Approved:next Issued:next', $line($req));
+        $this->wf()->pmDecide($this->pm, $req, 'rejected', 'Too many');
+        $this->assertSame('Submitted:done Rejected by PM:back Approved:next Issued:next', $line($req));
+        $this->assertSame($this->pm->name, $req->fresh()->progress()[1]['by']);
+        $this->actingAs($this->pm)->get(route('requests.show', $req))->assertOk()->assertSee('Progress of this request');
+        $req->forceFill(['status' => RequestStatus::Cancelled])->save();
+        $this->assertSame([], $req->fresh()->progress());
     }
 
     public function test_wrong_pm_cannot_approve(): void
@@ -86,7 +102,7 @@ class ApprovalWorkflowTest extends TestCase
         $this->assertSame(RequestStatus::OverallRejected, $req->fresh()->status);
 
         $this->expectException(WorkflowException::class);
-        app(\App\Services\IssueService::class)->issue($this->store, $req, [$req->lines->first()->id => 1], 'X');
+        app(IssueService::class)->issue($this->store, $req, [$req->lines->first()->id => 1], 'X');
     }
 
     public function test_storekeeper_cannot_issue_until_both_stages_complete(): void
@@ -178,7 +194,7 @@ class ApprovalWorkflowTest extends TestCase
         $this->assertDatabaseCount('material_approvals', 2); // history kept
 
         $this->wf()->submit($this->staff, $req);
-        $this->assertFalse(app(\Illuminate\Contracts\Auth\Access\Gate::class)->forUser($this->overall)->allows('overall-decide', $req->fresh()));
+        $this->assertFalse(app(Gate::class)->forUser($this->overall)->allows('overall-decide', $req->fresh()));
         $this->wf()->pmDecide($this->pm, $req, 'approved', null);
         $this->wf()->overallDecide($this->overall, $req, 'approved', null);
         $this->assertSame(RequestStatus::OverallApproved, $req->fresh()->status);
@@ -217,7 +233,7 @@ class ApprovalWorkflowTest extends TestCase
             'project_id' => $this->project->id, 'purpose' => 'x', 'status' => 'overall_approved', 'version' => 9,
             'lines' => [['item_id' => $this->cement->id, 'requested_qty' => 2, 'final_approved_qty' => 2]],
         ])->assertRedirect();
-        $req = \App\Models\MaterialRequest::first();
+        $req = MaterialRequest::first();
         $this->assertSame(RequestStatus::Draft, $req->status);
         $this->assertSame(1, $req->version);
         $this->assertNull($req->lines->first()->final_approved_qty);
@@ -238,7 +254,7 @@ class ApprovalWorkflowTest extends TestCase
             ],
         ])->assertSessionHasNoErrors()->assertRedirect();
 
-        $req = \App\Models\MaterialRequest::first();
+        $req = MaterialRequest::first();
         $this->assertSame(RequestStatus::Submitted, $req->status);
         $this->assertEqualsCanonicalizing([$this->cement->id, $this->steel->id], $req->lines->pluck('item_id')->all());
     }

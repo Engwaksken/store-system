@@ -897,6 +897,31 @@
         }
         var wanted = targetUrl();
 
+        // Phones (app.css): the fields after the search box fold behind one button that says how many are in use.
+        var more = form.querySelector('.filter-more');
+        if (more) {
+            var fold = el('button', 'btn secondary filter-fold', '<i class="fas fa-sliders" aria-hidden="true"></i> <span></span>');
+            fold.type = 'button';
+            more.id = more.id || 'filter-more';
+            fold.setAttribute('aria-controls', more.id);
+            var inUse = function () {
+                var n = Array.prototype.filter.call(more.querySelectorAll('select, input[type=checkbox]'), function (f) {
+                    return f.type === 'checkbox' ? f.checked : f.selectedIndex > 0;
+                }).length;
+                fold.querySelector('span').textContent = 'Filters' + (n ? ' (' + n + ' on)' : '');
+                return n;
+            };
+            var setFold = function (open) {
+                form.classList.toggle('fold-open', open);
+                fold.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+            form.classList.add('can-fold');
+            setFold(inUse() > 0);
+            fold.addEventListener('click', function () { setFold(!form.classList.contains('fold-open')); });
+            form.addEventListener('change', inUse);
+            more.parentNode.insertBefore(fold, more);
+        }
+
         function siblings(root, anchor, after) {
             var all = Array.prototype.slice.call(root.children);
             var at = all.indexOf(anchor);
@@ -916,8 +941,10 @@
                 before.forEach(function (n) { n.remove(); });
                 freshBefore.forEach(function (n) { content.insertBefore(take(n), form); });
             }
-            siblings(content, form, true).forEach(function (n) { n.remove(); });
-            siblings(fresh, freshForm, true).forEach(function (n) { content.appendChild(take(n)); });
+            // Below it everything is replaced, again except an import panel.
+            var panel = null;
+            siblings(content, form, true).forEach(function (n) { if (n.tagName === 'DETAILS') { panel = panel || n; } else { n.remove(); } });
+            siblings(fresh, freshForm, true).forEach(function (n) { if (!panel || n.tagName !== 'DETAILS') { content.insertBefore(take(n), panel); } });
             // Inside the form only the export links and the date summary change; the fields stay as the person left them.
             var links = form.querySelector('.filter-buttons');
             var freshLinks = freshForm.querySelector('.filter-buttons');

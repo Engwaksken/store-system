@@ -30,7 +30,7 @@
     <div class="table-wrap"><table id="request-lines" class="line-table">
         <thead><tr><th>Item</th><th class="num">Quantity</th>@if($boqProjects->isNotEmpty())<th>BOQ line (optional)</th>@endif<th>Notes</th><th class="line-remove"><span class="sr-only">Remove</span></th></tr></thead>
         <tbody>@for($n = 0; $n < max(3, count($old)); $n++)
-            <tr><td><select name="lines[{{ $n }}][item_id]" aria-label="Item"><option value="">None</option>
+            <tr><td><select name="lines[{{ $n }}][item_id]" aria-label="Item"><option value="">Select item</option>
                 @foreach($itemGroups as $label => $group)@if($group->isNotEmpty())<optgroup label="{{ $label }} ({{ $group->count() }})">@foreach($group as $i)<option value="{{ $i->id }}" @if($i->conversions->isNotEmpty()) data-units="{{ $i->unitsJson() }}"@endif @selected(($old[$n]['item_id'] ?? null) == $i->id)>{{ $i->name }} ({{ $i->unit->abbreviation }}) · {{ bccomp($i->onHand(), '0', 3) > 0 ? 'in store: '.qty($i->onHand()) : 'out of stock' }}</option>@endforeach</optgroup>@endif @endforeach
             </select></td>
                 <td class="num"><div class="qty-unit"><input type="number" step="0.001" min="0" name="lines[{{ $n }}][requested_qty]" value="{{ $old[$n]['requested_qty'] ?? '' }}" aria-label="Quantity"><x-unit-select :line="$n" :selected="$old[$n]['unit_id'] ?? null" /></div></td>

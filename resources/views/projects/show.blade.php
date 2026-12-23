@@ -36,7 +36,7 @@
         <dl class="meta">
             <dt>Status</dt><dd><span class="badge {{ $project->tone() }}">{{ $project->statusLabel() }}</span></dd>
             <dt>Manager</dt><dd>{{ $project->manager?->name ?? '- not assigned -' }}</dd>
-            <dt>Dates</dt><dd>{{ $project->start_date?->format('d M Y') ?? '?' }} <i class="fas fa-arrow-right"></i> {{ $project->end_date?->format('d M Y') ?? '?' }}</dd>
+            <dt>Dates</dt><dd>@if($project->start_date || $project->end_date){{ $project->start_date?->format('d M Y') ?? 'no start date' }} <i class="fas fa-arrow-right"></i> {{ $project->end_date?->format('d M Y') ?? 'no end date' }}@else Not set @endif</dd>
             <dt>Description</dt><dd>{{ $project->description ?: '-' }}</dd>
         </dl>
     </x-tab>

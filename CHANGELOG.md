@@ -1,5 +1,13 @@
 # Changelog
 
+## Clearer screens (23 Dec 2026)
+No migration. Rebuild the app. Looks only.
+- Material requests: a progress line from draft to issued, on the web and in the app; a rejection is marked in red.
+- Lists on a phone (web): the filters fold behind a *Filters* button that says how many are on; none run off the screen.
+- Stock & items: the CSV import panel moved below the list, so the items come sooner.
+- Item boxes start with "Select item"; *Reports* in the menu opens directly; projects say "no end date".
+- App: the hint under *Counted left* is no longer cut off.
+
 ## Books check: the alert says what is wrong (23 Dec 2026)
 No migration.
 - When the nightly `cms:reconcile` finds differences, the e-mail and System health name the failed checks and the records

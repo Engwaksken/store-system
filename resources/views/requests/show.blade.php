@@ -28,6 +28,8 @@
     </div>
 </div>
 
+@if($steps = $req->progress())<x-steps :steps="$steps" label="Progress of this request" compact />@endif
+
 @php($deciding = $canPm || $canOverall)
 <x-stats :cards="[
     ['Items', number_format($req->lines->count()), 'fa-list', 'navy', '#items'],
@@ -54,7 +56,7 @@
         @if($req->status === \App\Enums\RequestStatus::PartiallyIssued)
             @php($left = $req->lines->filter(fn ($l) => (float) $l->outstanding() > 0))
             <div class="alert warn"><i class="fas fa-hourglass-half"></i> <strong>Partly issued.</strong> Remaining balance to issue:
-                @foreach($left as $l){{ $l->item->name }} <strong>{{ qty($l->outstanding()) }}</strong> {{ $l->item->unit->abbreviation }}@if(! $loop->last), @endif @endforeach.
+                {!! $left->map(fn ($l) => e($l->item->name).' <strong>'.e(qty($l->outstanding())).'</strong> '.e($l->item->unit->abbreviation))->implode(', ') !!}.
                 It is issued when stock is available.</div>
         @endif
         @unless($deciding)

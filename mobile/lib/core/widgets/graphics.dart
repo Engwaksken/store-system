@@ -49,7 +49,7 @@ class StepLine extends StatelessWidget {
             ? Icon(
                 state == StepStatus.back
                     ? Icons.undo
-                    : (state == StepStatus.current && i == 0 ? Icons.edit : Icons.check),
+                    : (state == StepStatus.current && label == 'Draft' ? Icons.edit : Icons.check),
                 size: 16,
                 color: onColor,
               )

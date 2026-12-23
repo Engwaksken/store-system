@@ -16,7 +16,7 @@
     <div class="table-wrap"><table id="lines" class="line-table">
         <thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Est. unit cost ({{ currency() }})</th></tr></thead>
         <tbody>@for($n = 0; $n < max(3, count(old('lines', []))); $n++)
-            <tr><td><select name="lines[{{ $n }}][item_id]" aria-label="Item"><option value="">None</option>@foreach($items as $i)<option value="{{ $i->id }}" @if($i->conversions->isNotEmpty()) data-units="{{ $i->unitsJson() }}"@endif @selected(old("lines.$n.item_id") == $i->id)>{{ $i->sku }} - {{ $i->name }} ({{ $i->unit->abbreviation }})</option>@endforeach</select></td>
+            <tr><td><select name="lines[{{ $n }}][item_id]" aria-label="Item"><option value="">Select item</option>@foreach($items as $i)<option value="{{ $i->id }}" @if($i->conversions->isNotEmpty()) data-units="{{ $i->unitsJson() }}"@endif @selected(old("lines.$n.item_id") == $i->id)>{{ $i->sku }} - {{ $i->name }} ({{ $i->unit->abbreviation }})</option>@endforeach</select></td>
                 <td class="num"><div class="qty-unit"><input type="number" step="0.001" min="0" name="lines[{{ $n }}][qty]" value="{{ old("lines.$n.qty") }}" aria-label="Quantity"><x-unit-select :line="$n" :selected="old('lines.'.$n.'.unit_id')" /></div></td>
                 <td class="num"><input type="number" step="0.01" min="0" name="lines[{{ $n }}][est_unit_cost]" placeholder="0.00" value="{{ old("lines.$n.est_unit_cost") }}" aria-label="Estimated unit cost"></td></tr>
         @endfor</tbody>

@@ -41,6 +41,14 @@ Future<void> _pumpDetail(WidgetTester tester, ProviderContainer container, int i
 }
 
 void main() {
+  test('the progress line follows the status', () {
+    String line(String status) => requestSteps(status).map((s) => '${s.$1}:${s.$2.name}').join(' ');
+    expect(line('draft'), startsWith('Draft:current '));
+    expect(line('submitted'), 'Submitted:current PM approved:next Approved:next Issued:next');
+    expect(line('overall_rejected'), 'Submitted:done PM approved:done Rejected:back Issued:next');
+    expect(line('partially_issued'), endsWith('Approved:done Partly issued:current'));
+  });
+
   testWidgets('shows Approve/Reject when can.decide is true', (tester) async {
     final (container, backend, auth) = await _signedIn(tester);
     addTearDown(container.dispose);
