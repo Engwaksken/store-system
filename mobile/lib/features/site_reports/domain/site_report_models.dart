@@ -228,6 +228,12 @@ class SiteLineInput {
   };
 }
 
+/// What should be left of [available] after [used]; empty when nothing (valid) was typed or more was used than was there.
+String siteLineLeft(Decimal available, String used) {
+  final u = Decimal.tryParse(used);
+  return u == null || u > available ? '' : (available - u).toString();
+}
+
 /// Why [used] / [counted] needs a note on a material with [available] on site, or null when it adds up.
 String? siteLineNeedsNote(Decimal available, String used, String counted) {
   final u = Decimal.tryParse(used) ?? Decimal.zero;

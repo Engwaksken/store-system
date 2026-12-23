@@ -41,7 +41,7 @@
     @if($type === 'daily')
     <div class="card">
         <div class="card-head"><span class="card-icon"><i class="fas fa-cubes" aria-hidden="true"></i></span><div><h2>Materials used today and balance on site</h2>
-        <p>On site = left from the day before + issued to the site - returned to store. Enter what was used; if you counted what is left, enter that too.</p></div></div>
+        <p>On site = left from the day before + issued to the site - returned to store. Enter what was used: what is left is calculated. If you counted it and the figure differs, type your count over it.</p></div></div>
         @if($rows->isEmpty())
             <p class="empty">No materials have been issued to this site up to this day.</p>
         @else

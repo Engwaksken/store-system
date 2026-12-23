@@ -937,3 +937,4 @@ label .muted { font-weight: 400; font-size: .8rem; }
   .viz-cap { font-size: .65rem; }
 }
 @media print { .viz-tip { display: none !important; } .viz-col:hover { background: none; } }
+input[data-calculated] { color: var(--muted); font-style: italic; }

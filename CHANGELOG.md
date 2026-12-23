@@ -1,5 +1,10 @@
 # Changelog
 
+## Site reports: what is left is calculated (23 Dec 2026)
+No migration. Rebuild the app.
+- Daily report, web and app: *Counted left* fills in (on site - used) as soon as *Used* is entered. Type over it when
+  you counted a different quantity; only a typed figure is recorded as a physical count.
+
 ## A fresher look on the web and in the app (22 Dec 2026)
 No migration. Rebuild the app. Looks only: rules, permissions, figures and forms work as before, and everything follows
 the colours in Settings > Appearance.

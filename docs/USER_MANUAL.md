@@ -27,7 +27,7 @@ Stock is only deducted when the storekeeper issues. Approval reserves nothing.
 
 ### Site reports (daily, weekly, monthly)
 1. Open **Site reports → New report** (in the app: More → Site reports, or the button on Home). Choose the site, *Daily* and the day.
-2. Each material on the site is listed with what should be there. Enter what was **used**. If you counted what is left, enter it too; when it does not match, write why in the note.
+2. Each material on the site is listed with what should be there. Enter what was **used**. **Counted left** is calculated from it. If you counted a different quantity, type it over the calculated one and write why in the note.
 3. Write the work done, successes, challenges and the plan. Add a **photo of the balance left or of the materials used**.
 4. **Submit report** sends it to your project manager. If it comes back, read the comment, correct it and submit again.
 

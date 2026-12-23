@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,16 @@ class _Line {
   final used = TextEditingController();
   final counted = TextEditingController();
   final note = TextEditingController();
+
+  /// True while [counted] holds the calculated balance, not a figure somebody counted.
+  bool calculated = true;
+
+  void calculate(Decimal available) {
+    if (calculated) counted.text = siteLineLeft(available, used.text.trim());
+  }
+
+  /// The physical count, or empty: a calculated balance is never sent as a count.
+  String get count => calculated ? '' : counted.text.trim();
 
   void dispose() {
     used.dispose();
@@ -98,7 +109,9 @@ class _SiteReportFormScreenState extends ConsumerState<SiteReportFormScreen> {
         for (final m in r.materials) {
           final l = _line(m.item.id);
           if (m.wasUsed) l.used.text = f.qty(m.used).replaceAll(',', '');
+          l.calculated = m.counted == null;
           if (m.counted != null) l.counted.text = f.qty(m.counted).replaceAll(',', '');
+          l.calculate(m.available);
           l.note.text = m.note ?? '';
         }
       });
@@ -115,6 +128,7 @@ class _SiteReportFormScreenState extends ConsumerState<SiteReportFormScreen> {
     for (final l in _lines.values) {
       l.used.clear();
       l.counted.clear();
+      l.calculated = true;
       l.note.clear();
     }
   });
@@ -179,7 +193,7 @@ class _SiteReportFormScreenState extends ConsumerState<SiteReportFormScreen> {
         SiteLineInput(
           itemId: m.item.id,
           used: _line(m.item.id).used.text.trim(),
-          counted: _line(m.item.id).counted.text.trim(),
+          counted: _line(m.item.id).count,
           note: _line(m.item.id).note.text.trim(),
         ),
   ];
@@ -548,13 +562,14 @@ class _MaterialInput extends ConsumerWidget {
     final f = ref.watch(formattersProvider);
     final theme = Theme.of(context);
     final m = material;
-    Widget number(String id, String label, TextEditingController c) => TextFormField(
+    Widget number(String id, String label, TextEditingController c, ValueChanged<String> onChanged, {String? helper}) => TextFormField(
       key: Key('site-report-$id-${m.item.id}'),
       controller: c,
       enabled: enabled,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(labelText: label, helperText: helper),
+      onChanged: onChanged,
       validator: _qty,
     );
     return Card(
@@ -563,7 +578,7 @@ class _MaterialInput extends ConsumerWidget {
         child: ListenableBuilder(
           listenable: Listenable.merge([line.used, line.counted]),
           builder: (context, _) {
-            final why = siteLineNeedsNote(m.available, line.used.text.trim(), line.counted.text.trim());
+            final why = siteLineNeedsNote(m.available, line.used.text.trim(), line.count);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -577,15 +592,23 @@ class _MaterialInput extends ConsumerWidget {
                 MaterialBar(
                   available: m.available.toDouble(),
                   used: double.tryParse(line.used.text.trim()) ?? 0,
-                  left: double.tryParse(line.counted.text.trim()),
+                  left: double.tryParse(line.count),
                 ),
                 const SizedBox(height: 14),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: number('used', 'Used', line.used)),
+                    Expanded(child: number('used', 'Used', line.used, (_) => line.calculate(m.available))),
                     const SizedBox(width: 10),
-                    Expanded(child: number('counted', 'Counted left', line.counted)),
+                    Expanded(
+                      child: number(
+                        'counted',
+                        'Counted left',
+                        line.counted,
+                        (v) => line.calculated = v.trim().isEmpty, // emptied: calculated again
+                        helper: line.calculated && line.counted.text.isNotEmpty ? 'Calculated. Change it if you counted.' : null,
+                      ),
+                    ),
                   ],
                 ),
                 if (why != null || line.note.text.isNotEmpty) ...[

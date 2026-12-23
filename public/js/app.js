@@ -1609,12 +1609,29 @@
         initLightbox();
     }
 
-    /* ---------- Material bars (components/material-bar): redrawn while used / counted quantities are typed ---------- */
+    /* ---------- Material bars (components/material-bar): redrawn while used / counted quantities are typed ----------
+       "Counted left" is filled in as on site - used until somebody types their own count (data-calculated marks it).
+       A calculated figure is never sent: the server would record it as a physical count. */
     function initMaterialBars() {
+        function calculate(row) {
+            var bar = row.querySelector('[data-material-bar]');
+            var count = row.querySelector('[name$="[counted_qty]"]');
+            if (count.value !== '' && !count.hasAttribute('data-calculated')) { return; }
+            var left = Math.round(((parseFloat(bar.dataset.materialBar) || 0) - parseFloat(row.querySelector('[name$="[used_qty]"]').value)) * 1000) / 1000;
+            count.value = left >= 0 ? left : ''; // blank when nothing was used, or more than was on site
+            count.toggleAttribute('data-calculated', count.value !== '');
+            count.title = count.value !== '' ? 'Calculated. Change it if you counted.' : '';
+        }
+        document.querySelectorAll('[data-material-bar]').forEach(function (bar) { calculate(bar.closest('tr')); });
+        document.addEventListener('formdata', function (e) {
+            e.target.querySelectorAll('[data-calculated]').forEach(function (f) { e.formData.set(f.name, ''); });
+        });
         document.addEventListener('input', function (e) {
             var row = e.target.closest && e.target.closest('tr');
             var bar = row && row.querySelector('[data-material-bar]');
             if (!bar) { return; }
+            if (e.target.matches('[name$="[counted_qty]"]')) { e.target.removeAttribute('data-calculated'); e.target.title = ''; }
+            if (e.target.matches('[name$="[used_qty]"]')) { calculate(row); }
             var on = parseFloat(bar.dataset.materialBar) || 0;
             var used = Math.max(0, parseFloat(row.querySelector('[name$="[used_qty]"]').value) || 0);
             var counted = parseFloat(row.querySelector('[name$="[counted_qty]"]').value);

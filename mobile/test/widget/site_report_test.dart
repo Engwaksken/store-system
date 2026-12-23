@@ -67,6 +67,11 @@ void main() {
     expect(siteLineNeedsNote(forty, '', ''), isNull);
   });
 
+  test('what is left is calculated from what was used', () {
+    final forty = Decimal.parse('40.000');
+    expect([for (final used in ['12.5', '40', '0', '', '.', '41']) siteLineLeft(forty, used)], ['27.5', '0', '40', '', '', '']);
+  });
+
   test('entries saved by the previous app version still open, and photos survive a restart', () {
     final old = {'key': 'a', 'user_id': 5, 'kind': 'receipt', 'title': 'R', 'path': '/receipts', 'body': <String, dynamic>{}, 'saved_at': '2026-12-20T08:00:00.000Z', 'photo_path': 'x.jpg', 'photo_name': 'x.jpg'};
     expect(OutboxEntry.fromJson(old).photoCount, 1);
@@ -112,6 +117,39 @@ void main() {
     expect(find.textContaining('Used 15'), findsOneWidget); // now on the report itself
   });
 
+  testWidgets('counted left fills in from used, and is only sent as a count when changed', (tester) async {
+    final backend = FakeBackend();
+    await _open(tester, backend, 'engineer@kemmy.test', '/site-reports/new');
+    await _pickSite(tester);
+    final used = find.byKey(const Key('site-report-used-1'));
+    final counted = find.byKey(const Key('site-report-counted-1'));
+    String left() => tester.widget<TextFormField>(counted).controller!.text;
+    Future<void> type(Finder field, String text) async {
+      await tester.enterText(field, text);
+      await tester.pumpAndSettle();
+    }
+
+    await type(used, '15');
+    expect(left(), '25');
+    expect(find.textContaining('Calculated'), findsOneWidget);
+    await type(counted, '24');
+    expect(find.textContaining('Calculated'), findsNothing);
+    await type(used, '16');
+    expect(left(), '24'); // a real count is kept
+    await type(counted, '');
+    await type(used, '12.5');
+    expect(left(), '27.5');
+    await type(used, '');
+    expect(left(), '');
+    await type(used, '10');
+    await _tap(tester, find.byKey(const Key('site-report-draft')));
+
+    final cement = (_get(backend, 'site-reports/2')['materials'] as List).first as Map;
+    expect([cement['used'], cement['counted'], cement['balance']], ['10.000', null, '30.000']);
+    await _open(tester, backend, 'engineer@kemmy.test', '/site-reports/2/edit');
+    expect(left(), '30'); // calculated again when the draft is opened
+  });
+
   testWidgets('with no signal the report waits on the phone and is sent once', (tester) async {
     final backend = FakeBackend();
     final c = await _open(tester, backend, 'engineer@kemmy.test', '/site-reports/new');
@@ -154,6 +192,7 @@ void main() {
 
     await _open(tester, backend, 'engineer@kemmy.test', '/site-reports/1/edit');
     expect(find.textContaining('How many bags are left?'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('site-report-counted-1')), ''); // counted: typed over the calculated 28
     await tester.enterText(find.byKey(const Key('site-report-counted-1')), '28');
     await _addPhoto(tester, 'used');
     await _tap(tester, find.byKey(const Key('site-report-submit')));
