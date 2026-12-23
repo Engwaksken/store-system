@@ -1,5 +1,10 @@
 # Changelog
 
+## Books check: the alert says what is wrong (23 Dec 2026)
+No migration.
+- When the nightly `cms:reconcile` finds differences, the e-mail and System health name the failed checks and the records
+  (store and item, voucher, purchase order, invoice, claim) instead of only "failed with exit code 1".
+
 ## Site reports: what is left is calculated (23 Dec 2026)
 No migration. Rebuild the app.
 - Daily report, web and app: *Counted left* fills in (on site - used) as soon as *Used* is entered. Type over it when

@@ -18,7 +18,7 @@
 <div class="table-wrap"><table>
     <thead><tr><th class="check-col"><input type="checkbox" data-check-all aria-label="Select all errors"></th><th>Last seen</th><th>Error</th><th>Where</th><th class="num">Times</th><th>Request</th><th></th></tr></thead>
     <tbody>@forelse($reports as $e)
-        <tr><td class="check-col"><input type="checkbox" value="{{ $e->id }}" data-row-check aria-label="Select {{ class_basename($e->class) }} at {{ $e->file }}:{{ $e->line }}"></td><td class="nowrap">{{ $e->last_seen_at->diffForHumans() }}</td><td><strong>{{ class_basename($e->class) }}</strong><br><span class="muted">{{ \Illuminate\Support\Str::limit($e->message, 200) }}</span></td>
+        <tr><td class="check-col"><input type="checkbox" value="{{ $e->id }}" data-row-check aria-label="Select {{ class_basename($e->class) }} at {{ $e->file }}:{{ $e->line }}"></td><td class="nowrap">{{ $e->last_seen_at->diffForHumans() }}</td><td><strong>{{ class_basename($e->class) }}</strong><br><span class="muted" style="white-space:pre-line">{{ \Illuminate\Support\Str::limit($e->message, 600) }}</span></td>
             <td><code>{{ $e->file }}:{{ $e->line }}</code></td><td class="num">{{ number_format($e->count) }}</td><td>{{ \Illuminate\Support\Str::limit($e->url, 80) }}@if($e->user)<br><span class="muted">{{ $e->user->name }}</span>@endif</td>
             <td class="right"><form method="POST" action="{{ route('system.errors.resolve', $e) }}" class="inline-form">@csrf @method('DELETE')<button class="btn small secondary">Mark fixed</button></form></td></tr>
     @empty <tr><td colspan="7" class="empty">No unexpected errors.</td></tr> @endforelse</tbody>

@@ -8,6 +8,7 @@ use App\Models\ErrorReport;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -67,6 +68,6 @@ class ErrorMonitor
         $body = "An unexpected error happened in the {$app} store system".($r->count > 1 ? " (seen {$r->count} times so far)" : '').".\n\n"
             ."{$r->class}: {$r->message}\nWhere: {$r->file}:{$r->line}\nRequest: {$r->url}\nFirst seen: {$r->first_seen_at}\n\n"
             .'Details: '.route('system.health')."\nYou get at most one e-mail an hour about the same error.";
-        Mail::raw($body, fn ($m) => $m->to($to)->subject("[{$app}] Error: ".mb_strimwidth(class_basename($r->class).': '.$r->message, 0, 120, '...')));
+        Mail::raw($body, fn ($m) => $m->to($to)->subject("[{$app}] Error: ".mb_strimwidth(Str::squish(class_basename($r->class).': '.$r->message), 0, 120, '...')));
     }
 }

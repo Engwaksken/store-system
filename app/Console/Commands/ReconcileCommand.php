@@ -2,19 +2,24 @@
 
 namespace App\Console\Commands;
 
+use App\Exceptions\ReconciliationFailed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Proves the books agree with themselves (Definition of Done: "stock ledger reconciles with balances").
  * Read-only. Exit code 1 and a list of differences when anything does not reconcile.
+ * With --alert (the nightly run) the differences are reported to System health and by e-mail instead, and the exit code
+ * is 0: the scheduler would otherwise send a second alert that only says "exit code 1".
  */
 class ReconcileCommand extends Command
 {
-    protected $signature = 'cms:reconcile {--limit=20 : maximum differences listed per check}';
+    protected $signature = 'cms:reconcile {--limit=20 : maximum differences listed per check}
+        {--alert : report differences to System health and by e-mail (used by the scheduler)}';
 
     protected $description = 'Reconcile stock ledger, vouchers, purchase orders, invoices, transfers, returns and claims';
 
+    /** @var array<string, list<string>> failed check => its differences */
     private array $failures = [];
 
     public function handle(): int
@@ -92,13 +97,34 @@ class ReconcileCommand extends Command
             ->limit($limit)->pluck('c.claim_no')->map(fn ($no) => "claim {$no}: expense rows do not match its status")->all(), $limit);
 
         if ($this->failures) {
-            $this->error('Reconciliation FAILED: '.implode('; ', $this->failures).'.');
+            $this->error('Reconciliation FAILED: '.implode('; ', array_keys($this->failures)).'.');
+            if ($this->option('alert')) {
+                report(new ReconciliationFailed($this->summary()));
+
+                return self::SUCCESS;
+            }
 
             return self::FAILURE;
         }
         $this->info('All books reconcile.');
 
         return self::SUCCESS;
+    }
+
+    /** Short enough for the stored error message: more records are listed when fewer checks failed. */
+    private function summary(): string
+    {
+        $show = max(3, intdiv(15, count($this->failures)));
+        $text = 'The nightly books check found differences.';
+        foreach ($this->failures as $name => $problems) {
+            $text .= "\n\n{$name}:";
+            foreach (array_slice($problems, 0, $show) as $p) {
+                $text .= "\n- {$p}";
+            }
+            $text .= count($problems) > $show ? "\n- and more" : '';
+        }
+
+        return $text."\n\nFull list: php artisan cms:reconcile --limit=100";
     }
 
     private function check(string $name, array $problems, int $limit): void
@@ -108,7 +134,7 @@ class ReconcileCommand extends Command
 
             return;
         }
-        $this->failures[] = $name;
+        $this->failures[$name] = array_values($problems);
         $this->line("  FAIL  {$name}");
         foreach (array_slice($problems, 0, $limit) as $p) {
             $this->line("        - {$p}");

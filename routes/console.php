@@ -13,4 +13,4 @@ Schedule::command('cms:equipment-overdue')->dailyAt('07:15')->withoutOverlapping
 Schedule::command('cms:accounting-sync')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('cms:budget-alerts')->twiceDaily(7, 13)->withoutOverlapping();
 Schedule::command('cms:verify-audit')->dailyAt('02:30'); // a failure shows in the scheduler log; see docs/DEPLOYMENT.md
-Schedule::command('cms:reconcile')->dailyAt('02:45');
+Schedule::command('cms:reconcile --alert')->dailyAt('02:45');
